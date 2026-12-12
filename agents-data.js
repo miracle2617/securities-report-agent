@@ -4087,7 +4087,11 @@
     const usd = ccy === 'USD';
     const krw = ccy === 'KRW';
     const money = function (v) { return usd ? moneyUS(v) : (krw ? moneyKR(v) : (has(v) ? H.fmt(Number(v)) + ' ' + ccy : '—')); };
-    const name = e.name || (parsed && parsed.name) || '대상 기업';
+    const rawName = e.name || (parsed && parsed.name) || '대상 기업';
+    /* 표지에 넘치지 않도록 괄호 부기·영문 법인격을 덜어낸 표시명을 쓴다 */
+    let name = String(rawName).replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (name.length > 16) name = String(e.ticker || e.code || name).toUpperCase();
+    if (!name) name = rawName;
     const f = e.fin || null;
     const cols = (f && f.cols) || [];
     const rev = (f && f.revenue) || [];
