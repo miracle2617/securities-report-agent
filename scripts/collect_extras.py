@@ -432,7 +432,7 @@ def run_us_frames():
     DUR = [
         ('rev', 'Revenues', 'USD'), ('rev2', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'USD'),
         ('rev3', 'RevenueFromContractWithCustomerIncludingAssessedTax', 'USD'),
-        ('cogs', 'CostOfGoodsAndServicesSold', 'USD'), ('gp', 'GrossProfit', 'USD'),
+        ('cogs', 'CostOfGoodsAndServicesSold', 'USD'), ('cogs2', 'CostOfRevenue', 'USD'), ('gp', 'GrossProfit', 'USD'),
         ('op', 'OperatingIncomeLoss', 'USD'), ('net', 'NetIncomeLoss', 'USD'),
         ('cfo', 'NetCashProvidedByUsedInOperatingActivities', 'USD'),
         ('capex', 'PaymentsToAcquirePropertyPlantAndEquipment', 'USD'),
@@ -520,6 +520,17 @@ def run_us_frames():
 
     uni = jload(os.path.join(ROOT, 'data', 'us-universe.json'), {}) or {}
     comps = uni.get('companies') or {}
+    # 앱이 이미 쓰는 회계연도 표기(FY) 재무 — 달력연도 프레임 라벨을 여기에 맞춘다
+    app_us = {}
+    try:
+        raw = open(os.path.join(ROOT, 'data', 'company-data.js'), encoding='utf-8').read()
+        cd = json.loads(raw[raw.index('{'):raw.rindex(';')])
+        app_us = cd.get('usAll') or {}
+        for k, v in (cd.get('companies') or {}).items():
+            if v.get('country') == 'US' and v.get('fin'):
+                app_us[k] = {'fin': v['fin']}
+    except Exception as exc:
+        log('회계연도 라벨 병합 건너뜀', exc)
     produs = jload(os.path.join(ROOT, 'data', 'companies-products-us.json'), {}) or {}
     out = {}
     for tic, u in comps.items():
@@ -542,6 +553,10 @@ def run_us_frames():
             vals = [sv(key, y) for y in yrs]
             if any(v is not None for v in vals):
                 rows[key] = vals
+        if not rows.get('cogs'):
+            alt = [sv('cogs2', y) for y in yrs]
+            if any(v is not None for v in alt):
+                rows['cogs'] = alt
         revA = rows.get('rev') or rows.get('rev2') or rows.get('rev3')
         revB = rows.get('rev2') or rows.get('rev3') or rows.get('rev')
         for key, nm in (('rev', '매출액'), ('cogs', '매출원가'), ('gp', '매출총이익'), ('op', '영업이익'),
@@ -641,6 +656,25 @@ def run_us_frames():
             if nm:
                 prod.append({'n': nm, 'share': p.get('s') if p.get('s') is not None else p.get('share'),
                              'd': p.get('d'), 'u': p.get('u')})
+        # 프레임은 달력연도 기준이다. 회계연도가 12월이 아닌 기업은 값으로 대조해 라벨을 맞춘다
+        fapp = (app_us.get(tic) or {}).get('fin') or {}
+        fin_years = [str(y).replace('E', '') for y in (fapp.get('years') or fapp.get('cols') or [])]
+        fin_rev = fapp.get('revenue') or []
+        flabels = list(labels)
+        if fin_years and revA:
+            used = set()
+            for i, v in enumerate(revA):
+                if v is None:
+                    continue
+                vv = float(v) / 1e6 if abs(float(v)) > 1e9 else float(v)  # 프레임은 원, 회사 데이터는 백만 달러
+                for j, fv in enumerate(fin_rev):
+                    if j in used or fv is None:
+                        continue
+                    if abs(float(fv) - vv) <= max(50.0, abs(float(fv)) * 0.003):
+                        flabels[i] = fin_years[j]
+                        used.add(j)
+                        break
+        labels = flabels
         out[tic] = {'name': u.get('name') or tic, 'unit': 'USD 백만', 'periods': labels,
                     'qlabel': '%d Q3' % year, 'is': isr, 'bs': bs, 'cf': cf,
                     'chk': {'n': len(checks), 'ok': ok, 'items': checks[:24]},

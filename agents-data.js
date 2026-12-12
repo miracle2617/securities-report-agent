@@ -3056,10 +3056,28 @@
     const fps = function (v) { return isFinite(v) ? (v > 0 ? '+' : '') + H.fmt(v, 1) + '%' : '—'; };
     const opmNow = Number(opmRow[actI]);
     /* 확장 데이터의 기간 축은 기업마다 다르다 — 연도로 맞춰 값을 고른다 */
-    const years = ((rec && rec.p) || []).map(function (t) { return String(t).slice(0, 4); });
-    const actYear = String(cols[actI] || '').replace('E', '').slice(0, 4);
+    let years = ((rec && rec.p) || []).map(function (t) { return String(t).replace(/[^0-9]/g, '').slice(0, 4); });
+    const actYear = String(cols[actI] || '').replace(/[^0-9]/g, '').slice(0, 4);
     let xi = years.indexOf(actYear);
     if (xi < 0) xi = years.length - 1;
+    /* 라벨 기준(달력연도 vs 회계연도)이 다를 수 있으니 매출 값을 대조해 위치를 다시 잡는다 */
+    const scale = usd ? 1e6 : 1;
+    const extRev = ((rec && rec.is) || []).filter(function (row) { return row[0] === '매출액'; })[0];
+    let shift = 0;
+    if (extRev && extRev[1]) {
+      const target = Number(revRow[actI]);
+      if (isFinite(target) && target !== 0) {
+        for (let j = extRev[1].length - 1; j >= 0; j--) {
+          const v = extRev[1][j];
+          if (v === null || v === undefined) continue;
+          if (Math.abs(Number(v) * scale - target) <= Math.abs(target) * 0.005) {
+            shift = actI - j;
+            xi = j;
+            break;
+          }
+        }
+      }
+    }
     const at = function (row) {
       if (!row || !row[1]) return null;
       const v = row[1][xi];
@@ -3075,7 +3093,9 @@
       { v: isFinite(opmNow) ? H.fmt(opmNow, 1) + '%' : '—', l: '영업이익률', s: fps(isFinite(opNow) && isFinite(opP) ? yoy(opNow, opP) : NaN) + ' (영업이익)', src: '계산' },
       { v: moneyV(netRow[actI]), l: String(cols[actI] || '') + ' 순이익', s: 'EPS ' + (function () {
         const eps = rowOf(kt, 'EPS');
-        return isFinite(Number(eps[actI])) ? (usd ? '$' : '') + H.fmt(Number(eps[actI]), 0) + (usd ? '' : '원') : '—';
+        const ev = Number(eps[actI]);
+        if (!isFinite(ev)) return '—';
+        return (usd ? '$' : '') + H.fmt(ev, Math.abs(ev) < 100 ? 2 : 0) + (usd ? '' : '원');
       })(), src: '공시·집계' },
       { v: cfoNow !== null && cfoNow !== undefined ? moneyV(cfoNow) : '—', l: '영업현금흐름', s: 'FCF ' + (fcfNow !== null && fcfNow !== undefined ? moneyV(fcfNow) : '—'), src: (rec ? 'XBRL·집계' : '미확인') },
       { v: isFinite(Number(c.per)) ? H.fmt(c.per, 1) + '배' : '—', l: 'PER · PBR', s: 'PBR ' + (isFinite(Number(c.pbr)) ? H.fmt(c.pbr, 2) + '배' : '—'), src: '시세' },
@@ -3118,9 +3138,18 @@
       });
       return { title: title, rows: out };
     };
+    const fsPeriods = (function () {
+      const raw = (rec && rec.p) || [];
+      if (!shift) return raw.slice();
+      return raw.map(function (lab, j) {
+        const idx = j + shift;
+        if (idx >= 0 && idx < cols.length) return String(cols[idx]);
+        return lab;
+      });
+    })();
     const fsBlock = rec ? {
       unit: unit,
-      periods: (rec.p || []).slice(),
+      periods: fsPeriods,
       qlabel: rec.q ? ('최근 분기 ' + rec.q) : '최근 분기',
       is: fs2(rec.is, '손익계산서'),
       bs: fs2(rec.bs, '재무상태표'),
