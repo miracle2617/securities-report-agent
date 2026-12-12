@@ -1845,6 +1845,7 @@
     const badge = $('.agent-state', el);
     badge.setAttribute('data-state', status);
     badge.textContent = status === 'running' ? '실행 중' : status === 'done' ? '완료' : status === 'error' ? '오류' : '대기';
+    if (window.NeuralNet) window.NeuralNet.agent(i, status);
     drawPipeline();
   }
 
@@ -1889,6 +1890,7 @@
     const li = $('li[data-step="' + j + '"]', el);
     if (li) li.classList.toggle('done', !!done);
     state.agentStep[i] = $$('li.done', el).length;
+    if (window.NeuralNet) window.NeuralNet.step(i, j, !!done);
     updateProgress();
   }
 
@@ -1933,6 +1935,7 @@
     });
     updateProgress();
     state.verify = null;
+    if (window.NeuralNet) window.NeuralNet.reset();
     drawPipeline();
   }
 
@@ -1992,6 +1995,7 @@
     state.startedAt = Date.now();
     state.prompt = prompt;
     saveState();
+    if (window.NeuralNet) window.NeuralNet.runStart();
 
     const runBtn = $('#btnRun');
     runBtn.disabled = true;
@@ -2099,6 +2103,7 @@
     if (!state.baseReport) state.baseReport = JSON.parse(JSON.stringify(report));
     save(LS.base, state.baseReport);
     state.running = false;
+    if (window.NeuralNet) window.NeuralNet.runEnd(report);
     const runBtn = $('#btnRun');
     runBtn.disabled = false;
     runBtn.classList.remove('running');
@@ -4016,6 +4021,8 @@
       btn.title = t === 'dark' ? '라이트 테마로 전환' : '다크 테마로 전환';
     }
     if (state.report) redrawCharts();
+    /* 신경망(neural.js)의 팔레트도 테마를 따른다 */
+    try { document.dispatchEvent(new CustomEvent('ers:theme', { detail: { theme: t } })); } catch (e) { /* noop */ }
   }
 
   function toggleTheme() {

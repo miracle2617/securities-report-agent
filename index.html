@@ -9,7 +9,7 @@
 <script>/* 저장된 테마(없으면 OS 설정)를 첫 페인트 전에 적용해 깜빡임을 막는다 */
 try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',__t);}catch(e){document.documentElement.setAttribute('data-theme','light');}</script>
 <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body class="view-panel">
 
@@ -166,7 +166,10 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
             <canvas id="pipeCanvas" aria-label="12개 에이전트 파이프라인 도해"></canvas>
             <div class="pipe-map-foot">
               <span id="pipeNow">대기 중</span>
-              <button type="button" class="mini-btn" id="btnPipePng">도해 PNG</button>
+              <div class="pipe-foot-acts">
+                <button type="button" class="mini-btn neural-btn" id="btnNeural" aria-haspopup="dialog" title="데이터 소스 · 에이전트 · 검증 · 종합이 이어지는 신경망을 크게 봅니다"><span class="neural-btn-dot" aria-hidden="true"></span>신경망 보기</button>
+                <button type="button" class="mini-btn" id="btnPipePng">도해 PNG</button>
+              </div>
             </div>
           </div>
           <div class="agents" id="agents"></div>
@@ -214,6 +217,7 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
           <button class="tool-btn" id="btnEditToggle" type="button" title="Ctrl/⌘+E">편집 모드</button>
           <button class="tool-btn" id="btnStudio" type="button" disabled title="차트 3종·그림 자료 편집">그래프 · 그림</button>
           <button class="tool-btn" id="btnResearchBig" type="button" title="에이전트가 실제로 연 SEC·IR 페이지를 브라우저 크기로 재생">리서치 브라우저</button>
+          <button class="tool-btn" id="btnNeuralTool" type="button" title="에이전트 데이터 신경망을 크게 보기">신경망</button>
           <button class="tool-btn" id="btnAddSection" type="button">+ 새 섹션</button>
           <button class="tool-btn" id="btnRestore" type="button">원본 복원</button>
           <button class="tool-btn" id="btnSkipWrite" type="button" hidden>바로 완성 보기</button>
@@ -407,12 +411,48 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
   </div>
 </div>
 
+<!-- ============================================================== NEURAL NETWORK -->
+<div class="modal nnm" id="neuralModal" role="dialog" aria-modal="true" aria-labelledby="nnmTitle" aria-hidden="true">
+  <div class="nnm-shell" role="document">
+    <div class="nnm-top">
+      <div class="nnm-head">
+        <span class="nnm-eyebrow">NEURAL DATA NETWORK</span>
+        <h2 id="nnmTitle">에이전트 데이터 신경망</h2>
+      </div>
+      <span class="nnm-badge" id="nnmBadge" data-mode="idle">대기 · 상시 활성</span>
+      <div class="nnm-ctl">
+        <button type="button" class="nnm-btn" id="nnmPause" aria-pressed="false">일시정지</button>
+        <button type="button" class="nnm-btn" id="nnmPng">PNG 저장</button>
+      </div>
+      <button class="nnm-close" id="nnmClose" type="button" aria-label="닫기 (ESC)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="nnm-body" id="nnmBody">
+      <canvas id="neuralCanvas" aria-label="데이터 소스 11곳 · 에이전트 12개 · 검증 · 종합으로 이어지는 데이터 신경망 도해"></canvas>
+      <div class="nnm-legend" aria-hidden="true">
+        <span><i data-k="src"></i>데이터 소스 <b>11</b></span>
+        <span><i data-k="agent"></i>처리 에이전트 <b>11</b></span>
+        <span><i data-k="verify"></i>검증 <b>1</b></span>
+        <span><i data-k="synth"></i>종합 <b>1</b></span>
+        <span><i data-k="pending"></i>DART 원문 미연결</span>
+      </div>
+    </div>
+    <div class="nnm-foot">
+      <span class="nnm-now" id="nnmNow">대기 — 신경망은 계속 호흡합니다</span>
+      <span class="nnm-stat" id="nnmStat">—</span>
+      <button type="button" class="nnm-foot-btn" id="nnmClose2">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script src="data/company-data.js?v=15"></script>
-<script src="agents-data.js?v=15"></script>
-<script src="docx-exporter.js?v=14"></script>
-<script src="pptx-exporter.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="data/company-data.js?v=16"></script>
+<script src="agents-data.js?v=16"></script>
+<script src="neural.js?v=16"></script>
+<script src="docx-exporter.js?v=16"></script>
+<script src="pptx-exporter.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
