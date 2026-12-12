@@ -1094,4 +1094,13 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
   .r-strip, .r-table thead th, .r-valuation, .r-conclusion, .r-risk { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .report.editing [data-edit-id] { outline: none !important; background: transparent !important; }
   a { color: inherit; text-decoration: none; }
+  /* PDF 텍스트 추출 품질: 숫자 자간·커닝으로 인한 불필요한 공백 제거 */
+  .r-sheet, .r-sheet * { font-kerning: none; font-variant-ligatures: none; }
+  .r-strip-cell strong, .r-table, .r-val-table, .r-point-metric, .r-co-code,
+  .r-head-right strong, .r-foot-line, .r-disc p { font-variant-numeric: normal !important; letter-spacing: 0 !important; }
+  .r-eyebrow, .r-brand strong, .r-brand span, .r-head-right span,
+  .r-disc strong, .r-val-tag, .r-point-label { letter-spacing: .06em !important; }
+  /* 가변폰트 800 굵기 숫자가 PDF에서 낱자로 분리되는 문제 → 인쇄 시 미세 조정 */
+  .r-strip-cell strong { font-weight: 800 !important; font-size: 12.5px !important; }
+  .r-table thead th { font-weight: 700 !important; font-size: 8.4px !important; letter-spacing: 0 !important; }
 }
