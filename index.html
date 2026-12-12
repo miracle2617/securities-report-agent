@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PICKLE SECURITIES · Equity Research Studio</title>
-<meta name="description" content="프롬프트 하나로 국내·해외 전 종목 기업분석 리포트를 만드는 4-에이전트 리서치 웹앱. 다크 표지·목차·Executive Summary·데이터 노트로 이어지는 A4 에디토리얼 지면, 그래프·그림 스튜디오, Word에서 직접 편집되는 네이티브 차트 DOCX와 PDF 내보내기.">
+<meta name="description" content="프롬프트 하나로 국내·해외 전 종목 기업분석 리포트를 만드는 10-에이전트 리서치 웹앱. 기업·재무·제품·동종업계 4대 목차와 인텔리전스·부록을 담은 A4 에디토리얼 지면, 실데이터(SEC EDGAR) 표기, 그래프·그림 스튜디오, Word·PowerPoint에서 직접 편집되는 네이티브 차트 DOCX·PPTX와 PDF 내보내기.">
 <meta name="color-scheme" content="light">
 <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body class="view-panel">
 
@@ -25,7 +25,7 @@
     <div class="topbar-center">
       <span class="engine-badge" id="engineBadge">SMART ENGINE</span>
       <span class="topbar-sep" aria-hidden="true"></span>
-      <span class="topbar-note">4-AGENT · KRX / US · 6 SECTIONS · DOCX / PDF</span>
+      <span class="topbar-note">10-AGENT · KRX / US · 4 PARTS + INTEL · DOCX / PPTX / PDF</span>
     </div>
 
     <div class="topbar-actions">
@@ -44,6 +44,10 @@
       <button class="primary-btn" id="btnDocx" disabled title="편집 가능한 Word 문서로 저장">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
         DOCX 다운로드
+      </button>
+      <button class="ghost-btn" id="btnPptx" disabled title="차트·표를 PowerPoint에서 직접 편집">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8"/></svg>
+        PPTX
       </button>
     </div>
   </header>
@@ -120,7 +124,7 @@
           </button>
           <p class="run-note">
             프롬프트에서 기업·티커·시장(KRX/US)·통화·의도를 파싱해
-            <b>4개 에이전트</b>가 6개 영역(기업·제품·재무·피어·전망·인텔리전스)을 나눠 맡습니다.
+            <b>10개 에이전트</b>가 4대 목차(기업·재무·제품·동종업계)와 인텔리전스·부록을 지면 단위로 나눠 맡습니다.
           </p>
         </section>
 
@@ -174,6 +178,7 @@
           <span class="live-dot" aria-hidden="true"></span>
           REPORT PREVIEW
           <span class="report-meta" id="reportMeta" hidden></span>
+          <span class="data-chip" id="dataChip" hidden></span>
         </div>
         <div class="stage-tools" id="stageTools" hidden>
           <div class="zoom" role="group" aria-label="확대/축소">
@@ -196,8 +201,8 @@
             <span class="empty-eyebrow">PICKLE SECURITIES · EQUITY RESEARCH</span>
             <h1>국내주식도 해외주식도,<br><em>한 사람의 책상 위 증권사로.</em></h1>
             <p class="empty-sub">
-              프롬프트 한 줄이면 시장·통화·단위를 스스로 맞추고, 기업·제품·재무·피어·전망·
-              <b>외신·공시·컨퍼런스 콜</b>까지 6개 영역의 A4 리포트를 완성합니다.
+              프롬프트 한 줄이면 시장·통화·단위를 스스로 맞추고, 기업·재무·제품·동종업계
+              <b>4대 목차와 외신·공시·컨퍼런스 콜</b>까지 A4 리포트로 완성합니다.
             </p>
 
             <div class="empty-samples">
@@ -232,8 +237,8 @@
               </div>
               <div class="empty-card">
                 <span class="ec-no">02</span>
-                <strong>6대 분석 영역</strong>
-                <p>기업·제품 심층·재무·피어 경쟁력·전망·리스크·인텔리전스까지.</p>
+                <strong>4대 목차 · 10 에이전트</strong>
+                <p>기업·사업구조 / 재무·밸류에이션 / 제품 / 동종업계·전망 + 인텔리전스.</p>
               </div>
               <div class="empty-card">
                 <span class="ec-no">03</span>
@@ -355,8 +360,9 @@
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script src="agents-data.js"></script>
-<script src="docx-exporter.js"></script>
-<script src="app.js"></script>
+<script src="agents-data.js?v=4"></script>
+<script src="docx-exporter.js?v=4"></script>
+<script src="pptx-exporter.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

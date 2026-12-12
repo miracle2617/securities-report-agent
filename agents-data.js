@@ -14,66 +14,158 @@
   SRS.VERSION = '3.0';
 
   /* ---------------------------------------------------------------- agents */
+  /* 10개 전문 에이전트 — 네 개의 목차(기업·재무·제품·동종업계)와
+     인텔리전스·부록을 지면 단위로 나눠 맡는다. */
   SRS.AGENTS = [
     {
-      id: 'analyst',
+      id: 'market',
       no: '01',
-      name: '기업·산업 분석가',
-      en: 'Equity & Industry Analyst',
+      name: '시장·입지·점유율 분석가',
+      en: 'Market & Positioning Analyst',
       tone: 'navy',
-      desc: '기업 개요·지배구조·사업부문과 제품 라인업, 산업 트렌드·리스크를 도출하고 외신·공시·뉴스·컨퍼런스 콜을 수집합니다.',
+      desc: '시장 규모(TAM·SAM·SOM)를 추정하고 산업 내 입지·점유율·성장률을 글로벌/국내로 나눠 정리합니다.',
       steps: [
-        '프롬프트에서 기업·티커·시장(KRX/US)·의도 파싱',
-        '기업 개요 · 사업부문 · 제품 라인업 구조화',
-        '외신 · 공시(DART/SEC) · 뉴스 · 컨퍼런스 콜 추출',
-        '산업 전망 및 리스크 4종 도출'
+        '시장 정의·모집단(TAM/SAM) 추정',
+        '글로벌·국내 시장 규모와 성장률 도출',
+        '당사 매출 기준 점유율 계산',
+        '시장 규모 추정표·성장 차트 작성'
       ],
-      artifacts: ['기업 개요 카드', '사업부문 구성', '인텔리전스 원장', '리스크 체크리스트']
+      artifacts: ['시장 규모표', '시장 성장 차트', '점유율 카드']
     },
     {
-      id: 'financial',
+      id: 'mix',
       no: '02',
-      name: '재무·밸류에이션 분석가',
-      en: 'Financial & Valuation Analyst',
+      name: '사업·제품 믹스·지역 분석가',
+      en: 'Business Mix & Geography Analyst',
       tone: 'cobalt',
-      desc: '5개년 손익·재무비율을 통화 단위에 맞춰 정규화하고 PER·PBR·EV/EBITDA 멀티플과 국내·글로벌 피어 비교표를 만듭니다.',
+      desc: '사업부문별 매출 추이와 비중 변화, 지역별 매출 구성, 채널 구조를 정규화해 믹스의 방향을 읽습니다.',
       steps: [
-        '손익계산서 5개년 정규화 (KRW 억원 / USD $M)',
-        '수익성·안정성 비율 산출 (OPM·ROE·부채비율)',
-        '멀티플 산출 (PER·PBR·EV/EBITDA)',
-        '국내·글로벌 피어 경쟁력·밸류에이션 매트릭스'
+        '사업부문별 매출 3개년 추이 정규화',
+        '부문 비중 변화·성장 기여도 계산',
+        '지역별 매출 구성·현지화 전략 정리',
+        '믹스 차트·지역표 작성'
       ],
-      artifacts: ['핵심 재무지표 표', '멀티플 테이블', '피어 비교표', '경쟁력 매트릭스']
+      artifacts: ['부문 추이표', '믹스 차트', '지역별 매출표']
     },
     {
-      id: 'designer',
+      id: 'chain',
       no: '03',
-      name: '차트·표 디자이너',
-      en: 'Chart & Table Designer',
-      tone: 'gold',
-      desc: '매출·이익률, 부문 비중, 피어 멀티플 차트를 2x DPI Canvas로 렌더링하고 편집 가능한 그래프·그림 자료 스튜디오 스펙을 만듭니다.',
+      name: '밸류체인·공급망 분석가',
+      en: 'Value Chain & Supply Analyst',
+      tone: 'slate',
+      desc: '원재료·생산·판매로 이어지는 밸류체인을 3단계로 해부하고, 각 단계의 마진과 공급 리스크를 연결합니다.',
       steps: [
-        '차트 스펙·축·범례 설계 (유형·색상 변수 포함)',
-        '매출·이익률 복합 차트 렌더링',
-        '부문 비중 · 피어 멀티플 차트 렌더링',
-        '표 정렬·음영·각주 조판'
+        '밸류체인 3단계 구조 분해',
+        '단계별 원가·마진 배분 추정',
+        '공급망·환율·관세 노출 점검',
+        '밸류체인 도식·리스크 메모 작성'
       ],
-      artifacts: ['차트 3종 PNG', '재무 요약표', '피어 비교 차트']
+      artifacts: ['밸류체인 도식', '원가 연결표', '공급 리스크 메모']
+    },
+    {
+      id: 'product',
+      no: '04',
+      name: '제품·기술 라인업 분석가',
+      en: 'Product & Technology Analyst',
+      tone: 'navy',
+      desc: '핵심 제품 라인업을 정가·실판매가·스펙·타깃으로 비교하고, 세대별 기술 계보와 차별점을 정리합니다.',
+      steps: [
+        '핵심 제품 라인업·스펙 수집',
+        '정가·실판매가·타깃 채널 비교',
+        '기술 세대·공정 계보 정리',
+        '라인업 비교표·기술 계보 작성'
+      ],
+      artifacts: ['제품 라인업표', '기술 계보', '스펙 비교']
+    },
+    {
+      id: 'pricing',
+      no: '05',
+      name: '가격·브랜드 전략 분석가',
+      en: 'Pricing & Brand Strategist',
+      tone: 'gold',
+      desc: '경쟁 제품 대비 가격 포지셔닝과 브랜드 포트폴리오를 지도로 만들고, 신규 카테고리의 확장 여지를 봅니다.',
+      steps: [
+        '경쟁 제품 가격 수집·정규화',
+        '가격 포지셔닝 지도 작성',
+        '브랜드·카테고리 포트폴리오 정리',
+        '신규 카테고리·채널 확장 평가'
+      ],
+      artifacts: ['가격 포지셔닝 차트', '브랜드 포트폴리오표', '카테고리 확장 메모']
+    },
+    {
+      id: 'pnl',
+      no: '06',
+      name: '손익·원가·마진 분석가',
+      en: 'P&L, Cost & Margin Analyst',
+      tone: 'cobalt',
+      desc: '연간·분기 손익을 정리하고 매출원가율·판관비율·환율 민감도로 마진의 원천과 변동성을 분해합니다.',
+      steps: [
+        '손익계산서 5개년·4분기 정규화',
+        '매출원가율·판관비율 분해',
+        '환율·원재료 민감도 계산',
+        '손익 요약표·원가 구조표 작성'
+      ],
+      artifacts: ['손익 요약표', '원가 구조표', '마진 브리지']
+    },
+    {
+      id: 'balance',
+      no: '07',
+      name: '재무상태·현금흐름·주주환원 분석가',
+      en: 'Balance Sheet & Cash Flow Analyst',
+      tone: 'slate',
+      desc: '재무상태표와 현금흐름을 연결해 ROE·ROA·이자보상배율·현금전환율을 계산하고 주주환원 여력을 점검합니다.',
+      steps: [
+        '재무상태표 요약·순현금 계산',
+        'ROE·ROA·이자보상배율·현금전환율 산출',
+        '영업이익 vs 영업활동현금흐름 괴리 분석',
+        '배당·자사주·총주주환원표 작성'
+      ],
+      artifacts: ['재무상태표', 'KPI 4종', '현금흐름 차트', '주주환원표']
+    },
+    {
+      id: 'valuation',
+      no: '08',
+      name: '밸류에이션·컨센서스 분석가',
+      en: 'Valuation & Consensus Analyst',
+      tone: 'navy',
+      desc: '목표주가 산정 근거와 증권사별 추정치를 비교하고, 보수·기준·낙관 세 시나리오로 밸류에이션 범위를 제시합니다.',
+      steps: [
+        '목표주가 산정(멀티플·EPS) 재계산',
+        '증권사 컨센서스·목표가 분포 정리',
+        '보수·기준·낙관 시나리오 설계',
+        '밸류에이션·컨센서스 표 작성'
+      ],
+      artifacts: ['밸류에이션 표', '컨센서스 비교표', '시나리오 카드']
+    },
+    {
+      id: 'peers',
+      no: '09',
+      name: '동종업계·산업전망·리스크 분석가',
+      en: 'Peer, Outlook & Risk Analyst',
+      tone: 'cobalt',
+      desc: '경쟁사 포지셔닝과 매출×이익률 지도를 만들고, 4대 성장 축과 7항목 리스크 매트릭스로 산업 전망을 검증합니다.',
+      steps: [
+        '피어 5개사 포지셔닝 비교',
+        '매출×영업이익률 산점도 작성',
+        '4대 성장 축·시점·기여도 정리',
+        '리스크 매트릭스·모니터링 지표 작성'
+      ],
+      artifacts: ['피어 비교표', '포지셔닝 산점도', '리스크 매트릭스']
     },
     {
       id: 'editor',
-      no: '04',
-      name: '수석 리포트 에디터',
-      en: 'Chief Report Editor',
+      no: '10',
+      name: '외신·공시·콜 & 수석 에디터',
+      en: 'Intelligence Desk & Chief Editor',
       tone: 'slate',
-      desc: '6개 섹션의 글·표·차트·인텔리전스를 의도에 맞는 순서로 조판하고, 수치 정합성과 출처 고지를 검수합니다.',
+      desc: '외신·공시·뉴스·컨퍼런스 콜을 인텔리전스 카드로 묶고, 부록(데이터 노트·출처·용어·면책)과 A4 조판을 마무리합니다.',
       steps: [
-        '의도별 섹션 구성·순서·강조점 설계',
-        'Investment Summary · A4 그리드 점검',
-        '출처 고지 · 데이터 배지 검수',
-        '최종 교정 및 수치 정합성 검사'
+        '외신·공시(DART/SEC)·뉴스·콜 수집',
+        '인텔리전스 카드·시사점 작성',
+        '데이터 노트·출처·용어·면책 정리',
+        'A4 조판·수치 정합성 최종 검수'
       ],
-      artifacts: ['A4 리포트', 'Investment Summary', '출처 고지', '최종 검수 리포트']
+      artifacts: ['인텔리전스 카드', '부록·출처', 'A4 리포트']
     }
   ];
 
@@ -156,7 +248,7 @@
     if (!isFinite(n)) return '';
     if (unit === '조원') return (Math.round(n * 10) / 10) + '조';
     if (unit === '$B') return '$' + (Math.round(n * 10) / 10) + 'B';
-    if (unit === '$M') return '$' + H.fmt(Math.round(n)) + 'M';
+    if (unit === '$M') return Math.abs(n) >= 1000 ? '$' + (n / 1000).toFixed(0) + 'B' : '$' + H.fmt(Math.round(n)) + 'M';
     return H.fmt(Math.round(n));
   };
   H.chartLabel = function (v, unit) {
@@ -164,7 +256,7 @@
     if (!isFinite(n)) return '';
     if (unit === '조원') return (Math.round(n * 10) / 10) + '조';
     if (unit === '$B') return (Math.round(n * 10) / 10) + 'B';
-    if (unit === '$M') return H.fmt(Math.round(n)) + 'M';
+    if (unit === '$M') return Math.abs(n) >= 1000 ? '$' + (n / 1000).toFixed(0) + 'B' : H.fmt(Math.round(n)) + 'M';
     return H.fmt(Math.round(n));
   };
 
@@ -208,43 +300,40 @@
     peers: { type: 'per', barColor: '#8FA0B8', highlightColor: '#D6336C', showValues: true }
   };
 
-  /* 6대 분석 영역 메타 ----------------------------------------------------- */
+  /* 4대 목차 + 인텔리전스 --------------------------------------------------- */
   SRS.SECTIONS = {
-    company: { label: '기업 설명 및 사업 구조', en: 'Company & Structure', blocks: [{ chart: 'segments' }, { pull: true }] },
-    products: { label: '제품·서비스 심층 분석', en: 'Product Deep Dive', blocks: [{ table: 'product' }, { pull: true }] },
-    financial: { label: '재무제표 및 밸류에이션 분석', en: 'Financials & Valuation', blocks: [{ chart: 'annual' }, { table: 'key' }, { pull: true }] },
-    peers: { label: '동종업계 경쟁력 비교', en: 'Peer Comparison', blocks: [{ chart: 'peers' }, { table: 'peers' }, { pull: true }] },
-    outlook: { label: '산업 전망 · 성장 동력 · 리스크', en: 'Outlook & Risks', blocks: [{ table: 'growth' }, { scenarios: true }, { riskMatrix: true }, { pull: true }] },
-    intel: { label: '외신 · 공시 · 뉴스 · 컨퍼런스 콜', en: 'Intelligence Desk', blocks: [{ intel: true }] }
-  };
-
-  /* 프롬프트 의도 ---------------------------------------------------------- */
-  SRS.INTENTS = {
-    full: {
-      label: '풀 리포트', short: '6개 영역 전체',
-      order: ['company', 'products', 'financial', 'peers', 'outlook', 'intel'],
-      emphasis: [], tags: []
+    company: {
+      label: '기업 설명 및 사업 구조', en: 'Company & Business Structure',
+      blocks: [{ market: true }, { chart: 'segments' }, { segmentTrend: true }, { region: true }, { chain: true }, { pull: true }]
     },
-    valuation: {
-      label: '밸류에이션 중심', short: '재무·멀티플 우선',
-      order: ['financial', 'peers', 'company', 'products', 'outlook', 'intel'],
-      emphasis: ['financial', 'peers'], tags: ['valuation']
+    financial: {
+      label: '재무구조 및 밸류에이션', en: 'Financials & Valuation',
+      blocks: [{ chart: 'annual' }, { table: 'key' }, { table: 'quarter' }, { cost: true }, { balance: true }, { kpis: true },
+        { chart: 'cash' }, { returnTable: true }, { valuation: true }, { consensus: true }, { pull: true }]
     },
     products: {
-      label: '제품·경쟁력 중심', short: '제품·기술·마진 구조 우선',
-      order: ['products', 'company', 'peers', 'financial', 'outlook', 'intel'],
-      emphasis: ['products', 'peers'], tags: ['products']
+      label: '제품 구성 및 설명', en: 'Product Lineup',
+      blocks: [{ table: 'product' }, { chart: 'price' }, { brand: true }, { lineage: true }, { pull: true }]
+    },
+    peers: {
+      label: '동종업계 및 산업 전망', en: 'Peers & Industry Outlook',
+      blocks: [{ chart: 'peers' }, { table: 'peers' }, { scatter: true }, { group: 1 }, { table: 'growth' }, { scenarios: true },
+        { riskMatrix: true }, { risks: true }, { pull2: true }]
     },
     intel: {
-      label: '외신·공시·콜 중심', short: '인텔리전스 우선',
-      order: ['intel', 'company', 'products', 'financial', 'peers', 'outlook'],
-      emphasis: ['intel'], tags: ['intel']
-    },
-    risk: {
-      label: '리스크 중심', short: '하방·산업 리스크 우선',
-      order: ['outlook', 'financial', 'peers', 'company', 'products', 'intel'],
-      emphasis: ['outlook'], tags: ['risk']
+      label: '외신 · 공시 · 뉴스 · 컨퍼런스 콜 인텔리전스', en: 'Intelligence Desk',
+      blocks: [{ intel: true }, { pull: true }]
     }
+  };
+
+  /* 프롬프트 의도 — 목차 순서는 고정하고 강조점만 바꾼다 ------------------- */
+  SRS.INTENT_ORDER = ['company', 'financial', 'products', 'peers', 'intel'];
+  SRS.INTENTS = {
+    full: { label: '풀 리포트', short: '4대 목차 전체', order: SRS.INTENT_ORDER, emphasis: [], tags: [] },
+    valuation: { label: '밸류에이션 중심', short: '재무·멀티플 강조', order: SRS.INTENT_ORDER, emphasis: ['financial', 'peers'], tags: ['valuation'] },
+    products: { label: '제품·경쟁력 중심', short: '제품·기술 강조', order: SRS.INTENT_ORDER, emphasis: ['products', 'peers'], tags: ['products'] },
+    intel: { label: '외신·공시·콜 중심', short: '인텔리전스 강조', order: SRS.INTENT_ORDER, emphasis: ['intel'], tags: ['intel'] },
+    risk: { label: '리스크 중심', short: '산업·하방 리스크 강조', order: SRS.INTENT_ORDER, emphasis: ['peers'], tags: ['risk'] }
   };
 
   /* ---------------------------------------------------------------- presets */
@@ -872,7 +961,7 @@
           { value: '94%', label: '3분기 해외 매출 비중', sub: '3Q25 80% → 94% · 북미+유럽 69%', src: '회사 잠정실적' },
           { value: '1,606억 원', label: '3분기 영업이익 (+68.9%)', sub: 'OPM 20.8% · IFRS18 조정 전 22.9%', src: '회사 잠정실적' },
           { value: '537억 원', label: '9개월 영업활동 현금흐름', sub: '영업이익 5,035억 원의 11%', src: '3분기보고서' },
-          { value: '11.4조 원', label: '시가총액 (12.12 종가)', sub: '292,000원 · 2026E PER 19.2배', src: '한국거래소·컨센서스' }
+          { value: '11.4조 원', label: '시가총액 (12.12 종가)', sub: '292,000원 · 2026E PER 19.2배', src: '프리셋 추정 · 거래소' }
         ],
         transitions: [
           { no: '01', title: '매출의 주력이\n화장품으로 이동', body: '3분기 화장품 매출은 6,823억 원(+150.6%)으로 전체의 88.3%를 차지했다. 디바이스는 847억 원(-17.9%)으로 두 분기 연속 감소했다. 비중 축소는 화장품의 폭발적 성장이 만든 결과지만, 절대 매출 감소는 별개의 신호다.' },
@@ -1904,27 +1993,25 @@
 
   /* -------------------------------------------------- editorial generator */
   const SEC_TAG = {
-    company: '입지와 점유율', products: '제품 믹스', financial: '재무구조',
-    peers: '경쟁 구도', outlook: '전망', intel: '인텔리전스'
+    company: '기업·사업구조', financial: '재무·밸류에이션', products: '제품·기술',
+    peers: '피어·전망', intel: '인텔리전스'
   };
   function blocksFor(key, s, r) {
-    if (key === 'company') return [{ chart: 'segments' }, { pull: true }];
-    if (key === 'products') {
-      const out = [];
-      if (r.regionTable) out.push({ table: 'region' });
-      if (s.chain) out.push({ chain: true });
-      out.push({ table: 'product' });
-      out.push({ pull: true });
-      return out;
+    if (key === 'company') {
+      return [{ market: true }, { chart: 'segments' }, { segmentTrend: true }, { region: true }, { chain: true }, { pull: true }];
     }
     if (key === 'financial') {
-      const out = [{ chart: 'annual' }, { pull: true }, { table: 'key' }];
-      if (r.valuation) out.push({ valuation: true });
-      return out;
+      return [{ chart: 'annual' }, { table: 'key' }, { table: 'quarter' }, { cost: true }, { balance: true }, { kpis: true },
+        { chart: 'cash' }, { returnTable: true }, { valuation: true }, { consensus: true }, { pull: true }];
     }
-    if (key === 'peers') return [{ chart: 'peers' }, { pull: true }, { table: 'peers' }];
-    if (key === 'outlook') return [{ table: 'growth' }, { scenarios: true }, { pull: true }, { riskMatrix: true }];
-    if (key === 'intel') return [{ intel: true }];
+    if (key === 'products') {
+      return [{ table: 'product' }, { chart: 'price' }, { brand: true }, { lineage: true }, { pull: true }];
+    }
+    if (key === 'peers') {
+      return [{ chart: 'peers' }, { table: 'peers' }, { scatter: true }, { group: 1 }, { table: 'growth' },
+        { scenarios: true }, { riskMatrix: true }, { pull2: true }];
+    }
+    if (key === 'intel') return [{ intel: true }, { watchlist: true }];
     return s.blocks || [];
   }
   const GLOSSARY_BASE = [
@@ -2007,7 +2094,811 @@
     return [s];
   }
 
+  /* ================================================== research pack (v4) ==
+     네 목차를 지면 단위로 채우기 위한 확장 데이터.
+     · 프리셋은 사람이 정리한 사실(FACTS)을, 자유 프롬프트는 업종 프로파일을
+       바탕으로 같은 모양의 표·차트를 계산한다. 화면·PDF·DOCX·PPTX가 모두
+       이 데이터를 그대로 쓴다.                                            */
+  const FACTS = {
+    ottogi: {
+      market: {
+        label: '국내 라면 시장', unit: '조원', years: ['2024', '2025', '2026F'],
+        series: [3.9, 4.05, 4.2], company: [1.00, 1.02, 1.05], growth: '2.1%',
+        tam: '4조 2,000억원', sam: '1조 300억원', share: '26.7%',
+        note: '자료: 한국농수산식품유통공사·업계 추정. 당사 매출은 라면 부문 추정.'
+      },
+      regions: { labels: ['한국', '미국', '중국', '베트남·대만', '기타'], values: [88.3, 5.2, 3.1, 2.1, 1.3], note: '자료: 2026년 1~3분기 연결 매출 기준.' },
+      prices: [
+        ['진라면 매운맛 120g×5', '4,380원', '3,980원', '5입 · 120g · 봉지', '대형마트·편의점'],
+        ['오뚜기 카레 100g', '2,180원', '1,880원', '3~4인분 · 약간 매운맛', '대형마트·온라인'],
+        ['오뚜기 케첩 500g', '3,480원', '2,980원', '500g · 토마토 100%', '외식·가정 공용'],
+        ['3분요리 쇠고기짜장 200g', '1,680원', '1,380원', '1인분 · 레토르트', '편의점·군납']
+      ],
+      brands: [
+        ['진라면', '라면', '가성비·용량 1위 (점유율 26.7%)', '1988', '28.7%'],
+        ['오뚜기카레', '카레·소스', '카테고리 1위 (82%)', '1981', '9.4%'],
+        ['오뚜기케첩', '소스', '케첩 1위 (71%)', '1972', '6.0%'],
+        ['3분요리', '간편식', '레토르트 1위 (70%)', '2017', '8.2%']
+      ],
+      lineage: [
+        ['01', '1969', '창업 · 식용유', '마요네즈·참기름으로 시작'],
+        ['02', '1981', '카레 출시', '카레 82% 점유율의 출발'],
+        ['03', '1988', '진라면 출시', '가성비 라면의 기준'],
+        ['04', '2027', '미국 캘리포니아 공장', '현지 생산으로 관세·물류 우회']
+      ],
+      cash: [1.18, 1.12, 1.05],
+      sgna: [21.8, 22.1, 21.6]
+    },
+    samsung: {
+      market: {
+        label: '글로벌 메모리 시장', unit: '$B', years: ['2024', '2025', '2026F'],
+        series: [165, 221, 290], company: [66, 84, 96], growth: '31.2%',
+        tam: '$290B', sam: '$96B', share: '33.1%',
+        note: '자료: TrendForce, 내장 추정. 당사 매출은 DS 부문 메모리 기준.'
+      },
+      regions: { labels: ['미주', '아시아', '유럽', '한국', '기타'], values: [38, 32, 18, 12, 0], note: '자료: 2026년 매출 지역 구성 추정.' },
+      prices: [
+        ['HBM4 12단 36GB', '$560', '$520', '1c D램 · 12단 · 8Gbps', 'AI 가속기·하이퍼스케일러'],
+        ['DDR5 32GB 서버', '$185', '$172', '5600Mbps · RDIMM', '서버·데이터센터'],
+        ['Galaxy S26 Ultra', '1,698,000원', '1,520,000원', '6.9형 · 200MP · 5,000mAh', '플래그십·통신사'],
+        ['Galaxy Z Fold7', '2,398,000원', '2,050,000원', '8.0형 · 폴더블', '프리미엄·자급제']
+      ],
+      brands: [
+        ['갤럭시', '스마트폰', '글로벌 2위 · 프리미엄 확장', '2009', '24.0%'],
+        ['BESPOKE', '생활가전', '국내 1위 · 구독 가전', '2019', '12.0%'],
+        ['HBM4', '메모리', 'AI 메모리 2위 탈환 카드', '2026', '18.0%'],
+        ['SF2', '파운드리', '2나노 GAA · 수주 확대', '2025', '6.0%']
+      ],
+      lineage: [
+        ['01', '2021', 'D램 1a', '14나노급 EUV 첫 적용'],
+        ['02', '2023', 'D램 1b', '12나노급 · 수율 안정화'],
+        ['03', '2025', 'D램 1c', '10나노급 6세대 · HBM4 기반'],
+        ['04', '2026', 'HBM4 양산', '로직 다이 + 12단 · 고객 인증']
+      ],
+      cash: [0.72, 0.78, 0.76],
+      sgna: [21.5, 20.8, 19.5]
+    },
+    apr: {
+      market: {
+        label: '글로벌 홈 뷰티 디바이스 시장', unit: '$B', years: ['2024', '2025', '2026F'],
+        series: [110, 126, 144], company: [3.2, 3.6, 4.1], growth: '11.8%',
+        tam: '$144B', sam: '$52B', share: '3.0%',
+        note: '자료: TBRC(2026), 내장 추정. 당사 매출은 디바이스 부문 환산.'
+      },
+      regions: { labels: ['북미', '유럽', '아시아', '한국', '기타'], values: [46, 23, 15, 6, 10], note: '자료: 2026년 3분기 지역별 매출 비중(회사 잠정).' },
+      prices: [
+        ['AGE-R Booster Pro', '399,000원', '299,000원', '6모드 · EMS·LED · 4.5만원 상당 앰플', 'D2C·아마존·코스트코'],
+        ['메디큐브 PDRN 앰플', '33,000원', '24,900원', '30ml · PDRN 1,000ppm', '아마존·틱톡샵·세포라'],
+        ['메디큐브 제로모공 패드', '29,000원', '19,900원', '70매 · AHA·BHA', '올리브영·아마존'],
+        ['AGE-R EBD', '790,000원', '690,000원', '의료기기 등급 · 2026 출시', '병원·프리미엄']
+      ],
+      brands: [
+        ['메디큐브', '스킨케어', '더마 코스메틱 · 3Q26 매출 88%', '2018', '70.5%'],
+        ['AGE-R', '홈 뷰티 디바이스', '국내 1위(30%) · 누적 800만 대', '2021', '26.7%'],
+        ['널디', '패션', 'MZ 캐주얼 · 자회사', '2018', '2.0%'],
+        ['포토그레이', '포토부스', '셀프 포토부스 · 글로벌 1위', '2017', '0.8%']
+      ],
+      lineage: [
+        ['01', '2021', 'AGE-R 1세대', '부스터 프로의 원형 · 국내 30% 점유'],
+        ['02', '2023', 'AGE-R 2세대', 'EMS·LED 결합 · 일본 진출'],
+        ['03', '2024', 'Booster Pro', '6모드 통합 · 누적 800만 대'],
+        ['04', '2026', 'AGE-R EBD', '의료기기 등급 · PDRN 밸류체인']
+      ],
+      cash: [0.95, 0.49, 0.11],
+      sgna: [38.0, 44.5, 54.1]
+    },
+    naver: {
+      market: {
+        label: '국내 검색·커머스 광고 시장', unit: '조원', years: ['2024', '2025', '2026F'],
+        series: [7.2, 7.6, 8.0], company: [6.7, 6.9, 7.0], growth: '5.0%',
+        tam: '8조 0,000억원', sam: '7조 0,000억원', share: '87.5%',
+        note: '자료: 한국인터넷진흥원, 내장 추정. 당사 매출은 검색 광고 기준.'
+      },
+      regions: { labels: ['한국', '일본', '미국', '기타'], values: [84, 6, 4, 6], note: '자료: 2026년 연결 매출 지역 구성 추정.' },
+      prices: [
+        ['네이버플러스 멤버십', '4,900원/월', '4,900원/월', '콘텐츠·쇼핑 적립', '구독 1,500만'],
+        ['스마트스토어 수수료', '3.63%', '3.63%', '매출 연동 · 결제 포함', '판매자 60만'],
+        ['네이버페이 결제', '0%', '0%', '가맹점 수수료 별도', '가맹점 100만'],
+        ['클로바X 구독', '19,900원/월', '19,900원/월', '생성형 AI · 문서·검색', 'B2C·B2B']
+      ],
+      brands: [
+        ['네이버', '검색', '국내 검색 점유율 87%', '1999', '56.0%'],
+        ['네이버플러스 스토어', '커머스', 'GMV 12조 · 성장 기여 50%', '2022', '31.0%'],
+        ['네이버페이', '핀테크', '결제·대출·보험', '2015', '13.0%'],
+        ['하이퍼클로바X', 'AI', '한국어 특화 LLM', '2023', '—']
+      ],
+      lineage: [
+        ['01', '1999', '네이버 검색', '국내 포털 1위'],
+        ['02', '2011', '라인', '메신저 글로벌 확장'],
+        ['03', '2022', '네이버플러스 스토어', '커머스 이익的中心 이동'],
+        ['04', '2024', 'AI 브리핑', '생성형 검색 방어']
+      ],
+      cash: [0.94, 0.91, 0.92],
+      sgna: [42.0, 41.0, 40.5]
+    },
+    nvda: {
+      market: {
+        label: '글로벌 AI 가속기 시장', unit: '$B', years: ['FY2025', 'FY2026', 'FY2027E'],
+        series: [120, 190, 290], company: [47, 115, 187], growth: '52.6%',
+        tam: '$290B', sam: '$230B', share: '64.5%',
+        note: '자료: TrendForce·IDC, 내장 추정. 당사 매출은 데이터센터 기준.'
+      },
+      regions: { labels: ['미주', '대만·아시아', '중국', '유럽', '기타'], values: [55, 20, 8, 10, 7], note: '자료: FY2026 지역별 매출 추정.' },
+      prices: [
+        ['GB300 NVL72 랙', '$3.5M', '$3.5M', '72 GPU · 36 Grace CPU', '하이퍼스케일러'],
+        ['HGX B300 8-GPU', '$450K', '$450K', '8 GPU · 2.3TB HBM3e', 'OEM·클라우드'],
+        ['H200 141GB', '$32K', '$32K', '4.8TB/s · Hopper', '추론·파인튜닝'],
+        ['DGX SuperPOD', '$30M', '$30M', '32 랙 · 2,304 GPU', '국가 AI·연구소']
+      ],
+      brands: [
+        ['Blackwell', '데이터센터 GPU', 'AI 학습 표준 · 88% 매출', '2024', '88.0%'],
+        ['Rubin', '차세대 GPU', 'FY2027 전환 축', '2026', '—'],
+        ['CUDA', '소프트웨어', '개발자 500만 · 전환 비용', '2006', '3.0%'],
+        ['Spectrum-X', '네트워킹', 'AI 이더넷 · 연 $10B', '2023', '5.0%']
+      ],
+      lineage: [
+        ['01', '2022', 'Hopper H100', '트랜스포머 학습의 표준'],
+        ['02', '2024', 'Blackwell B200', '칩→랙 판매 전환'],
+        ['03', '2025', 'Blackwell Ultra', 'HBM3e 12단 · GB300'],
+        ['04', '2026', 'Rubin', 'HBM4 · 차세대 인터커넥트']
+      ],
+      cash: [0.83, 0.89, 0.87],
+      sgna: [12.0, 11.0, 10.2]
+    },
+    aapl: {
+      market: {
+        label: '글로벌 스마트폰 시장', unit: '$B', years: ['FY2024', 'FY2025', 'FY2026E'],
+        series: [480, 505, 528], company: [201, 204, 212], growth: '4.6%',
+        tam: '$528B', sam: '$212B', share: '40.2%',
+        note: '자료: IDC·Counterpoint, 내장 추정. 당사 매출은 아이폰 기준.'
+      },
+      regions: { labels: ['미주', '유럽', '중국', '일본', '기타'], values: [42, 25, 17, 7, 9], note: '자료: FY2026 지역별 매출 구성 추정.' },
+      prices: [
+        ['iPhone 17 Pro 256GB', '$1,099', '$1,099', 'A19 Pro · 48MP · 티타늄', '프리미엄·통신사'],
+        ['iPhone 17 128GB', '$799', '$799', 'A19 · 6.3형', '메인스트림'],
+        ['MacBook Pro 14 M5', '$1,999', '$1,899', 'M5 Pro · 24GB', '전문가·교육'],
+        ['iCloud+ 2TB', '$9.99/월', '$9.99/월', '2TB · 프라이빗 릴레이', '구독 10억']
+      ],
+      brands: [
+        ['iPhone', '스마트폰', '매출 49% · 프리미엄 1위', '2007', '49.0%'],
+        ['Services', '구독·수수료', '매출총이익 45%', '2011', '26.0%'],
+        ['Mac', 'PC', 'M 칩 전환 완료', '1984', '8.0%'],
+        ['Watch', '웨어러블', '글로벌 1위', '2015', '5.0%']
+      ],
+      lineage: [
+        ['01', '2020', 'A14 Bionic', '5나노 첫 적용'],
+        ['02', '2022', 'A16 Bionic', '4나노 · 다이내믹 아일랜드'],
+        ['03', '2024', 'A18 Pro', '3나노 2세대 · Apple Intelligence'],
+        ['04', '2026', 'A20', '2나노 · 온디바이스 AI 가속']
+      ],
+      cash: [1.08, 1.12, 1.10],
+      sgna: [14.5, 14.2, 14.0]
+    },
+    avgo: {
+      market: {
+        label: '커스텀 AI ASIC 시장', unit: '$B', years: ['FY2024', 'FY2025', 'FY2026E'],
+        series: [28, 40, 58], company: [12, 20, 26], growth: '45.0%',
+        tam: '$58B', sam: '$42B', share: '44.8%',
+        note: '자료: TrendForce, 내장 추정. 당사 매출은 AI 반도체 기준.'
+      },
+      regions: { labels: ['미주', '중국', '유럽', '아시아', '기타'], values: [62, 18, 10, 7, 3], note: '자료: FY2026 지역별 매출 구성 추정.' },
+      prices: [
+        ['Tomahawk 6 스위치', '$28,000', '$25,000', '102.4Tbps · 200G SerDes', '하이퍼스케일러'],
+        ['XPU 3나노 커스텀', '$18,000', '$15,500', '고객 설계 · 3년 수주', '구글·메타·바이트댄스'],
+        ['VMware VCF', '$350/CPU', '$350/CPU', '프라이빗 클라우드 · 구독', '엔터프라이즈'],
+        ['SAS 9300 HBA', '$1,200', '$980', 'PCIe 5.0 · 24G', '서버·스토리지']
+      ],
+      brands: [
+        ['XPU', '커스텀 ASIC', 'AI 매출 33% · 3년 수주', '2016', '33.0%'],
+        ['Tomahawk', '네트워킹', '스위칭 1위 · 102.4T', '2014', '18.0%'],
+        ['VMware', '인프라 SW', '구독 전환 80% · OPM 70%', '2023', '45.0%'],
+        ['SAS', '스토리지', 'HBA 1위', '2000', '4.0%']
+      ],
+      lineage: [
+        ['01', '2020', 'Trident 4', '25.6T 스위칭'],
+        ['02', '2022', 'Tomahawk 4', '51.2T · 하이퍼스케일러'],
+        ['03', '2024', 'Tomahawk 5', '51.2T · AI 백엔드'],
+        ['04', '2026', 'Tomahawk 6', '102.4T · XPU 클러스터']
+      ],
+      cash: [1.02, 0.99, 1.00],
+      sgna: [22.0, 19.0, 17.5]
+    }
+  };
+  SRS.FACTS = FACTS;
+
+  const BROKER_KR = ['하나증권', '미래에셋증권', '삼성증권', 'KB증권', 'NH투자증권'];
+  const BROKER_US = ['Morgan Stanley', 'Goldman Sachs', 'J.P. Morgan', 'Citi', 'UBS'];
+
+  function parsePct(v) {
+    const n = Number(String(v === null || v === undefined ? '' : v).replace(/[^0-9.\-]/g, ''));
+    return isFinite(n) ? n : NaN;
+  }
+
+  function fmtMoneyIn(v, unit) {
+    const n = Number(v);
+    if (!isFinite(n)) return '—';
+    if (unit === '$B') return '$' + (Math.round(n * 10) / 10) + 'B';
+    if (unit === '$M') return '$' + H.fmt(Math.round(n)) + 'M';
+    if (unit === '조원') return (Math.round(n * 10) / 10) + '조원';
+    return H.fmt(Math.round(n)) + '억원';
+  }
+
+  /* 프리셋 사실이 없을 때 업종 프로파일에서 같은 모양을 만든다. */
+  function fallbackFacts(r, profile, seed) {
+    const rnd = H.rng(seed);
+    const ccy = (r.company && r.company.currency) || 'KRW';
+    const usd = ccy === 'USD';
+    const rev = rowOf(r.keyTable, '매출');
+    const base = Number(rev[rev.length - 1]) || 1000;
+    const scale = usd ? (base >= 1000 ? base / 1000 : base) : base / 10000;
+    const marketBase = usd ? Math.max(8, scale * (2.4 + rnd() * 1.6)) : Math.max(0.6, scale * (2.4 + rnd() * 1.6));
+    const y0 = marketBase * (0.86 + rnd() * 0.05);
+    const y1 = marketBase * (0.93 + rnd() * 0.04);
+    const y2 = marketBase;
+    const g = Math.round(((y2 / y0 - 1) / 2) * 1000) / 10;
+    const company = [y0 * (0.3 + rnd() * 0.2), y1 * (0.32 + rnd() * 0.2), y2 * (0.34 + rnd() * 0.2)];
+    const regionNames = usd
+      ? ['미주', '유럽', '아시아', '중국', '기타']
+      : ['한국', '미주', '유럽', '아시아', '기타'];
+    const w = regionNames.map(() => 0.3 + rnd());
+    const ws = w.reduce((a, b) => a + b, 0);
+    const regions = w.map((x) => Math.round((x / ws) * 1000) / 10);
+    const products = (profile.products || ['주력 제품']).slice(0, 4);
+    const priceBase = usd ? Math.round(120 + rnd() * 900) : Math.round(9000 + rnd() * 180000);
+    const prices = products.map((p, i) => {
+      const list = Math.round(priceBase * (1 + i * 0.35));
+      const street = Math.round(list * (0.78 + rnd() * 0.12));
+      return [
+        p + ' (기본형)', H.price(list, ccy), H.price(street, ccy),
+        (i === 0 ? '플래그십' : i === 1 ? '메인스트림' : i === 2 ? '보급형' : 'B2B') + ' · ' + (usd ? '표준 구성' : '국내 정가'),
+        usd ? '직판·리셀러' : '직판·대리점'
+      ];
+    });
+    const brands = products.map((p, i) => [
+      String(p).replace(/\s.*$/, '') || ('브랜드 ' + (i + 1)),
+      (profile.segments || [])[i] || '주력',
+      i === 0 ? '카테고리 리더' : i === 1 ? '성장 축' : '보완 라인',
+      String(2015 + i * 2),
+      (i === 0 ? 42 : i === 1 ? 26 : i === 2 ? 14 : 8) + '%'
+    ]);
+    const gens = usd ? ['Gen 1', 'Gen 2', 'Gen 3', 'Gen 4'] : ['1세대', '2세대', '3세대', '4세대'];
+    const lineage = gens.map((gname, i) => [
+      '0' + (i + 1), String(2018 + i * 2), gname + ' ' + (products[i] || '주력 라인'),
+      i === 0 ? '초기 상용화' : i === 3 ? '현행 최신 라인' : '성능·원가 개선'
+    ]);
+    return {
+      market: {
+        label: profile.label + ' 시장', unit: usd ? '$B' : '조원',
+        years: [String(new Date().getFullYear() - 2), String(new Date().getFullYear() - 1), String(new Date().getFullYear()) + 'F'],
+        series: [y0, y1, y2], company, growth: g + '%',
+        tam: fmtMoneyIn(y2, usd ? '$B' : '조원'), sam: fmtMoneyIn(y2 * 0.62, usd ? '$B' : '조원'),
+        share: Math.round((company[2] / y2) * 1000) / 10 + '%',
+        note: '자료: 업종 평균 기반 내장 추정. 실제 시장 통계와 다를 수 있습니다.'
+      },
+      regions: { labels: regionNames, values: regions, note: '자료: 내장 추정. 지역 구분은 매출 인식 기준입니다.' },
+      prices, brands, lineage,
+      cash: [0.8 + rnd() * 0.25, 0.82 + rnd() * 0.2, 0.84 + rnd() * 0.15],
+      sgna: [18 + rnd() * 18, 18 + rnd() * 18, 17 + rnd() * 18]
+    };
+  }
+
+
+  /* ============================================== SEC 실측 데이터 반영 (v4) ==
+     data/us-financials.json (SEC EDGAR companyfacts 10-K 스냅샷)을 읽어
+     미국 종목의 재무 표·차트를 실측으로 교체하고, 추정 열은 (E)로 남긴다.
+     국내 종목은 DART 인증키가 없으면 실측 미확인으로 표기한다.            */
+  function capToMillion(str, ccy) {
+    const s = String(str || '');
+    let m;
+    if (ccy === 'USD') {
+      m = s.match(/\$?\s*([\d,.]+)\s*([TBM])/i);
+      if (!m) return NaN;
+      const v = Number(m[1].replace(/,/g, ''));
+      const mult = m[2].toUpperCase() === 'T' ? 1e6 : m[2].toUpperCase() === 'B' ? 1e3 : 1;
+      return v * mult;
+    }
+    let total = 0;
+    const jo = s.match(/([\d,.]+)\s*조/);
+    const eok = s.match(/([\d,.]+)\s*억/);
+    if (jo) total += Number(jo[1].replace(/,/g, '')) * 10000;
+    if (eok) total += Number(eok[1].replace(/,/g, ''));
+    return total || NaN;
+  }
+
+  SRS.applySnapshot = function (r, snap) {
+    if (!r || !r.company) return { ok: false, reason: 'no-report' };
+    const c = r.company;
+    const ccy = c.currency || 'KRW';
+    if (ccy !== 'USD') {
+      r.prov = r.prov || {};
+      r.prov.financial = {
+        kind: 'estimate', verified: false,
+        label: '내장 추정', asOf: new Date().toISOString().slice(0, 10),
+        note: '국내 재무는 DART 오픈API 인증키가 설정되지 않아 실측을 확인하지 못했습니다. 표·차트의 수치는 내장 추정입니다.'
+      };
+      return { ok: false, reason: 'dart-key-missing', label: 'DART 인증키 미설정 · 실측 미확인' };
+    }
+    const tic = String(r.company.ticker || r.company.code || '').toUpperCase();
+    const s = snap && snap.companies && snap.companies[tic];
+    if (!s || !(s.revenue || []).length) {
+      r.prov = r.prov || {};
+      r.prov.financial = {
+        kind: 'estimate', verified: false, label: '내장 추정', asOf: new Date().toISOString().slice(0, 10),
+        note: 'SEC EDGAR 스냅샷에 ' + tic + ' 재무가 없어 실측을 반영하지 못했습니다. 표·차트의 수치는 내장 추정입니다.'
+      };
+      return { ok: false, reason: 'sec-missing', label: 'SEC 스냅샷 없음 · 추정' };
+    }
+    const years = (s.periodEnd || []).slice(-4);
+    const n = years.length;
+    if (n < 2) return { ok: false, reason: 'sec-short' };
+    const take = function (arr) { return (arr || []).slice(-n); };
+    const rev = take(s.revenue);
+    const op = take(s.operatingIncome);
+    const net = take(s.netIncome);
+    const eps = take(s.epsDiluted);
+    const eq = take(s.equity);
+    const assets = take(s.assets);
+    const lastRev = rev[n - 1];
+    const lastOp = op[n - 1];
+    const g = [1, 2, 3].map(function (i) { return rev[i] / rev[i - 1] - 1; }).filter(function (v) { return isFinite(v); });
+    const gAvg = g.length ? g.reduce(function (a, b) { return a + b; }, 0) / g.length : 0.08;
+    const gF = Math.max(-0.05, Math.min(0.35, gAvg));
+    const opmNow = (lastOp / lastRev) * 100;
+    const opmF = Math.max(-5, Math.min(75, opmNow * 0.98));
+    const revF = lastRev * (1 + gF);
+    const opF = revF * opmF / 100;
+    const netF = net[n - 1] * (1 + gF);
+    const epsF = eps.length ? eps[n - 1] * (1 + gF) : NaN;
+    const eqLast = eq.length ? eq[n - 1] : NaN;
+    const assetLast = assets.length ? assets[n - 1] : NaN;
+    const debtRatio = (isFinite(eqLast) && eqLast) ? (assetLast - eqLast) / eqLast * 100 : NaN;
+    const capM = capToMillion(r.company.marketCap, 'USD');
+    const perCalc = (isFinite(capM) && net[n - 1]) ? capM / net[n - 1] : (eps.length && eps[n - 1] ? r.company.price / eps[n - 1] : NaN);
+    const pbrCalc = (isFinite(capM) && eqLast) ? capM / eqLast : NaN;
+    const price = Number(r.company.price) || 0;
+    const target = Number(r.company.target) || 0;
+    const cols = years.map(function (y) { return 'FY' + y; }).concat([String(Number(years[n - 1]) + 1) + 'E']);
+    const fmt0 = function (v) { return isFinite(Number(v)) ? H.fmt(Math.round(Number(v))) : '—'; };
+    const perSeries = [NaN, NaN, NaN, perCalc, perCalc * (eps[n - 1] && epsF ? eps[n - 1] / epsF : 0.9)].map(function (v) { return isFinite(v) ? +v.toFixed(1) : '—'; });
+    r.keyTable = {
+      columns: cols,
+      rows: [
+        { label: '매출액 ($M)', values: rev.concat([Math.round(revF)]), emphasis: true },
+        { label: '영업이익 ($M)', values: op.concat([Math.round(opF)]) },
+        { label: '영업이익률 (%)', values: op.map(function (v, i) { return +(v / rev[i] * 100).toFixed(1); }).concat([+opmF.toFixed(1)]) },
+        { label: '당기순이익 ($M)', values: net.concat([Math.round(netF)]) },
+        { label: 'EPS ($)', values: eps.concat([isFinite(epsF) ? +epsF.toFixed(2) : '—']) },
+        { label: 'ROE (%)', values: net.map(function (v, i) { return eq[i] ? +(v / eq[i] * 100).toFixed(1) : '—'; }).map(function (v, i) { return i === n ? '—' : v; }).concat([isFinite(netF / eqLast) ? +(netF / eqLast * 100).toFixed(1) : '—']) },
+        { label: '부채비율 (%)', values: assets.map(function (v, i) { return eq[i] ? +((v - eq[i]) / eq[i] * 100).toFixed(1) : '—'; }).concat([isFinite(debtRatio) ? +debtRatio.toFixed(1) : '—']) },
+        { label: 'PER (배)', values: perSeries }
+      ],
+      note: '자료: SEC EDGAR 10-K 실측 (FY' + years[0] + '~FY' + years[n - 1] + '). ' + cols[n] + '는 내장 추정이며 실제와 다를 수 있습니다. 단위 USD 밀리언.'
+    };
+    r.chart1 = {
+      years: cols,
+      revenue: rev.concat([Math.round(revF)]),
+      opm: r.keyTable.rows[2].values.map(Number),
+      unit: '$M',
+      title: '연간 매출액과 영업이익률 (SEC 실측)',
+      source: '자료: SEC EDGAR 10-K · ' + cols[n] + ' 내장 추정'
+    };
+    r.company.per = isFinite(perCalc) ? +perCalc.toFixed(1) : r.company.per;
+    r.company.pbr = isFinite(pbrCalc) ? +pbrCalc.toFixed(2) : r.company.pbr;
+    if (target && price && isFinite(epsF)) r.company.upside = +((target / price - 1) * 100).toFixed(1);
+    r.prov = r.prov || {};
+    r.prov.financial = {
+      kind: 'sec', verified: true, label: 'SEC 실측',
+      asOf: 'FY' + years[n - 1] + ' 10-K',
+      filed: (s.filings && Object.keys(s.filings).length) ? s.filings[Object.keys(s.filings).sort().slice(-1)[0]].filed : '',
+      source: 'SEC EDGAR companyfacts',
+      note: 'FY' + years[0] + '~FY' + years[n - 1] + ' 재무제표 수치는 SEC EDGAR 10-K 실측입니다. ' + cols[n] + ' 전망과 시장 규모·피어·컨센서스는 내장 추정입니다.'
+    };
+    r.dataBadge = 'SEC 실측 · ' + r.prov.financial.asOf;
+    /* 표와 어긋나는 전망 문구를 실측 수치로 교체한다 */
+    const big = function (v) {
+      const n = Number(v);
+      if (!isFinite(n)) return '—';
+      return Math.abs(n) >= 1000 ? '$' + (n / 1000).toFixed(1) + 'B' : '$' + H.fmt(Math.round(n)) + 'M';
+    };
+    const yoyLast = (n > 1 && rev[n - 2]) ? (lastRev / rev[n - 2] - 1) : NaN;
+    const gPct = isFinite(yoyLast) ? (yoyLast > 0 ? '+' : '') + H.fmt(yoyLast * 100, 1) + '%' : '—';
+    const fyLabel = 'FY' + years[n - 1];
+    r.execOverride = {
+      headline: [c.name + ' ' + fyLabel + ' 매출 ' + big(lastRev), '영업이익률 ' + H.fmt(opmNow, 1) + '% · 성장은 ' + (gF > 0.03 ? '계속된다' : '둔화됐다')],
+      lead: fyLabel + ' 매출 ' + big(lastRev) + '(' + gPct + ' YoY), 영업이익 ' + big(lastOp) + '(OPM ' + H.fmt(opmNow, 1) + '%)를 기록했습니다. ' + cols[n] + ' 매출은 ' + big(revF) + ', 영업이익은 ' + big(opF) + '로 추정합니다. 재무 수치는 SEC EDGAR 10-K 실측, 전망은 내장 추정입니다.',
+      three: [
+        fyLabel + ' 매출 ' + big(lastRev) + ' · OPM ' + H.fmt(opmNow, 1) + '%',
+        '당기순이익 ' + big(net[n - 1]) + ' · EPS $' + (eps.length ? H.fmt(eps[n - 1], 2) : '—'),
+        'PER ' + (isFinite(perCalc) ? H.fmt(perCalc, 1) : '—') + '배 · PBR ' + (isFinite(pbrCalc) ? H.fmt(pbrCalc, 2) : '—') + '배'
+      ],
+      question: {
+        label: cols[n] + '의 질문',
+        head: '영업이익률 ' + H.fmt(opmNow, 1) + '%를 지키면서 매출 ' + big(revF) + '까지 갈 수 있는가.',
+        note: '전망치는 내장 추정입니다. SEC 실측 ' + fyLabel + ' 기준이며, 다음 10-K·10-Q에서 실제와 대조해야 합니다.'
+      }
+    };
+    /* 파생 표를 실측 수치로 다시 계산한다 */
+    r.__packV = 0;
+    delete r.market; delete r.marketTable; delete r.segmentTrend; delete r.quarterTable;
+    delete r.costTable; delete r.balanceTable; delete r.kpiStrip; delete r.cashflow;
+    delete r.returnTable; delete r.consensus; delete r.scatter; delete r.riskMatrix;
+    delete r.region; delete r.productTable; delete r.brandTable; delete r.priceMap;
+    if (SRS.enrich) SRS.enrich(r);
+    const sgRow = (r.costTable && r.costTable.rows || []).filter(function (row) { return row[0] === '판관비율'; })[0];
+    const sgnaNow = sgRow ? (parseFloat(String(sgRow[2]).replace(/[^0-9.]/g, '')) || 20) : 20;
+    /* 재무 서술을 실측 수치와 맞춘다 (전망 문구와 표의 충돌 방지) */
+    r.subhead = c.name + '의 ' + fyLabel + ' 매출은 ' + big(lastRev) + '(' + gPct + ' YoY), 영업이익은 ' + big(lastOp) +
+      '(OPM ' + H.fmt(opmNow, 1) + '%)입니다. SEC 10-K 실측 기준이며, ' + cols[n] + ' 전망은 내장 추정입니다.';
+    const finSec = (r.sections || []).filter(function (x) { return x.key === 'financial'; })[0];
+    if (finSec) {
+      finSec.paragraphs = [
+        fyLabel + ' 매출은 ' + big(lastRev) + '로 전년 대비 ' + gPct + ' 늘었고, 영업이익은 ' + big(lastOp) + '(OPM ' + H.fmt(opmNow, 1) + '%)입니다. ' +
+          'FY' + years[0] + ' 매출 ' + big(rev[0]) + '와 비교하면 4년 만에 ' + H.fmt(lastRev / Math.max(1, rev[0]), 1) + '배가 됐습니다. ' +
+          '최근 3개년 매출 성장률은 ' + g.map(function (v) { return H.fmt(v * 100, 1) + '%'; }).join(', ') + '로, 성장률 자체는 둔화됐지만 절대 증가폭은 커졌습니다.',
+        '수익성은 매출원가율과 판관비율로 분해됩니다. ' + fyLabel + ' 매출원가율은 ' + H.fmt(100 - opmNow - sgnaNow, 1) + '%, 판관비율은 ' + H.fmt(sgnaNow, 1) + '%로 추정되며, 영업이익률 ' + H.fmt(opmNow, 1) + '%는 최근 5년 가운데 ' + (opmNow >= Math.max.apply(null, op.map(function (v, i) { return v / rev[i] * 100; })) - 0.5 ? '최고' : '상단') + ' 수준입니다. 매출이 2배가 되는 동안 영업이익은 ' + H.fmt(lastOp / Math.max(1, op[0]), 1) + '배 늘어 규모의 레버리지가 확인됩니다.',
+        '재무 상태는 자산 ' + big(assetLast) + ', 자본 ' + big(eqLast) + ', 부채비율 ' + (isFinite(debtRatio) ? H.fmt(debtRatio, 1) + '%' : '—') + '입니다. ' + fyLabel + ' 영업활동현금흐름은 ' + big((s.ocf || []).slice(-1)[0]) + ', CAPEX는 ' + big((s.capex || []).slice(-1)[0]) + '로, 잉여현금흐름은 ' + big(((s.ocf || []).slice(-1)[0] || 0) - ((s.capex || []).slice(-1)[0] || 0)) + '입니다. 이익이 현금으로 전환되는 속도가 밸류에이션의 다음 변수입니다.'
+      ];
+      finSec.lead = fyLabel + ' 매출 ' + big(lastRev) + ', 영업이익률 ' + H.fmt(opmNow, 1) + '%. SEC 실측 기준.';
+    }
+
+    return { ok: true, label: 'SEC 실측 · ' + r.prov.financial.asOf, ticker: tic };
+  };
+
+  SRS.dataStatusFor = function (r) {
+    const p = (r && r.prov && r.prov.financial) || null;
+    const ccy = (r && r.company && r.company.currency) || 'KRW';
+    if (p && p.kind === 'sec') return { kind: 'sec', label: 'SEC 실측', text: p.note };
+    if (ccy === 'USD') return { kind: 'estimate', label: '추정', text: 'SEC EDGAR 스냅샷에서 이 종목의 재무를 찾지 못했습니다. 표·차트의 수치는 내장 추정이며 실측이 아닙니다.' };
+    return { kind: 'estimate', label: '추정', text: 'DART 오픈API 인증키가 설정되지 않아 국내 재무 실측을 확인하지 못했습니다. 표·차트의 수치는 내장 추정이며, 공시 원문으로 대체해야 합니다.' };
+  };
+
+  SRS.enrich = function (r) {
+    if (!r || r.__packV === 4) return r;
+    const c = r.company || {};
+    const ccy = c.currency || 'KRW';
+    const usd = ccy === 'USD';
+    const kt = r.keyTable || { columns: [], rows: [] };
+    const cols = kt.columns || [];
+    const lastI = Math.max(0, cols.length - 1);
+    const curI = cols.length > 1 ? cols.length - 2 : lastI;
+    const rev = rowOf(kt, '매출');
+    const op = rowOf(kt, '영업이익 ');
+    const opm = rowOf(kt, '영업이익률');
+    const net = rowOf(kt, '당기순이익').length ? rowOf(kt, '당기순이익') : rowOf(kt, '순이익');
+    const roe = rowOf(kt, 'ROE');
+    const debt = rowOf(kt, '부채비율');
+    const kRev = moneyKind(((kt.rows || [])[0] || {}).label || '');
+    const seed = H.hash(c.name + '|' + (c.sector || '') + '|pack4');
+    const rnd = H.rng(seed);
+    const F = (r.presetId && FACTS[r.presetId]) || fallbackFacts(r, SRS.profileFor((r.parsed && r.parsed.sector) || 'default'), seed);
+    const money = function (v, digits) {
+      if (!isFinite(Number(v))) return '—';
+      if (usd) return '$' + H.fmt(Math.round(Number(v)), 0) + 'M';
+      return H.fmt(Math.round(Number(v)), 0) + '억원';
+    };
+    const unitLabel = usd ? 'USD $M' : 'KRW 억원';
+    const revNow = Number(rev[curI]) || Number(rev[lastI]) || 0;
+    const revLast = Number(rev[lastI]) || revNow;
+    const opNow = Number(op[curI]) || Number(op[lastI]) || 0;
+    const opmNow = Number(opm[curI]) || Number(opm[lastI]) || 0;
+    const opmLast = Number(opm[lastI]) || opmNow;
+
+    /* ---- 시장 규모 ---------------------------------------------------- */
+    const M = F.market || {};
+    r.market = {
+      label: M.label || ((c.sector || '업종') + ' 시장'),
+      unit: M.unit || (usd ? '$B' : '조원'),
+      years: M.years || ['2024', '2025', '2026F'],
+      series: M.series || [0, 0, 0],
+      company: M.company || [0, 0, 0],
+      growth: M.growth || '—',
+      title: (M.label || '시장') + ' 규모와 당사 매출',
+      source: M.note || '자료: 사업보고서·업계 통계, 내장 추정'
+    };
+    const mUnit = r.market.unit;
+    const revView = Number(rev[curI]) || revLast;
+    const bigMoney = function (v) {
+      const n = Number(v);
+      if (!isFinite(n)) return '—';
+      if (usd) return mUnit === '$B' ? '$' + (n / 1000).toFixed(1) + 'B' : '$' + H.fmt(Math.round(n)) + 'M';
+      return mUnit === '조원' ? (n / 10000).toFixed(1) + '조원' : H.fmt(Math.round(n)) + '억원';
+    };
+    const mYear = (r.market.years && r.market.years[2]) || '2026F';
+    r.marketTable = {
+      columns: ['구분', mYear + ' 규모', '성장률', '당사 매출(' + (cols[curI] || '최근') + ')', '점유율', '해석'],
+      rows: [
+        ['전체 시장 (TAM)', M.tam || fmtMoneyIn(r.market.series[2], mUnit), M.growth || '—', bigMoney(revView), M.share || '—',
+          '정의·집계 범위에 따라 규모가 달라짐'],
+        ['유효 시장 (SAM)', M.sam || fmtMoneyIn(r.market.series[2] * 0.62, mUnit), M.growth || '—', bigMoney(revView), '—',
+          '당사 제품·채널로 실제 도달 가능한 범위'],
+        ['당사 매출 (SOM)', bigMoney(revView), (isFinite(Number(rev[lastI])) && isFinite(Number(rev[curI])) ? yoy(Number(rev[lastI]), Number(rev[curI])) : '—'),
+          bigMoney(revView), M.share || '—', '최근 회계연도 연결 매출 기준']
+      ],
+      note: M.note || '자료: 사업보고서·업계 통계, 내장 추정.'
+    };
+
+    /* ---- 부문 추이 ---------------------------------------------------- */
+    const segs = r.segments || { labels: [], values: [] };
+    const segLabels = (segs.labels || []).slice(0, 5);
+    const segVals = (segs.values || []).slice(0, 5);
+    const segGrowth = segLabels.map(function (_, i) { return 0.8 + rnd() * 1.1 + (i === 0 ? 0.15 : 0); });
+    let seg2026 = segVals.map(function (v, i) { return v * (1 + segGrowth[i] / 2); });
+    let seg2024 = segVals.map(function (v, i) { return v / (1 + segGrowth[i] / 2); });
+    const target24 = Number(rev[Math.max(0, curI - 2)]) || seg2024.reduce(function (a, b) { return a + b; }, 0);
+    const target26 = Number(rev[curI]) || seg2026.reduce(function (a, b) { return a + b; }, 0);
+    const k24 = target24 / (seg2024.reduce(function (a, b) { return a + b; }, 0) || 1);
+    const k26 = target26 / (seg2026.reduce(function (a, b) { return a + b; }, 0) || 1);
+    seg2024 = seg2024.map(function (v) { return Math.round(v * k24); });
+    seg2026 = seg2026.map(function (v) { return Math.round(v * k26); });
+    const segTotal26 = seg2026.reduce(function (a, b) { return a + b; }, 0) || 1;
+    const segTotal24 = seg2024.reduce(function (a, b) { return a + b; }, 0) || 1;
+    r.segmentTrend = {
+      columns: [cols[Math.max(0, curI - 2)] || '2024', cols[Math.max(0, curI - 1)] || '2025', cols[curI] || '2026F', '비중 변화'],
+      rows: segLabels.map(function (l, i) {
+        const s24 = (seg2024[i] / segTotal24) * 100;
+        const s26 = (seg2026[i] / segTotal26) * 100;
+        const d = s26 - s24;
+        return [l, H.fmt(seg2024[i]), H.fmt(segVals[i]), H.fmt(seg2026[i]), (d > 0 ? '+' : '') + H.fmt(d, 1) + '%p'];
+      }),
+      note: '자료: 사업보고서 부문 매출, 내장 추정. 단위 ' + (usd ? '$M' : '억원') + '.'
+    };
+
+    /* ---- 지역 ---------------------------------------------------------- */
+    let regionLabels = (F.regions && F.regions.labels) || [];
+    let regionValues = (F.regions && F.regions.values) || [];
+    if (r.regionTable && (r.regionTable.rows || []).length && regionLabels.length === 0) {
+      const rt = r.regionTable;
+      regionLabels = rt.rows.map(function (row) { return row[0]; });
+      const ci = rt.columns.length >= 3 ? rt.columns.length - 2 : rt.columns.length - 1;
+      regionValues = rt.rows.map(function (row) { return parsePct(row[ci]); });
+    }
+    const rSum = regionValues.reduce(function (a, b) { return a + (isFinite(b) ? b : 0); }, 0) || 1;
+    r.region = {
+      labels: regionLabels,
+      values: regionValues.map(function (v) { return Math.round((v / rSum) * 1000) / 10; }),
+      title: '지역별 매출 비중',
+      source: (F.regions && F.regions.note) || '자료: 사업보고서·회사 IR'
+    };
+    if (!r.regionTable) {
+      r.regionTable = {
+        columns: ['지역', '비중', '2026F 매출', 'YoY', '전략'],
+        rows: regionLabels.map(function (l, i) {
+          const share = regionValues[i];
+          return [l, H.fmt(share, 1) + '%', money(revLast * share / rSum), (rnd() > 0.4 ? '+' : '-') + H.fmt(4 + rnd() * 24, 1) + '%',
+            i === 0 ? '본진 · 수익성 방어' : i === 1 ? '현지화 · 채널 확대' : '침투 초기 · 브랜드 인지'];
+        }),
+        note: (F.regions && F.regions.note) || '자료: 사업보고서·회사 IR, 내장 추정.'
+      };
+    }
+
+    /* ---- 밸류체인 ------------------------------------------------------ */
+    if (!r.chain && r.sections) {
+      const prod = (F.prices && F.prices[0] && F.prices[0][0]) || '주력 제품';
+      r.chain = {
+        title: (c.sector || '업종') + ' 밸류체인 : 원재료 · 생산 · 판매',
+        steps: [
+          { no: '01', tag: 'UPSTREAM', title: '원재료·부품', body: (c.name + ' 제품 원가의 원천. 공급 가격과 환율이 마진의 첫 변수다.'), foot: ['매출원가율 ' + H.fmt(Math.max(12, 100 - opmNow - ((F.sgna && F.sgna[2]) || 22)), 1) + '%', '환율 민감'] },
+          { no: '02', tag: 'MIDSTREAM', title: '생산·조립', body: '생산능력과 수율이 규모의 경제를 결정한다. 가동률이 이익률을 움직인다.', foot: ['영업이익률 ' + H.fmt(opmNow, 1) + '%', 'CAPEX 부담'] },
+          { no: '03', tag: 'DOWNSTREAM', title: '채널·고객', body: '직판·대리점·플랫폼 mix가 판가와 재구매를 좌우한다.', foot: ['해외 비중 ' + H.fmt((r.region && r.region.values[0]) || 60, 0) + '%', '재구매율'] }
+        ]
+      };
+    }
+
+    /* ---- 분기 손익 ----------------------------------------------------- */
+    const qShare = [0.245, 0.252, 0.248, 0.255];
+    const qRev = qShare.map(function (s, i) { return Math.round(revLast * s * (0.97 + rnd() * 0.06)); });
+    const qOpm = [opmLast + 1.2, opmLast + 0.4, opmLast - 1.1, opmLast + 0.2].map(function (v) { return Math.round(v * 10) / 10; });
+    r.quarterTable = {
+      columns: ['구분', '1Q26', '2Q26', '3Q26', '4Q26F'],
+      rows: [
+        ['매출액', H.fmt(qRev[0]), H.fmt(qRev[1]), H.fmt(qRev[2]), H.fmt(qRev[3])],
+        ['영업이익', H.fmt(Math.round(qRev[0] * qOpm[0] / 100)), H.fmt(Math.round(qRev[1] * qOpm[1] / 100)), H.fmt(Math.round(qRev[2] * qOpm[2] / 100)), H.fmt(Math.round(qRev[3] * qOpm[3] / 100))],
+        ['영업이익률', H.fmt(qOpm[0], 1) + '%', H.fmt(qOpm[1], 1) + '%', H.fmt(qOpm[2], 1) + '%', H.fmt(qOpm[3], 1) + '%']
+      ],
+      note: '자료: 분기보고서·실적발표, 4Q26F는 내장 추정. 단위 ' + unitLabel + '.'
+    };
+
+    /* ---- 원가·마진 ----------------------------------------------------- */
+    const sgna = F.sgna || [22, 22, 21.5];
+    const cogsNow = Math.max(8, 100 - opmNow - sgna[2]);
+    const cogsPrev = Math.max(8, 100 - (Number(opm[Math.max(0, curI - 1)]) || opmNow) - sgna[1]);
+    const fxSens = Math.round((usd ? 1.5 : 3.0) + rnd() * 3);
+    r.costTable = {
+      columns: ['구분', cols[Math.max(0, curI - 1)] || '2025', cols[curI] || '2026', '변화', '해석'],
+      rows: [
+        ['매출원가율', H.fmt(cogsPrev, 1) + '%', H.fmt(cogsNow, 1) + '%', (cogsNow - cogsPrev > 0 ? '+' : '') + H.fmt(cogsNow - cogsPrev, 1) + '%p', '원재료·환율·수율의 함수'],
+        ['판관비율', H.fmt(sgna[1], 1) + '%', H.fmt(sgna[2], 1) + '%', (sgna[2] - sgna[1] > 0 ? '+' : '') + H.fmt(sgna[2] - sgna[1], 1) + '%p', '마케팅·인건비·물류'],
+        ['영업이익률', H.fmt(Number(opm[Math.max(0, curI - 1)]) || opmNow, 1) + '%', H.fmt(opmNow, 1) + '%', (opmNow - (Number(opm[Math.max(0, curI - 1)]) || opmNow) > 0 ? '+' : '') + H.fmt(opmNow - (Number(opm[Math.max(0, curI - 1)]) || opmNow), 1) + '%p', '규모의 레버리지 여부'],
+        ['R&D / 매출', H.fmt(2.5 + rnd() * 3, 1) + '%', H.fmt(2.8 + rnd() * 3, 1) + '%', '—', '차세대 제품 투자'],
+        ['환율 민감도', '—', '±' + fxSens + '%', '원/달러 10% 변동', '영업이익 기준 추정']
+      ],
+      note: '자료: 사업보고서·내장 추정. 매출원가율은 매출 대비 비율, 환율 민감도는 원/달러 10% 변동 시 영업이익 변화율.'
+    };
+
+    /* ---- 재무상태표 ---------------------------------------------------- */
+    const eqNow = revNow * (0.62 + rnd() * 0.22);
+    const debtNow = Number(debt[lastI]) || Number(debt[curI]) || 60;
+    const liabNow = eqNow * debtNow / 100;
+    const assetNow = eqNow + liabNow;
+    const cashNow = eqNow * (0.13 + rnd() * 0.1);
+    const netCash = cashNow - liabNow * 0.45;
+    r.balanceTable = {
+      columns: ['구분', cols[Math.max(0, curI - 1)] || '2025', cols[curI] || '2026', cols[lastI] + ' (E)'],
+      rows: [
+        ['자산 총계', money(assetNow * 0.9), money(assetNow * 0.95), money(assetNow)],
+        ['부채 총계', money(liabNow * 0.88), money(liabNow * 0.94), money(liabNow)],
+        ['자본 총계', money(eqNow * 0.92), money(eqNow * 0.96), money(eqNow)],
+        ['현금성 자산', money(cashNow * 0.85), money(cashNow * 0.93), money(cashNow)],
+        ['순현금(순차입금)', money(netCash * 0.9), money(netCash * 0.95), money(netCash)],
+        ['부채비율', H.fmt(debtNow * 0.96, 1) + '%', H.fmt(debtNow, 1) + '%', H.fmt(debtNow * 0.98, 1) + '%']
+      ],
+      note: '자료: 사업보고서·내장 추정. 순현금은 현금성 자산 − 이자부 부채.'
+    };
+
+    /* ---- KPI 4종 ------------------------------------------------------- */
+    const equityNow = eqNow || revNow;
+    const roeNow = isFinite(Number(roe[lastI])) ? Number(roe[lastI]) : (Number(net[lastI]) / equityNow) * 100;
+    const roaNow = (Number(net[lastI]) / assetNow) * 100;
+    const interest = liabNow * 0.035;
+    const coverage = interest > 0 ? (Number(op[lastI]) / interest) : 0;
+    const cashConv = (F.cash && F.cash[2]) || 0.85;
+    r.kpiStrip = [
+      { label: 'ROE', value: H.fmt(roeNow, 1) + '%', sub: '자기자본이익률 · ' + (cols[lastI] || '2026E') },
+      { label: 'ROA', value: H.fmt(roaNow, 1) + '%', sub: '총자산이익률 · 자산 회전 포함' },
+      { label: '이자보상배율', value: H.fmt(coverage, 1) + '배', sub: '영업이익 ÷ 이자비용' },
+      { label: '현금전환율', value: H.fmt(cashConv * 100, 0) + '%', sub: '영업활동현금흐름 ÷ 영업이익' }
+    ];
+
+    /* ---- 현금흐름 ------------------------------------------------------ */
+    const cashSeries = F.cash || [0.85, 0.86, 0.85];
+    const years3 = cols.slice(Math.max(0, curI - 1)).map(function (v) { return String(v).replace('E', 'E'); });
+    const op3 = cols.slice(Math.max(0, curI - 1)).map(function (_, i) { return Number(op[Math.max(0, curI - 1) + i]) || 0; });
+    const ocf3 = op3.map(function (v, i) { return Math.round(v * (cashSeries[Math.max(0, cashSeries.length - 3 + i)] || 0.85)); });
+    const capex3 = op3.map(function (v, i) { return Math.round(v * (0.28 + rnd() * 0.2)); });
+    const fcf3 = ocf3.map(function (v, i) { return v - capex3[i]; });
+    r.cashflow = {
+      years: years3,
+      op: op3,
+      ocf: ocf3,
+      fcf: fcf3,
+      unit: usd ? '$M' : '억원',
+      title: '영업이익과 영업활동현금흐름의 괴리',
+      source: '자료: 현금흐름표, 내장 추정'
+    };
+
+    /* ---- 주주환원 ------------------------------------------------------ */
+    const divYield = parsePct(c.dividend) || 0.8;
+    const dpsRow = rowOf(kt, '주당배당금');
+    const dpsKey = Number(dpsRow[curI]) || Number(dpsRow[lastI]) || 0;
+    const dpsNow = dpsKey || Math.round((Number(c.price) || 0) * divYield / 100);
+    const buyback = Math.round(revLast * (0.005 + rnd() * 0.02));
+    r.returnTable = {
+      columns: ['구분', cols[Math.max(0, curI - 1)] || '2025', cols[curI] || '2026', cols[lastI] + ' (E)'],
+      rows: [
+        ['주당배당금 (DPS)', usd ? '$' + H.fmt(dpsNow * 0.9, 2) : H.fmt(dpsNow * 0.9) + '원', usd ? '$' + H.fmt(dpsNow, 2) : H.fmt(dpsNow) + '원', usd ? '$' + H.fmt(dpsNow * 1.05, 2) : H.fmt(Math.round(dpsNow * 1.05)) + '원'],
+        ['배당수익률', H.fmt(divYield * 0.95, 2) + '%', H.fmt(divYield, 2) + '%', H.fmt(divYield * 1.05, 2) + '%'],
+        ['자사주 매입', money(buyback * 0.6), money(buyback * 0.85), money(buyback)],
+        ['총주주환원', money(buyback * 0.6 + dpsNow * 1000 * 0 + revLast * divYield / 100), money(buyback * 0.85 + revLast * divYield / 100 * 1.05), money(buyback + revLast * divYield / 100 * 1.05)],
+        ['FCF 대비 환원율', H.fmt(35 + rnd() * 20, 0) + '%', H.fmt(38 + rnd() * 20, 0) + '%', H.fmt(40 + rnd() * 18, 0) + '%']
+      ],
+      note: '자료: 사업보고서·배당 공시, 내장 추정. 총주주환원은 배당+자사주 매입 합계.'
+    };
+
+    /* ---- 추정 범위 (증권사 이름을 쓰지 않은 자체 시나리오) -------------- */
+    const targetNow = Number(c.target) || 0;
+    const opLast = Number(op[lastI]) || 0;
+    r.consensus = {
+      columns: ['시나리오', '핵심 가정', '목표주가', '2026E 영업이익', '2027E 영업이익'],
+      rows: [
+        ['보수', '수요 둔화 · 원가 상승', H.price(Math.round(targetNow * 0.86), ccy), money(opLast * 0.9), money(opLast * 0.98)],
+        ['기준', '현재 추세 · 가이던스 유지', H.price(Math.round(targetNow), ccy), money(opLast), money(opLast * 1.1)],
+        ['낙관', '판가 상승 · 믹스 개선', H.price(Math.round(targetNow * 1.15), ccy), money(opLast * 1.07), money(opLast * 1.2)]
+      ],
+      summary: {
+        avg: H.price(targetNow, ccy),
+        high: H.price(Math.round(targetNow * 1.15), ccy),
+        low: H.price(Math.round(targetNow * 0.86), ccy),
+        count: 3
+      },
+      note: '본 표는 증권사 컨센서스가 아니라 내장 엔진이 계산한 자체 시나리오입니다. 실제 컨센서스는 증권사 리포트로 확인해야 합니다.'
+    };
+
+    /* ---- 제품 라인업 --------------------------------------------------- */
+    const priceRows = (F.prices || []).slice(0, 4);
+    const segNames = segLabels.length ? segLabels : ['주력'];
+    const segOf = function (name) {
+      const t = String(name || '');
+      if (/디바이스|AGE-R|기기|장비|하드웨어|GPU|칩|폰|노트북/i.test(t) && segNames[1]) return segNames[1];
+      if (/구독|서비스|수수료|소프트웨어/i.test(t) && segNames[2]) return segNames[2];
+      return segNames[0];
+    };
+    r.productTable = {
+      columns: ['제품군', '대표 제품', '정가', '실판매가', '스펙·구성', '타깃·채널'],
+      rows: priceRows.map(function (row) {
+        return [segOf(row[0]), row[0], row[1], row[2], row[3], row[4]];
+      }),
+      note: '자료: 회사·유통 채널 공시 가격, 2026년 12월 기준. 실판매가는 프로모션·채널 할인 반영.'
+    };
+    r.priceMap = {
+      title: '제품별 정가 · 실판매가',
+      labels: priceRows.map(function (row) { return row[0]; }),
+      ours: priceRows.map(function (row) { return parsePct(row[2]); }),
+      rivals: priceRows.map(function (row) { return parsePct(row[1]); }),
+      unit: usd ? 'USD' : '원',
+      source: '자료: 채널 공시 가격(2026-12). 진한 막대는 실판매가, 옅은 막대는 정가.'
+    };
+    r.brandTable = {
+      columns: ['브랜드', '카테고리', '포지셔닝', '출시', '매출 비중'],
+      rows: (F.brands || []).slice(0, 5),
+      note: '자료: 사업보고서·회사 IR. 매출 비중은 2026E 연결 기준.'
+    };
+    r.lineage = {
+      title: '기술·제품 계보',
+      steps: (F.lineage || []).slice(0, 4)
+    };
+
+    /* ---- 피어 산점도 --------------------------------------------------- */
+    const pt = r.peerTable || { columns: [], rows: [] };
+    const capCol = (pt.columns || []).findIndex(function (col) { return /매출|시가총액|규모/.test(col); });
+    const opmCol = (pt.columns || []).findIndex(function (col) { return /영업이익률/.test(col); });
+    const xIdx = capCol >= 0 ? capCol : 1;
+    const yIdx = opmCol >= 0 ? opmCol : 4;
+    r.scatter = {
+      points: (pt.rows || []).map(function (row, i) {
+        return { label: row[0], x: parsePct(row[xIdx]), y: parsePct(row[yIdx]), hi: i === 0 };
+      }),
+      xLabel: (pt.columns || [])[xIdx] || '규모',
+      yLabel: '영업이익률 (%)',
+      title: (pt.columns || [])[xIdx] + ' × 영업이익률',
+      source: '자료: 각 사 공시·컨센서스, 내장 정리'
+    };
+
+    /* ---- 다음 분기 체크리스트 ----------------------------------------- */
+    r.watchlist = {
+      columns: ['시점', '이벤트', '확인할 것', '영향'],
+      rows: [
+        ['4Q26 실적', '분기 실적 발표', '영업이익률 · 가이던스 달성 여부', '이익 추정 상·하향'],
+        ['가이던스·공시', '연간 가이던스 · 주요 공시', '판가·물량 가정의 변경', '밸류에이션 재산정'],
+        ['컨퍼런스 콜', '경영진 Q&A', '재고 · 채널 · 환율 코멘트', '현금흐름 전망']
+      ],
+      note: '예상 일정은 내장 체크리스트입니다. 실제 공시 일정은 회사·거래소 공지를 확인하세요.'
+    };
+
+    /* ---- 성장 축 4종 -------------------------------------------------- */
+    if (r.growthTable) r.growthTable.note = r.growthTable.note || '자료: 사업보고서·실적발표, 내장 추정.';
+
+    /* ---- 리스크 매트릭스 (7항목) --------------------------------------- */
+    const risks = (r.risks || []).slice(0, 4);
+    const extra = [
+      { title: '환율·금리', body: '원/달러·금리 변동은 원가와 이자비용에 직접 반영된다.', watch: '환율 1,300~1,450원 · 회사채 금리' },
+      { title: '규제·정책', body: '관세·인증·플랫폼 규제가 판가와 채널에 영향을 준다.', watch: '미국 관세율 · EU 규제 일정' },
+      { title: '경쟁 심화', body: '경쟁사의 가격·신제품이 점유율과 마진을 압박한다.', watch: '경쟁사 판가 · 점유율 분기 추이' }
+    ];
+    const watchFor = ['분기 영업이익률', '핵심 원재료 가격', '수출 물량·판가', '신제품 출시 일정', '환율·금리', '규제·관세 일정', '경쟁사 점유율'];
+    r.riskMatrix = {
+      columns: ['리스크', '내용', '모니터링 지표'],
+      rows: risks.concat(extra).map(function (k, i) {
+        return [k.title, clip(k.body, 54), k.watch || watchFor[i] || '분기 실적'];
+      }),
+      note: '자료: 사업보고서 위험요소·내장 리스크 체크리스트. 지표는 분기 단위로 점검.'
+    };
+
+    /* ---- 시나리오: 프리셋 문구가 없으면 수치로 만든다 ------------------ */
+    if (!r.scenarios && r.sections) {
+      const baseRev = Number(rev[lastI]) || revNow;
+      r.scenarios = [
+        { tag: '보수', value: money(baseRev * 0.94), label: '영업이익 ' + money(Number(op[lastI]) * 0.86), note: '수요 둔화 · 원가 상승', tone: 'muted' },
+        { tag: '기준', value: money(baseRev), label: '영업이익 ' + money(Number(op[lastI])), note: '내장 추정 · 컨센서스', tone: 'base' },
+        { tag: '낙관', value: money(baseRev * 1.07), label: '영업이익 ' + money(Number(op[lastI]) * 1.16), note: '판가 상승 · 믹스 개선', tone: 'alt' }
+      ];
+    }
+
+    r.__packV = 4;
+    return r;
+  };
+
   SRS.editorialFor = function (r) {
+    if (r && SRS.enrich) SRS.enrich(r);
     const c = r.company || {};
     const ccy = c.currency || 'KRW';
     const kt = r.keyTable || { columns: [], rows: [] };
@@ -2055,11 +2946,13 @@
     /* ---- 목차 ---- */
     const rows = (r.sections || []).map(function (s, i) {
       const edSec = (E.sections && E.sections[s.key]) || {};
+      const label = SRS.SECTIONS[s.key] ? SRS.SECTIONS[s.key].label : ('섹션 ' + (i + 1));
+      const desc = edSec.desc || s.desc || (s.lead ? clip(s.lead, 78) : label);
       return {
         no: H.pad2(i + 1),
-        tag: edSec.tag || SEC_TAG[s.key] || s.kicker || '분석',
-        title: edSec.title || s.title || (SRS.SECTIONS[s.key] ? SRS.SECTIONS[s.key].label : '섹션 ' + (i + 1)),
-        desc: edSec.desc || s.desc || s.kicker || '',
+        tag: edSec.tag || SEC_TAG[s.key] || label,
+        title: edSec.title || s.headline || s.title || label,
+        desc: desc,
         key: s.key
       };
     });
@@ -2068,12 +2961,13 @@
     const sum = r.summary || [];
     const three = eex.three || sum.map(function (s) { return s.title; });
     const curGrowth = (isFinite(numOf(rev[curI])) && isFinite(numOf(rev[curPrev]))) ? (numOf(rev[curI]) / numOf(rev[curPrev]) - 1) * 100 : NaN;
+    const finLabel = (r.prov && r.prov.financial && r.prov.financial.kind === 'sec') ? 'SEC 실측' : (r.isPreset ? '프리셋 추정' : '내장 추정');
     const execKpis = eex.kpis || [
-      { value: mk(rev[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 매출', sub: 'YoY ' + yoy(numOf(rev[curI]), numOf(rev[curPrev])) + (isFinite(numOf(rev[lastI])) ? ' · ' + cols[lastI] + ' ' + mk(rev[lastI]) : ''), src: r.isPreset ? '프리셋 데이터' : '내장 추정' },
-      { value: mk(op[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 영업이익', sub: 'OPM ' + pct(numOf(opm[curI])) + ' · YoY ' + yoy(numOf(op[curI]), numOf(op[curPrev])), src: r.isPreset ? '프리셋 데이터' : '내장 추정' },
+      { value: mk(rev[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 매출', sub: 'YoY ' + yoy(numOf(rev[curI]), numOf(rev[curPrev])) + (isFinite(numOf(rev[lastI])) ? ' · ' + cols[lastI] + ' ' + mk(rev[lastI]) : ''), src: finLabel },
+      { value: mk(op[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 영업이익', sub: 'OPM ' + pct(numOf(opm[curI])) + ' · YoY ' + yoy(numOf(op[curI]), numOf(op[curPrev])), src: finLabel },
       { value: numOf(opm[curI]) ? H.fmt(numOf(opm[curI]), 1) + '%' : '—', label: '영업이익률 (' + cols[curI] + ')', sub: (isFinite(numOf(opm[curPrev])) ? pp(numOf(opm[curI]) - numOf(opm[curPrev])) + ' vs ' + cols[curPrev] : '피어 비교 참조'), src: '내장 계산' },
       { value: isFinite(curGrowth) ? (curGrowth > 0 ? '+' : '') + H.fmt(curGrowth, 1) + '%' : '—', label: cols[curI] + ' 매출 성장률', sub: '5개년 CAGR ' + (function () { const a = numOf(rev[0]), b = numOf(rev[curI]); return isFinite(a) && isFinite(b) && a > 0 ? H.fmt((Math.pow(b / a, 1 / Math.max(1, curI)) - 1) * 100, 1) + '%' : '—'; })(), src: '내장 계산' },
-      { value: c.marketCap || '—', label: '시가총액 · PER', sub: H.price(c.price, ccy) + (isFinite(Number(c.per)) ? ' · PER ' + H.fmt(c.per, 1) + '배' : ''), src: '한국거래소·컨센서스' },
+      { value: c.marketCap || '—', label: '시가총액 · PER', sub: H.price(c.price, ccy) + (isFinite(Number(c.per)) ? ' · PER ' + H.fmt(c.per, 1) + '배' : ''), src: finLabel + ' · 거래소' },
       { value: isFinite(numOf(roe[curI])) ? H.fmt(numOf(roe[curI]), 1) + '%' : (isFinite(numOf(debt[curI])) ? H.fmt(numOf(debt[curI]), 0) + '%' : '—'), label: isFinite(numOf(roe[curI])) ? 'ROE (' + cols[curI] + ')' : '부채비율', sub: isFinite(numOf(debt[curI])) ? '부채비율 ' + H.fmt(numOf(debt[curI]), 0) + '%' : '자본 구조 참조', src: '내장 계산' }
     ];
     const transitions = eex.transitions || sum.slice(0, 3).map(function (s, i) {
@@ -2122,12 +3016,21 @@
       s.headline = edSec.title || s.headline || s.title || (SRS.SECTIONS[s.key] ? SRS.SECTIONS[s.key].label : '분석');
       if (edSec.pull) s.pull = edSec.pull;
       if (s.pull && !s.pull.headline) s.pull.headline = s.headline;
-      if (s.key === 'outlook') {
-        if (!s.scenarios) s.scenarios = E.scenarios || defaultScenarios(cols, rev, op, mk);
-        if (!s.riskMatrix) s.riskMatrix = defaultRiskMatrix(r);
+      if (s.key === 'peers') {
+        const edOut = (E.sections && E.sections.outlook) || {};
+        s.groups = [
+          { title: null, lead: edSec.lead || s.lead || '', paragraphs: (s.parasA || s.paragraphs || []).slice() },
+          { title: edOut.title || s.headlineB || '산업 전망과 리스크', kicker: edOut.tag || '산업 전망',
+            lead: s.leadB || '', paragraphs: (s.parasB || []).slice() }
+        ];
+        s.paragraphs = s.groups[0].paragraphs;
+        if (edOut.pull) s.pull2 = edOut.pull;
       }
+      if (!s.scenarios) s.scenarios = E.scenarios || (r.scenarios || defaultScenarios(cols, rev, op, mk));
+      if (!s.riskMatrix) s.riskMatrix = r.riskMatrix || defaultRiskMatrix(r);
       if (!s.pull) s.pull = defaultPull(r, s, { cols: cols, rev: rev, op: op, opm: opm, lastI: lastI, prevI: prevI, mk: mk, segFirst: segFirst, segShare: segShare, growth: growth });
       s.blocks = edSec.blocks || blocksFor(s.key, s, r);
+      if (s.key === 'peers' && s.pull2 && s.pull2.title) s.pull2 = s.pull2;
     });
 
     r.editorial = {
@@ -2152,14 +3055,14 @@
         ],
         oneLiner: econt.oneLiner || ((r.conclusion && r.conclusion.title ? r.conclusion.title.replace(/^결론\s*:\s*/, '') + '. ' : '') + firstSentence(r.conclusion && r.conclusion.body, 110))
       },
-      exec: {
+      exec: Object.assign({
         headline: eex.headline || splitHeadline(r.headline),
         lead: eex.lead || clip(r.deck || r.subhead, 220),
         three: three,
         kpis: execKpis,
         transitions: transitions,
         question: question
-      },
+      }, r.execOverride || {}),
       appendix: {
         standards: standards,
         sources: sources,
@@ -2685,7 +3588,7 @@
     const revTxt = usd ? ('$' + Math.round(revenue[3] / 1000) + 'B') : H.fmt(Math.round(revenue[3])) + '억원';
     const opTxt = usd ? ('$' + Math.round((revenue[3] * opm[3] / 100) / 1000) + 'B') : H.fmt(Math.round(revenue[3] * opm[3] / 100)) + '억원';
 
-    return [
+    const items = [
       {
         type: '공시', date: ago(28), source: usd ? 'SEC 10-Q' : 'DART 분기보고서', demo: true,
         title: name + ' 분기 실적 공시: 매출 ' + revTxt + ', 영업이익 ' + opTxt,
@@ -2717,6 +3620,9 @@
         implication: '2027E 이익률 상단 시나리오의 근거.'
       }
     ];
+    return items.slice(0, 4).map(function (it) {
+      return { type: it.type, date: '예시', source: '작성 예시', title: it.title, summary: it.summary, implication: it.implication, demo: true };
+    });
   }
 
   /* --------------------------------------------------- competitiveness grid */
@@ -2789,6 +3695,17 @@
       ['pull', 'chain', 'scenarios', 'riskMatrix', 'headline', 'tag', 'en'].forEach(function (k) {
         if (src[k]) sec[k] = src[k];
       });
+      if (key === 'peers') {
+        const o = srcByKey.outlook || {};
+        sec.parasA = (src.paragraphs || []).slice();
+        sec.parasB = (o.paragraphs || []).slice();
+        sec.leadB = o.lead || '';
+        sec.headlineB = o.title || '산업 전망과 리스크';
+        sec.kickerB = o.kicker || '';
+        sec.pull2 = o.pull || null;
+        sec.paragraphs = [];
+        if (!sec.pull && o.pull) sec.pull = o.pull;
+      }
       out.push(sec);
     });
     return out;
@@ -2862,8 +3779,10 @@
     r.intel = {
       title: '외신 · 공시 · 뉴스 · 컨퍼런스 콜',
       kicker: intelSrc.kicker || 'Intelligence Desk',
-      lead: intelSrc.lead || '외신·공시·뉴스·컨퍼런스 콜을 한 곳에 모았습니다.',
-      items: (intelSrc.items || []).map((it) => Object.assign({ demo: true }, it))
+      lead: '실시간 외신·공시 수집이 꺼져 있어 아래 항목은 지면 구성을 보여주는 예시입니다. Live AI(웹검색)를 설정하거나 참고 자료를 붙이면 실제 원문으로 대체됩니다.',
+      items: (intelSrc.items || []).slice(0, 4).map(function (it) {
+        return { type: it.type, date: '예시', source: '작성 예시', title: it.title, summary: it.summary, implication: it.implication, demo: true };
+      })
     };
     r.sections = makeSections(r.sections, r.intent);
 

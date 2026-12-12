@@ -1721,6 +1721,9 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .rp-table td.name { text-align: left; font-weight: 600; }
 .rp-table tr.emph td { background: var(--rp-mist); font-weight: 700; }
 .rp-table.key td.name { width: 92pt; }
+.rp-table.product, .rp-table.consensus, .rp-table.market, .rp-table.watch, .rp-table.cost, .rp-table.balance, .rp-table.return { table-layout: fixed; }
+.rp-table.product { font-size: 6.5pt; }
+.rp-table.product td { padding-top: 4pt; padding-bottom: 4pt; }
 .rp-body .rp-table .num { padding-right: 0; }
 .rp-app .rp-table td { padding: 3.2pt 0; }
 .rp-app .rp-table thead th { padding: 3.6pt 0 3pt; }
@@ -1818,6 +1821,94 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .rp-disclaimer { background: var(--rp-mist); padding: 8pt 11pt; }
 .rp-disclaimer b { display: block; font-size: 7.2pt; color: var(--rp-muted); margin-bottom: 3pt; }
 .rp-disclaimer p { margin: 0; font-size: 6.5pt; line-height: 1.55; color: var(--rp-muted); text-align: justify; word-break: keep-all; }
+
+/* 데이터 출처 표기 */
+.data-chip {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 8px;
+  padding: 2px 7px; border-radius: 999px; font-size: 6.6pt; font-weight: 700;
+  border: .5pt solid var(--rp-line2); color: var(--rp-slate); letter-spacing: .01em;
+}
+.data-chip.sec { color: #0F5132; border-color: #BFDCCB; background: #EAF5EE; }
+.data-chip.estimate { color: #8E2447; border-color: #F0C6D5; background: #FDF1F5; }
+.rp-dstatus { display: flex; gap: 8pt; align-items: flex-start; padding: 8pt 10pt; background: var(--rp-mist); border-left: 2.4pt solid var(--rp-line2); }
+.rp-dstatus.sec { background: #EAF5EE; border-left-color: #2F7D52; }
+.rp-dstatus.estimate { background: #FDF1F5; border-left-color: var(--rp-rose); }
+.rp-ds-badge { flex: 0 0 auto; margin-top: 1pt; font-size: 6.4pt; font-weight: 800; letter-spacing: .06em; color: var(--rp-rose); }
+.rp-dstatus.sec .rp-ds-badge { color: #2F7D52; }
+.rp-dstatus p { margin: 0; font-size: 6.9pt; line-height: 1.55; color: var(--rp-slate); word-break: keep-all; }
+.rp-dsrc { margin-right: 6pt; padding: 1pt 5pt; border: .5pt solid var(--rp-line2); border-radius: 2pt; font-size: 5.6pt; font-weight: 700; letter-spacing: .02em; color: var(--rp-muted); }
+.rp-dsrc.sec { color: #2F7D52; border-color: #BFDCCB; }
+.rp-dsrc.est { color: #8E2447; border-color: #F0C6D5; }
+
+/* ---------------------------------------------- v4 확장 지면 요소 (표·차트) */
+.chart-market { height: 150pt; }
+.chart-region { height: 112pt; }
+.chart-cash { height: 152pt; }
+.chart-price { height: 154pt; }
+.chart-scatter { height: 176pt; }
+
+.rp-table.market td:nth-child(1) { width: 84pt; }
+.rp-table.market td:nth-child(2), .rp-table.market th:nth-child(2) { width: 64pt; }
+.rp-table.market td:nth-child(3), .rp-table.market th:nth-child(3) { width: 44pt; }
+.rp-table.market td:nth-child(4), .rp-table.market th:nth-child(4) { width: 76pt; }
+.rp-table.market td:nth-child(5), .rp-table.market th:nth-child(5) { width: 42pt; }
+.rp-table.market td:nth-child(6) { text-align: left; font-weight: 400; color: var(--rp-slate); line-height: 1.4; padding-left: 8pt; }
+.rp-table.mix td:nth-child(1) { width: 96pt; }
+.rp-table.mix td:nth-child(5) { width: 54pt; font-weight: 700; }
+.rp-table.cost td:nth-child(1) { width: 76pt; }
+.rp-table.cost td:nth-child(4) { width: 50pt; }
+.rp-table.cost td:nth-child(5) { text-align: left; font-weight: 400; color: var(--rp-slate); width: 128pt; line-height: 1.4; }
+.rp-table.balance td:nth-child(1) { width: 92pt; }
+.rp-table.return td:nth-child(1) { width: 96pt; }
+.rp-table.consensus td:nth-child(1) { width: 54pt; }
+.rp-table.watch td:nth-child(1) { width: 64pt; text-align: left; font-weight: 600; }
+.rp-table.watch td:nth-child(2) { width: 130pt; text-align: left; font-weight: 400; color: var(--rp-slate); }
+.rp-table.watch td:nth-child(3) { text-align: left; font-weight: 400; color: var(--rp-slate); }
+.rp-table.watch td:nth-child(4) { width: 96pt; text-align: left; font-weight: 400; color: var(--rp-slate); }
+.rp-table.consensus td:nth-child(2) { width: 42pt; }
+.rp-table.consensus td:nth-child(3) { width: 62pt; }
+.rp-table.brand td:nth-child(1) { width: 72pt; }
+.rp-table.brand td:nth-child(2) { width: 66pt; }
+.rp-table.brand td:nth-child(3) { text-align: left; font-weight: 400; color: var(--rp-slate); line-height: 1.4; }
+.rp-table.brand td:nth-child(4), .rp-table.brand th:nth-child(4) { width: 38pt; }
+.rp-table.brand td:nth-child(5), .rp-table.brand th:nth-child(5) { width: 50pt; }
+
+.rp-table.product th:nth-child(1), .rp-table.product td:nth-child(1) { width: 62pt; }
+.rp-table.product th:nth-child(2) { width: 96pt; }
+.rp-table.product th:nth-child(3) { width: 52pt; }
+.rp-table.product th:nth-child(4) { width: 52pt; }
+.rp-table.product th:nth-child(5) { width: 122pt; }
+.rp-table.product th:nth-child(6) { width: 92pt; }
+.rp-table.product td:nth-child(2) { width: 96pt; color: var(--rp-slate); font-weight: 500; }
+.rp-table.product td:nth-child(3) { width: 52pt; padding-right: 9pt; }
+.rp-table.product td:nth-child(4) { width: 52pt; font-weight: 700; }
+.rp-table.product td:nth-child(5) { width: 122pt; text-align: left; font-weight: 400; color: var(--rp-slate); line-height: 1.4; }
+.rp-table.product td:nth-child(6) { width: 92pt; text-align: left; font-weight: 400; color: var(--rp-slate); }
+.rp-table.consensus th:nth-child(2), .rp-table.consensus td:nth-child(2) { width: 128pt; text-align: left; font-weight: 400; color: var(--rp-slate); line-height: 1.35; }
+
+.rp-mini-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: .6pt solid var(--rp-ink); }
+.rp-mini { padding: 8pt 10pt 7pt 0; }
+.rp-mini:not(:first-child) { padding-left: 10pt; border-left: .5pt solid var(--rp-line); }
+.rp-mini-l { display: block; font-size: 6.6pt; font-weight: 700; color: var(--rp-muted); letter-spacing: .02em; }
+.rp-mini-v { display: block; margin-top: 5pt; font-size: 14pt; font-weight: 800; color: var(--rp-ink); letter-spacing: -.02em; line-height: 1.1; }
+.rp-mini i { display: block; margin-top: 4pt; font-size: 6.4pt; font-style: normal; color: var(--rp-slate); line-height: 1.42; }
+
+.rp-consensus-bar { display: flex; align-items: baseline; gap: 10pt; margin-top: 2pt; padding: 6pt 0 0; border-top: .5pt solid var(--rp-line2); font-size: 7pt; color: var(--rp-slate); }
+.rp-consensus-bar b { font-size: 8pt; color: var(--rp-ink); }
+.rp-consensus-bar i { margin-left: auto; font-style: normal; color: var(--rp-muted); font-size: 6.8pt; }
+
+.rp-subhead { margin-top: 4pt; padding-top: 10pt; border-top: .8pt solid var(--rp-ink); }
+.rp-subhead span { font-size: 6.4pt; font-weight: 700; letter-spacing: .1em; color: var(--rp-rose); }
+.rp-subhead h2 { margin: 3pt 0 0; font-size: 13pt; font-weight: 800; letter-spacing: -.02em; color: var(--rp-ink); line-height: 1.28; }
+.rp-subhead p { margin: 5pt 0 8pt; font-size: 7.6pt; line-height: 1.6; color: var(--rp-slate); word-break: keep-all; }
+
+.rp-lineage { display: grid; grid-template-columns: 1fr 12pt 1fr 12pt 1fr 12pt 1fr; align-items: stretch; }
+.rp-lin { border-top: 1.6pt solid var(--rp-ink); padding: 6pt 8pt 0 0; }
+.rp-lin-no { font-size: 6.6pt; font-weight: 800; color: var(--rp-rose); }
+.rp-lin-yr { margin-left: 5pt; font-size: 6.6pt; font-weight: 700; color: var(--rp-muted); }
+.rp-lin b { display: block; margin-top: 4pt; font-size: 8.4pt; color: var(--rp-ink); letter-spacing: -.01em; line-height: 1.3; }
+.rp-lin p { margin: 3pt 0 0; font-size: 6.6pt; line-height: 1.5; color: var(--rp-slate); word-break: keep-all; }
+.rp-lin-arrow { display: flex; align-items: flex-start; justify-content: center; padding-top: 6pt; color: var(--rp-line2); font-size: 8pt; }
 
 /* editing affordance */
 .rp-page .editable[contenteditable="true"] { outline: 1px dashed rgba(214, 51, 108, .45); outline-offset: 2pt; border-radius: 1px; }
@@ -1951,7 +2042,8 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
   .rp-page:last-child { break-after: auto; page-break-after: auto; }
   .rp-cover, .rp-kpi, .rp-trans, .rp-question, .rp-callout, .rp-oneliner,
   .rp-about, .rp-chain-card, .rp-scn, .rp-table tr.emph td, .rp-badge,
-  .rp-intel-type, .rp-disclaimer {
+  .rp-intel-type, .rp-disclaimer, .rp-mini, .rp-lin, .rp-market, .rp-consensus-bar,
+  .rp-subhead, .rp-table thead th {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
