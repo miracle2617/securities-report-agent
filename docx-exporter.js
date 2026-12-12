@@ -2,8 +2,8 @@
    PICKLE SECURITIES · EQUITY RESEARCH STUDIO
    docx-exporter.js — 의존성 없는 OpenXML(.docx) 빌더 + ZIP(store) 라이터
    CDN/JSZip 없이 브라우저에서 바로 진짜 Word 문서를 만든다.
-   - 네이티브 Word 표(음영·테두리·정렬), 스타일, 이미지(word/media/*.png)
-   - Microsoft Word / 한컴오피스 / Google Docs 에서 편집 가능
+   - 네이티브 Word 표(음영·테두리·정렬), 스타일, 이미지(word/media/*)
+   - 국내(KRW)·해외(USD) 통화 표기, 6섹션 블록(차트·표·밸류에이션·리스크·인텔·그림)
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -51,7 +51,7 @@
     return { date: date & 0xffff, time: time & 0xffff };
   }
 
-  /* ZIP (store method) — 모든 뷰어가 읽을 수 있는 표준 구조 */
+  /* ZIP (store method) */
   function zip(files) {
     const now = new Date();
     const dt = dosDateTime(now);
@@ -163,19 +163,6 @@
     return '<w:p>' + props + runs + '</w:p>';
   }
 
-  function paraRuns(parts, o) {
-    o = o || {};
-    const pPr = [];
-    if (o.align) pPr.push('<w:jc w:val="' + o.align + '"/>');
-    const spacing = [];
-    if (o.before !== undefined) spacing.push('w:before="' + Math.round(o.before * 20) + '"');
-    if (o.after !== undefined) spacing.push('w:after="' + Math.round(o.after * 20) + '"');
-    if (o.line) spacing.push('w:line="' + Math.round(o.line * 240) + '" w:lineRule="auto"');
-    if (spacing.length) pPr.push('<w:spacing ' + spacing.join(' ') + '/>');
-    const props = pPr.length ? '<w:pPr>' + pPr.join('') + '</w:pPr>' : '';
-    return '<w:p>' + props + parts.map(function (p) { return run(p.t, p); }).join('') + '</w:p>';
-  }
-
   function cell(content, o) {
     o = o || {};
     const tcPr = ['<w:tcW w:w="' + Math.round((o.w || 4) * (o.span || 1) * TWIP_PER_CM) + '" w:type="dxa"/>'];
@@ -268,19 +255,23 @@
   /* -------------------------------------------------------------- document */
   function buildDocument(report, images, opts) {
     const c = report.company;
-    const R = [];
+    const H = (global.SRS && global.SRS.helpers) || {};
+    const ccy = c.currency || 'KRW';
+    const price = function (v) { return H.price ? H.price(v, ccy) : (Number(v).toLocaleString('ko-KR') + (ccy === 'USD' ? '' : '원')); };
     const TODAY = opts && opts.dateLabel ? opts.dateLabel : formatDate(new Date());
     const W = 17; // usable width cm
+    const R = [];
+    let figNo = 1;
 
     /* ---- 1면 : 증권사 헤더 + 타이틀 */
     const cover = [];
     cover.push(para('PICKLE SECURITIES RESEARCH', { size: 8, b: true, color: 'C9A24A', spacing: 40, after: 2 }));
-    cover.push(para('EQUITY RESEARCH REPORT  ·  ' + ((c.market && c.market !== '—') ? c.market + ' ' : '') + c.code, { size: 8, color: 'AEBBD0', after: 16, spacing: 20 }));
+    cover.push(para('EQUITY RESEARCH REPORT  ·  ' + ((c.market && c.market !== '—') ? c.market + ' ' : '') + (c.ticker || c.code), { size: 8, color: 'AEBBD0', after: 16, spacing: 20 }));
     cover.push(para('기업분석  |  ' + (c.sector || ''), { size: 8.5, color: 'C9A24A', b: true, after: 6 }));
-    cover.push(para(c.name + ' (' + c.code + ')', { size: 30, b: true, color: 'FFFFFF', after: 4 }));
+    cover.push(para(c.name + ' (' + (c.ticker || c.code) + ')', { size: 30, b: true, color: 'FFFFFF', after: 4 }));
     cover.push(para(report.headline, { size: 16, b: true, color: 'FFFFFF', after: 8, line: 1.18 }));
     cover.push(para(report.subhead, { size: 9, color: 'C8D2E0', after: 10, line: 1.4 }));
-    cover.push(para(TODAY + '  ·  ' + report.analyst + '  ·  PICKLE SECURITIES', { size: 7.5, color: '91A1B8', after: 2 }));
+    cover.push(para(TODAY + '  ·  ' + report.analyst + '  ·  ' + (report.intentLabel || '풀 리포트') + '  ·  PICKLE SECURITIES', { size: 7.5, color: '91A1B8', after: 2 }));
     R.push(table([{ cells: [{ content: cover, borders: {}, padTop: 420, padBottom: 380, padLeft: 380, padRight: 380, shade: '0F172A' }] }],
       { widths: [W], border: '0F172A' }));
     R.push(spacer(10));
@@ -288,8 +279,8 @@
     /* ---- 투자의견 / 목표주가 박스 */
     const ratingCells = [
       { content: [para('투자의견', { size: 7.5, color: '64748B', after: 1 }), para(c.rating, { size: 20, b: true, color: c.rating === 'BUY' ? '1D4ED8' : 'B45309', after: 0 })], shade: 'EEF3FB' },
-      { content: [para('목표주가', { size: 7.5, color: '64748B', after: 1 }), para(Number(c.target).toLocaleString('ko-KR') + '원', { size: 15, b: true, color: '0F172A', after: 0 })] },
-      { content: [para('현재주가', { size: 7.5, color: '64748B', after: 1 }), para(Number(c.price).toLocaleString('ko-KR') + '원', { size: 13, b: true, color: '0F172A', after: 0 })] },
+      { content: [para('목표주가', { size: 7.5, color: '64748B', after: 1 }), para(price(c.target), { size: 15, b: true, color: '0F172A', after: 0 })] },
+      { content: [para('현재주가', { size: 7.5, color: '64748B', after: 1 }), para(price(c.price), { size: 13, b: true, color: '0F172A', after: 0 })] },
       { content: [para('상승여력', { size: 7.5, color: '64748B', after: 1 }), para('+' + Number(c.upside).toFixed(1) + '%', { size: 15, b: true, color: 'B45309', after: 0 })] }
     ];
     R.push(table([{ cells: ratingCells.map(function (x) { return Object.assign({ align: 'center', borders: { top: 'D8DEE9', bottom: 'D8DEE9', left: 'D8DEE9', right: 'D8DEE9' } }, x); }) }],
@@ -297,14 +288,21 @@
     R.push(spacer(4));
 
     const metaCells = [
-      ['시가총액', c.marketCap], ['PER (2026E)', (c.per || '—') + '배'],
+      ['시가총액', c.marketCap || '—'], ['PER (E)', (c.per || '—') + '배'],
       ['PBR', (c.pbr || '—') + '배'], ['EV/EBITDA', (c.evEbitda || '—') + '배'],
-      ['배당수익률', c.dividend], ['52주 최고/최저', '—']
+      ['배당수익률', c.dividend || '—'], ['52주 최고/최저', (c.high52 || '—') + ' / ' + (c.low52 || '—')]
     ];
     R.push(table([
-      { cells: metaCells.slice(0, 3).map(function (m, i) { return { content: [para(m[0], { size: 6.8, color: '94A3B8', after: 0 }), para(m[1], { size: 9, b: true, color: '1E293B', after: 0 })], align: 'center' }; }) },
+      { cells: metaCells.slice(0, 3).map(function (m) { return { content: [para(m[0], { size: 6.8, color: '94A3B8', after: 0 }), para(m[1], { size: 9, b: true, color: '1E293B', after: 0 })], align: 'center' }; }) },
       { cells: metaCells.slice(3, 6).map(function (m) { return { content: [para(m[0], { size: 6.8, color: '94A3B8', after: 0 }), para(m[1], { size: 9, b: true, color: '1E293B', after: 0 })], align: 'center' }; }) }
     ], { widths: [5.667, 5.667, 5.666], border: 'E2E8F0' }));
+
+    /* ---- 출처 고지 */
+    if (report.sourceNotice && report.sourceNotice.text) {
+      R.push(spacer(6));
+      const kindTag = report.sourceNotice.kind === 'live' ? 'LIVE AI' : report.sourceNotice.kind === 'material' ? 'REFERENCE' : 'DATA NOTICE';
+      R.push(para('[' + kindTag + '] ' + report.sourceNotice.text, { size: 7.2, color: '64748B', after: 2, line: 1.35, shade: 'F8FAFC' }));
+    }
 
     R.push('<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:after="0"/></w:pPr></w:p>');
 
@@ -328,12 +326,14 @@
 
     /* ---- 핵심 재무지표 */
     R.push(heading('핵심 재무지표', { h1: true }));
-    R.push(caption('연결 기준 · 단위: ' + (String(report.keyTable.rows[0].label).indexOf('조원') >= 0 ? '조원' : '억원') + ' / % / 배'));
+    const firstLabel = String(report.keyTable.rows[0].label);
+    const unitLabel = firstLabel.indexOf('조원') >= 0 ? '조원' : firstLabel.indexOf('$M') >= 0 ? 'USD $M' : '억원';
+    R.push(caption('연결 기준 · 단위: ' + unitLabel + ' / % / 배'));
     const kt = report.keyTable;
     const ktWidths = [4.2].concat(kt.columns.map(function () { return (W - 4.2) / kt.columns.length; }));
     const ktRows = [{
-      cells: [{ content: '구분', shade: '0F172A', color: 'FFFFFF', b: true, align: 'left' }].concat(kt.columns.map(function (col, i) {
-        return { content: col, shade: '0F172A', color: 'FFFFFF', b: true, align: 'center', shade2: i };
+      cells: [{ content: '구분', shade: '0F172A', color: 'FFFFFF', b: true, align: 'left' }].concat(kt.columns.map(function (col) {
+        return { content: col, shade: '0F172A', color: 'FFFFFF', b: true, align: 'center' };
       }))
     }];
     kt.rows.forEach(function (row) {
@@ -350,13 +350,65 @@
     /* ---- 메인 차트 */
     if (images.annual) {
       R.push(image(images.annual.rid, W, W * images.annual.ratio, 'annual-chart'));
-      R.push(caption('그림 1. ' + report.chart1.title + ' (' + report.chart1.unit + ') · ' + report.chart1.source));
+      R.push(caption('그림 ' + (figNo++) + '. ' + report.chart1.title + ' (' + report.chart1.unit + ') · ' + (report.chart1.source || '')));
     }
 
-    /* ---- 본문 섹션 */
-    report.sections.forEach(function (sec) {
+    /* ---- 본문 섹션 (블록 기반) */
+    function tableBlock(tbl, captionText, widths, alignRightFrom) {
+      if (!tbl) return;
+      R.push(spacer(3));
+      R.push(para(captionText, { size: 8.5, b: true, color: '1E293B', after: 2, keepNext: true }));
+      const cols = tbl.columns.length;
+      const pw = widths || [4.2].concat(new Array(cols - 1).fill((W - 4.2) / (cols - 1)));
+      R.push(table([{ cells: tbl.columns.map(function (col) { return { content: col, shade: '0F172A', color: 'FFFFFF', b: true, align: 'center' }; }) }]
+        .concat(tbl.rows.map(function (row, ri) {
+          return { cells: row.map(function (v, i) {
+            const right = alignRightFrom !== undefined ? i >= alignRightFrom : i > 0;
+            return { content: String(v), align: right ? 'right' : 'left', b: ri === 0 && tbl.columns[0] === '기업', shade: ri === 0 && tbl.columns[0] === '기업' ? 'EEF3FB' : null };
+          }) };
+        })), { widths: pw, border: 'D8DEE9' }));
+      R.push(caption(tbl.note || ''));
+    }
+
+    function intelBlock() {
+      const intel = report.intel || { items: [] };
+      if (!intel.items || !intel.items.length) return;
+      R.push(spacer(3));
+      intel.items.forEach(function (it, i) {
+        const typeColor = it.type === '외신' ? '1D4ED8' : it.type === '공시' ? '0F172A' : it.type === '컨퍼런스콜' ? 'A9761F' : it.type === '자료' ? '047857' : '0E7490';
+        R.push(para('[' + (it.type || '뉴스') + ']  ' + (it.source || '') + '  ·  ' + (it.date || '') + (it.demo ? '  (예시)' : ''), { size: 7.4, b: true, color: typeColor, after: 1, before: i === 0 ? 2 : 6 }));
+        R.push(para(it.title, { size: 9, b: true, color: '0F172A', after: 1, line: 1.25 }));
+        R.push(para(it.summary || '', { size: 8.2, color: '334155', after: 1, line: 1.35 }));
+        if (it.implication) R.push(para('→ ' + it.implication, { size: 8, color: '1D4ED8', after: 2, line: 1.3 }));
+      });
+
+    }
+
+    function riskBlock() {
+      if (!report.risks || !report.risks.length) return;
+      R.push(spacer(4));
+      R.push(para('주요 리스크', { size: 9.5, b: true, color: '0F172A', after: 2, keepNext: true }));
+      report.risks.forEach(function (r) {
+        R.push(para(r.title, { size: 9, b: true, color: 'B91C1C', after: 1 }));
+        R.push(para(r.body, { size: 8.5, color: '334155', after: 4, line: 1.35 }));
+      });
+    }
+
+    function figureBlock(secKey) {
+      const figs = report.figures || [];
+      figs.forEach(function (f, idx) {
+        if ((f.sectionKey || 'company') !== secKey) return;
+        const img = images['fig' + idx];
+        if (!img) return;
+        const wCm = (f.width || 100) >= 100 ? 15.5 : (f.width === 75 ? 12 : 8.5);
+        R.push(image(img.rid, wCm, wCm * img.ratio, 'figure-' + (idx + 1)));
+        R.push(caption('그림 ' + (figNo++) + '. ' + (f.caption || '')));
+      });
+    }
+
+    (report.sections || []).forEach(function (sec) {
       R.push(heading(sec.no + '. ' + sec.title, { h1: true, before: 14 }));
-      if (sec.kicker) R.push(para(sec.kicker, { size: 9.5, b: true, color: 'B45309', after: 2, keepNext: true }));
+      if (sec.kicker) R.push(para(sec.kicker + (sec.emphasis ? '   · FOCUS' : ''), { size: 9.5, b: true, color: 'B45309', after: 2, keepNext: true }));
       if (sec.lead) R.push(para(sec.lead, { size: 10, b: true, color: '1E293B', after: 6, line: 1.3 }));
       (sec.paragraphs || []).forEach(function (p) {
         R.push(para(p, { size: 9, color: '273244', after: 6, line: 1.42 }));
@@ -366,62 +418,44 @@
         R.push(bullet(b[1]));
       });
 
-      if (sec.chart === 'segments' && images.segments) {
-        R.push(image(images.segments.rid, 12.5, 12.5 * images.segments.ratio, 'segment-chart'));
-        R.push(caption('그림 2. 사업부문별 매출 비중 · ' + report.segments.note));
-      }
-      if (sec.valuation && report.valuation) {
-        R.push(spacer(4));
-        const v = report.valuation;
-        const vRows = [{ cells: [{ content: para(v.title, { size: 9.5, b: true, color: 'FFFFFF', after: 0 }), shade: '1E293B', span: 2, align: 'left' }], cells2: true }];
-        v.rows.forEach(function (r) {
-          vRows.push({ cells: [
-            { content: r[0], align: 'left', shade: 'F8FAFC' },
-            { content: [para(r[1], { size: 8.5, b: true, color: '0F172A', after: 0, align: 'right' })] , align: 'right' }
-          ] });
-        });
-        // gridSpan 셀은 2열 폭을 모두 차지하도록 처리
-        vRows[0].cells[0].span = 2;
-        R.push(table(vRows, { widths: [8.5, 8.5], border: 'D8DEE9' }));
-        R.push(caption(v.note));
-      }
-      if (sec.table === 'product' && report.productTable) {
-        R.push(spacer(4));
-        R.push(para('표. 제품·사업 포트폴리오', { size: 8.5, b: true, color: '1E293B', after: 2, keepNext: true }));
-        const pt = report.productTable;
-        const pw = [3.4, 5.6, 3.4, 4.6];
-        R.push(table([{ cells: pt.columns.map(function (col) { return { content: col, shade: '0F172A', color: 'FFFFFF', b: true, align: 'center' }; }) }]
-          .concat(pt.rows.map(function (row) {
-            return { cells: row.map(function (v, i) { return { content: v, align: i === 2 ? 'right' : 'left' }; }) };
-          })), { widths: pw, border: 'D8DEE9' }));
-        R.push(caption(pt.note));
-      }
-      if (sec.chart === 'peers' && images.peers) {
-        R.push(image(images.peers.rid, 15.5, 15.5 * images.peers.ratio, 'peer-chart'));
-        R.push(caption('그림 3. ' + report.peers.title + ' · ' + report.peers.source));
-      }
-      if (sec.table === 'peers' && report.peerTable) {
-        R.push(spacer(4));
-        R.push(para('표. 동종업계 비교', { size: 8.5, b: true, color: '1E293B', after: 2, keepNext: true }));
-        const pt = report.peerTable;
-        const n = pt.columns.length;
-        const pw = [4.2].concat(Array(n - 1).fill((W - 4.2) / (n - 1)));
-        R.push(table([{ cells: pt.columns.map(function (col) { return { content: col, shade: '0F172A', color: 'FFFFFF', b: true, align: 'center' }; }) }]
-          .concat(pt.rows.map(function (row, ri) {
-            return { cells: row.map(function (v, i) { return { content: v, align: i === 0 ? 'left' : 'right', b: ri === 0, shade: ri === 0 ? 'EEF3FB' : null }; }) };
-          })), { widths: pw, border: 'D8DEE9' }));
-        R.push(caption(pt.note));
-      }
-    });
-
-    /* ---- 리스크 */
-    if (report.risks && report.risks.length) {
-      R.push(heading('주요 리스크', { h1: true, before: 12 }));
-      report.risks.forEach(function (r) {
-        R.push(para(r.title, { size: 9, b: true, color: 'B91C1C', after: 1 }));
-        R.push(para(r.body, { size: 8.5, color: '334155', after: 5, line: 1.35 }));
+      (sec.blocks || []).forEach(function (block) {
+        if (block.chart === 'segments' && images.segments) {
+          R.push(image(images.segments.rid, 12.5, 12.5 * images.segments.ratio, 'segment-chart'));
+          R.push(caption('그림 ' + (figNo++) + '. ' + (report.segments.title || '사업부문별 매출 비중') + ' · ' + (report.segments.source || report.segments.note || '')));
+        } else if (block.chart === 'peers' && images.peers) {
+          R.push(image(images.peers.rid, 15.5, 15.5 * images.peers.ratio, 'peer-chart'));
+          R.push(caption('그림 ' + (figNo++) + '. ' + report.peers.title + ' · ' + (report.peers.source || '')));
+        } else if (block.table === 'product') {
+          tableBlock(report.productTable, '표. 제품·사업 포트폴리오', [3.4, 5.6, 3.4, 4.6], 2);
+        } else if (block.table === 'peers') {
+          tableBlock(report.peerTable, '표. 동종업계 비교');
+        } else if (block.table === 'matrix') {
+          tableBlock(report.matrix, '표. 경쟁력 매트릭스', [4.2, 2.5, 2.5, 2.5, 3.0, 2.3], 1);
+        } else if (block.table === 'growth') {
+          tableBlock(report.growthTable, '표. 성장 동력', [4.4, 7.2, 2.4, 3.0], 3);
+        } else if (block.table === 'material' && report.materialTable) {
+          tableBlock(report.materialTable, '표. 첨부 자료 요약');
+        } else if (block.valuation && report.valuation) {
+          R.push(spacer(4));
+          const v = report.valuation;
+          const vRows = [{ cells: [{ content: para(v.title, { size: 9.5, b: true, color: 'FFFFFF', after: 0 }), shade: '1E293B', span: 2, align: 'left' }] }];
+          v.rows.forEach(function (r) {
+            vRows.push({ cells: [
+              { content: r[0], align: 'left', shade: 'F8FAFC' },
+              { content: [para(r[1], { size: 8.5, b: true, color: '0F172A', after: 0, align: 'right' })], align: 'right' }
+            ] });
+          });
+          R.push(table(vRows, { widths: [8.5, 8.5], border: 'D8DEE9' }));
+          R.push(caption(v.note));
+        } else if (block.risks) {
+          riskBlock();
+        } else if (block.intel) {
+          intelBlock();
+        }
       });
-    }
+
+      figureBlock(sec.key);
+    });
 
     /* ---- 결론 */
     if (report.conclusion) {
@@ -477,12 +511,15 @@
   }
 
   function buildFooter(report) {
+    const H = (global.SRS && global.SRS.helpers) || {};
+    const ccy = (report.company && report.company.currency) || 'KRW';
+    const price = H.price ? H.price(report.company.target, ccy) : String(report.company.target);
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
       'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="D8DEE9"/></w:pBdr><w:jc w:val="center"/></w:pPr>' +
-      run('PICKLE SECURITIES RESEARCH  ·  ' + report.company.name + ' (' + report.company.code + ')  ·  ' +
-        report.company.rating + ' / 목표주가 ' + Number(report.company.target).toLocaleString('ko-KR') + '원  ·  ', { size: 7, color: '94A3B8' }) +
+      run('PICKLE SECURITIES RESEARCH  ·  ' + report.company.name + ' (' + (report.company.ticker || report.company.code) + ')  ·  ' +
+        report.company.rating + ' / 목표주가 ' + price + '  ·  ', { size: 7, color: '94A3B8' }) +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="94A3B8"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>' +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="94A3B8"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="94A3B8"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>' +
@@ -501,6 +538,8 @@
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
         '<Default Extension="xml" ContentType="application/xml"/>' +
         '<Default Extension="png" ContentType="image/png"/>' +
+        '<Default Extension="jpg" ContentType="image/jpeg"/>' +
+        '<Default Extension="jpeg" ContentType="image/jpeg"/>' +
         '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
         '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
         '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
@@ -551,7 +590,7 @@
         '<cp:lastModifiedBy>PICKLE SECURITIES</cp:lastModifiedBy>' +
         '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created>' +
         '<dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +
-        '<cp:keywords>equity research, ' + esc(report.company.name) + ', ' + esc(report.company.code) + '</cp:keywords>' +
+        '<cp:keywords>equity research, ' + esc(report.company.name) + ', ' + esc(report.company.ticker || report.company.code) + '</cp:keywords>' +
         '</cp:coreProperties>'
     });
     files.push({
@@ -566,7 +605,7 @@
     return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   };
 
-  /* canvas → PNG bytes (dataURL 기반, Blob 없이도 동작) */
+  /* canvas → PNG bytes */
   D.canvasToPng = function (canvas) {
     const dataUrl = canvas.toDataURL('image/png');
     const b64 = dataUrl.split(',')[1];
@@ -581,7 +620,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename || (report.company.name + '_' + report.company.code + '_기업분석_리포트.docx');
+    a.download = filename || (report.company.name + '_' + (report.company.ticker || report.company.code) + '_기업분석_리포트.docx');
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
