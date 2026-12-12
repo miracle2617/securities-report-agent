@@ -4208,7 +4208,7 @@
       ],
       note: '자료: ' + (usd ? 'SEC EDGAR 10-K·10-Q 실측' : '네이버금융 집계(FnGuide) · DART 미대조') + '. 빈 칸(—)은 해당 시점 값이 공시·집계에 없어 확인하지 못한 항목입니다.'
     };
-    [[['assets', '자산'], ['liab', '부채'], ['equity', '자본'], ['cashOp', '영업활동현금흐름']]].forEach(function (group) {
+    [[['assets', '자산'], ['liab', '부채'], ['equity', '자본'], ['cashOp', '영업활동현금흐름'], ['cashInv', '투자활동현금흐름'], ['cashFin', '재무활동현금흐름'], ['capex', 'CAPEX'], ['fcf', 'FCF']]].forEach(function (group) {
       group.forEach(function (pair) {
         const arr = (f && f[pair[0]]) || [];
         if (arr.some(function (v) { return v !== null && v !== undefined; })) {

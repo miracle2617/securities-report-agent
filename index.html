@@ -9,7 +9,7 @@
 <script>/* 저장된 테마(없으면 OS 설정)를 첫 페인트 전에 적용해 깜빡임을 막는다 */
 try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',__t);}catch(e){document.documentElement.setAttribute('data-theme','light');}</script>
 <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body class="view-panel">
 
@@ -416,30 +416,50 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
   <div class="nnm-shell" role="document">
     <div class="nnm-top">
       <div class="nnm-head">
-        <span class="nnm-eyebrow">NEURAL DATA NETWORK</span>
+        <span class="nnm-eyebrow">NEURAL DATA NETWORK · INPUT → HIDDEN → OUTPUT</span>
         <h2 id="nnmTitle">에이전트 데이터 신경망</h2>
       </div>
+      <label class="nnm-search" for="nnmSearch">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="nnmSearch" type="search" placeholder="뉴런 검색 (/)" autocomplete="off">
+      </label>
       <span class="nnm-badge" id="nnmBadge" data-mode="idle">대기 · 상시 활성</span>
+      <div class="nnm-zoom" role="group" aria-label="확대/축소">
+        <button type="button" id="nnmZoomOut" aria-label="축소">−</button>
+        <span id="nnmZoomVal">100%</span>
+        <button type="button" id="nnmZoomIn" aria-label="확대">＋</button>
+        <button type="button" id="nnmFit" title="원래 크기">맞춤</button>
+      </div>
       <div class="nnm-ctl">
         <button type="button" class="nnm-btn" id="nnmPause" aria-pressed="false">일시정지</button>
-        <button type="button" class="nnm-btn" id="nnmPng">PNG 저장</button>
+        <button type="button" class="nnm-btn" id="nnmPng">PNG</button>
+        <button type="button" class="nnm-btn" id="nnmRec" aria-pressed="false" title="캔버스를 webm으로 녹화">녹화</button>
       </div>
       <button class="nnm-close" id="nnmClose" type="button" aria-label="닫기 (ESC)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <div class="nnm-body" id="nnmBody">
-      <canvas id="neuralCanvas" aria-label="데이터 소스 11곳 · 에이전트 12개 · 검증 · 종합으로 이어지는 데이터 신경망 도해"></canvas>
+      <canvas id="neuralCanvas" aria-label="입력층 데이터 소스 12 · 은닉층 에이전트 11 · 교차검증 5 · 출력 리포트로 이어지는 신경망 도해"></canvas>
       <div class="nnm-legend" aria-hidden="true">
-        <span><i data-k="src"></i>데이터 소스 <b>11</b></span>
-        <span><i data-k="agent"></i>처리 에이전트 <b>11</b></span>
-        <span><i data-k="verify"></i>검증 <b>1</b></span>
-        <span><i data-k="synth"></i>종합 <b>1</b></span>
-        <span><i data-k="pending"></i>DART 원문 미연결</span>
+        <span><i data-k="src"></i>입력 · 소스 <b>12</b></span>
+        <span><i data-k="agent"></i>은닉 · 에이전트 <b>11</b></span>
+        <span><i data-k="check"></i>교차검증 <b>5</b></span>
+        <span><i data-k="out"></i>출력 <b>1</b></span>
+        <span><i data-k="dense"></i>약한 연결</span>
+        <span><i data-k="strong"></i>실데이터</span>
+        <span><i data-k="err"></i>검증 실패</span>
       </div>
+      <div class="nnm-tip" id="nnmTip" hidden></div>
+      <aside class="nnm-detail" id="nnmDetail" hidden aria-live="polite"></aside>
     </div>
     <div class="nnm-foot">
-      <span class="nnm-now" id="nnmNow">대기 — 신경망은 계속 호흡합니다</span>
+      <span class="nnm-now" id="nnmNow">대기 — 신호는 계속 흐릅니다</span>
+      <div class="nnm-timeline" id="nnmTimelineWrap">
+        <button type="button" id="nnmLive" class="nnm-live on" title="실시간으로 돌아가기">LIVE</button>
+        <input type="range" id="nnmScrub" min="0" max="0" value="0" step="1" aria-label="생성 과정 되감기">
+        <span id="nnmScrubT">—</span>
+      </div>
       <span class="nnm-stat" id="nnmStat">—</span>
       <button type="button" class="nnm-foot-btn" id="nnmClose2">닫기</button>
     </div>
@@ -448,11 +468,11 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
 
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script src="data/company-data.js?v=17"></script>
-<script src="agents-data.js?v=17"></script>
-<script src="neural.js?v=17"></script>
-<script src="docx-exporter.js?v=17"></script>
-<script src="pptx-exporter.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="data/company-data.js?v=18"></script>
+<script src="agents-data.js?v=18"></script>
+<script src="neural.js?v=18"></script>
+<script src="docx-exporter.js?v=18"></script>
+<script src="pptx-exporter.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
