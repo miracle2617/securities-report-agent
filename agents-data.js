@@ -3061,16 +3061,18 @@
     let xi = years.indexOf(actYear);
     if (xi < 0) xi = years.length - 1;
     /* 라벨 기준(달력연도 vs 회계연도)이 다를 수 있으니 매출 값을 대조해 위치를 다시 잡는다 */
-    const scale = usd ? 1e6 : 1;
     const extRev = ((rec && rec.is) || []).filter(function (row) { return row[0] === '매출액'; })[0];
     let shift = 0;
     if (extRev && extRev[1]) {
       const target = Number(revRow[actI]);
       if (isFinite(target) && target !== 0) {
         for (let j = extRev[1].length - 1; j >= 0; j--) {
-          const v = extRev[1][j];
-          if (v === null || v === undefined) continue;
-          if (Math.abs(Number(v) * scale - target) <= Math.abs(target) * 0.005) {
+          const raw = extRev[1][j];
+          if (raw === null || raw === undefined) continue;
+          /* 확장 데이터는 $M(미국)·억원(국내) 단위로 저장돼 있다. 원 단위 소스도 함께 맞춰 본다 */
+          const cands = [Number(raw)];
+          if (Math.abs(Number(raw)) > 1e9) cands.push(Number(raw) / 1e6);
+          if (cands.some(function (c) { return Math.abs(c - target) <= Math.abs(target) * 0.005; })) {
             shift = actI - j;
             xi = j;
             break;
