@@ -2185,12 +2185,27 @@
     toast('파이프라인 도해를 PNG로 저장했습니다.', 'ok', 2600);
   }
 
-  /* ================================================================ RESEARCH LOG
-     실제 수집 세션(프레임 시퀀스 + 좌표 로그)을 재생한다.
-     - 로그에 없는 페이지·동작은 만들지 않는다(기록 없음).
-     - 각 창 하단: 에이전트 · 도메인 · 읽는 섹션 · 확보 값 수.
+  /* ================================================================ RESEARCH BROWSER
+     에이전트가 실제로 연 SEC·IR 페이지를 브라우저 창 모양으로 재생한다.
+     - 프레임 소스 추상화: RecordedSource(저장 프레임) / LiveSource(wss 실시간)
+       · 소스는 슬롯 상태(RB.slots)만 갱신하고, 화면은 rbPaint()가 그린다.
+       · 그래서 작은 패널과 큰 창(모달)이 같은 재생 상태를 공유한다.
+     - 로그에 없는 페이지·동작은 만들지 않는다(기록 없음 · 접근 차단).
      ================================================================ */
-  const RB = { sessions: [], slots: [], queue: [], playing: false, speed: 1, timers: [], mouse: {}, done: {} };
+
+  /* 실시간 리서치 서버(wss) 주소.
+     여기에 주소를 넣으면(또는 ?live=wss://… 로 열면) 큰 창·패널이 함께 실시간으로 전환된다.
+     비어 있고 파라미터도 없으면 기록 재생. */
+  const RESEARCH_LIVE_URL = '';
+  const RB_LIVE_FIRST_FRAME_MS = 3000;
+  const NAT = { w: 1160, h: 720 };   // 수집 당시 브라우저 뷰포트 = 프레임 원본 해상도
+
+  const RB = {
+    sessions: [], queue: [], slots: [null, null], timers: [null, null],
+    playing: false, speed: 1, mode: 'recorded',
+    live: { ws: null, agents: {}, first: false, tried: '', timer: 0, stopping: false },
+    open: false, lastFocus: null
+  };
 
   function loadResearch() {
     if (state.research) return Promise.resolve(state.research);
@@ -2203,278 +2218,656 @@
   function researchSessions(ticker) {
     const all = (state.research && state.research.sessions) || [];
     const t = String(ticker || '').toUpperCase();
-    return all.filter(function (x) { return String(x.ticker || '').toUpperCase() === t && (x.actions || []).length; });
+    return all.filter(function (x) {
+      return String(x.ticker || '').toUpperCase() === t &&
+        (x.actions || []).some(function (a) { return a.frame; });
+    });
   }
 
   function domainOf(url) {
     try { return String(url || '').replace(/^https?:\/\//, '').split('/')[0]; } catch (e) { return ''; }
   }
+  function prettyUrl(url) {
+    return String(url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+  }
+  function favLetter(url) {
+    const h = domainOf(url).replace(/^www\./, '');
+    return (h.charAt(0) || '·').toUpperCase();
+  }
+  function favHue(url) {
+    const h = domainOf(url);
+    let n = 0;
+    for (let i = 0; i < h.length; i++) n = (n * 31 + h.charCodeAt(i)) % 360;
+    return n;
+  }
+  function shortAgent(x) {
+    return String(x || '').replace(' 분석가', '').replace(' 에이전트', '').replace(' & 수석 에디터', '');
+  }
+  function rbActionLabel(type) {
+    return type === 'goto' ? '페이지 열기' : type === 'scroll' ? '스크롤' : type === 'click' ? '클릭' : '읽기';
+  }
 
-  function rbStop() {
+  /* ------------------------------------------------------------------ slots */
+  function rbSlot(sess) {
+    const all = sess.actions || [];
+    const sessUrl = all.filter(function (a) { return /^https?:/.test(a.url || ''); }).pop();
+    return {
+      sess: sess,
+      acts: all.filter(function (a) { return a.frame; }),
+      i: 0,
+      vals: all.filter(function (a) { return a.extract; }).length,
+      sessUrl: (sessUrl && sessUrl.url) || sess.url || '',
+      sessTitle: sess.title || '',
+      img: '', url: (sessUrl && sessUrl.url) || sess.url || '', title: sess.title || '',
+      agent: shortAgent(sess.agent), sub: '페이지 여는 중…', hasVal: false,
+      cx: 50, cy: 50, ring: null, hit: null, pulse: 0, finished: false,
+      w: NAT.w, h: NAT.h, live: false
+    };
+  }
+
+  function rbsApplyAction(st, a) {
+    if (a.url && /^https?:/.test(a.url)) st.url = a.url;
+    if (a.title) st.title = a.title;
+    if (a.frame) st.img = a.frame;
+    st.w = a.w || NAT.w; st.h = a.h || NAT.h;
+    st.ring = null; st.hit = null;
+    if (a.type === 'goto') { st.cx = 50; st.cy = 50; }
+    else {
+      st.cx = +(((a.x || 0) / (a.w || NAT.w)) * 100).toFixed(3);
+      st.cy = +(((a.y || 0) / (a.h || NAT.h)) * 100).toFixed(3);
+      if (a.type === 'click') st.ring = { x: st.cx, y: st.cy };
+      if (a.type === 'scroll') st.hit = { x: st.cx, y: st.cy };
+    }
+    st.sub = (a.label || rbActionLabel(a.type)) +
+      (a.extract ? ' · ' + String(a.extract).slice(0, 18) : '') + ' · 확보 ' + st.vals + '값';
+    st.hasVal = !!a.extract;
+  }
+
+  function rbsDerive(st, upto) {
+    st.img = ''; st.url = st.sessUrl; st.title = st.sessTitle;
+    st.cx = 50; st.cy = 50; st.ring = null; st.hit = null;
+    st.sub = '페이지 여는 중…'; st.hasVal = false; st.finished = false;
+    for (let k = 0; k < upto && k < st.acts.length; k++) rbsApplyAction(st, st.acts[k]);
+  }
+
+  /* -------------------------------------------------------------- RecordedSource
+     1x = 수집 당시의 체류 시간(dwell). 2x·4x는 그 배속. */
+  function rbsClearTimers() {
+    RB.timers.forEach(function (t, i) { if (t) { clearTimeout(t); RB.timers[i] = null; } });
+  }
+  function rbsSchedule(slot, ms, fn) {
+    if (RB.timers[slot]) clearTimeout(RB.timers[slot]);
+    RB.timers[slot] = setTimeout(function () { RB.timers[slot] = null; fn(); }, Math.max(0, ms));
+  }
+
+  function rbsFill() {
+    if (RB.mode !== 'recorded' || !RB.sessions.length) return;
+    for (let i = 0; i < 2; i++) {
+      const cur = RB.slots[i];
+      if (cur && !cur.finished) continue;
+      const next = RB.queue.shift();
+      if (!next) continue;
+      RB.slots[i] = rbSlot(next);
+      rbsSchedule(i, i === 0 ? 60 : 520, function () { rbsStep(i); });
+    }
+    rbPaint();
+  }
+
+  function rbsStep(slot) {
+    const st = RB.slots[slot];
+    if (!st || st.live || RB.mode !== 'recorded' || !RB.playing) return;
+    const a = st.acts[st.i];
+    if (!a) { rbsEnd(slot); return; }
+    rbsApplyAction(st, a);
+    if (st.ring || st.hit) st.pulse++;
+    st.i++;
+    rbPaint();
+    const reduced = prefersReduced();
+    const wait = reduced ? 900 : Math.max(620, Math.min(2200, a.dwell || 900)) / RB.speed;
+    if (st.i < st.acts.length) rbsSchedule(slot, wait, function () { rbsStep(slot); });
+    else rbsSchedule(slot, reduced ? 600 : 1400 / RB.speed, function () { rbsEnd(slot); });
+  }
+
+  function rbsEnd(slot) {
+    const st = RB.slots[slot];
+    if (!st) return;
+    st.finished = true;
+    st.sub = '세션 종료 · ' + st.vals + '개 값 확보';
+    rbPaint();
+    if (RB.queue.length) rbsSchedule(slot, 900, function () { rbsFill(); });
+  }
+
+  function rbPauseToggle() {
+    if (RB.mode === 'live') { rbLiveDisconnect('실시간 연결을 끊었습니다 · 기록 재생'); return; }
+    if (RB.playing) {
+      RB.playing = false;
+      rbsClearTimers();
+    } else {
+      RB.playing = true;
+      if (!RB.slots[0] && !RB.slots[1]) { RB.queue = RB.sessions.slice(); rbsFill(); }
+      else RB.slots.forEach(function (st, i) {
+        if (st && !st.finished && !RB.timers[i]) rbsSchedule(i, 360, function () { rbsStep(i); });
+      });
+    }
+    rbPaint();
+  }
+
+  function rbRestart() {
+    if (RB.mode === 'live') return;
+    rbsClearTimers();
+    RB.slots = [null, null];
+    RB.queue = RB.sessions.slice();
+    RB.playing = true;
+    rbPaint();
+    rbsFill();
+  }
+
+  function rbSelect(i) {
+    const sess = RB.sessions[i];
+    if (!sess || RB.mode === 'live') return;
+    rbsClearTimers();
+    RB.playing = true;
+    RB.slots = [rbSlot(sess), null];
+    RB.queue = RB.sessions.filter(function (x) { return x !== sess; });
+    rbPaint();
+    rbsSchedule(0, 40, function () { rbsStep(0); });
+    rbsFill();
+  }
+
+  function rbNav(dir, slot) {
+    if (RB.mode === 'live') return;
+    const st = RB.slots[slot];
+    if (!st) return;
     RB.playing = false;
-    RB.timers.forEach(function (t) { clearTimeout(t); });
-    RB.timers = [];
+    rbsClearTimers();
+    const next = dir === 'back' ? st.i - 1 : st.i + 1;
+    st.i = Math.max(0, Math.min(st.acts.length, next));
+    rbsDerive(st, st.i);
+    st.pulse++;
+    rbPaint();
+  }
+
+  /* ------------------------------------------------------------------ LiveSource */
+  function rbLiveUrl() {
+    try {
+      const q = new URLSearchParams(location.search).get('live');
+      return RESEARCH_LIVE_URL || q || '';
+    } catch (e) { return RESEARCH_LIVE_URL; }
+  }
+
+  function rbSetMode(mode, hint) {
+    RB.mode = mode;
+    const note = $('#rbmHint');
+    if (note && hint) note.textContent = hint;
+    const foot = $('#rbmFootNote');
+    if (foot) {
+      foot.textContent = mode === 'live'
+        ? '실시간 스트림 · ESC · 바깥 클릭으로 닫기'
+        : '기록 재생 · ESC · 바깥 클릭으로 닫기';
+    }
+    rbSyncHeader();
+    rbPaintCtl();
+  }
+
+  function rbTryLive(force) {
+    const url = rbLiveUrl();
+    const r = state.report;
+    if (!url || !r || !RB.sessions.length) return false;
+    const ticker = r.company && (r.company.ticker || r.company.code);
+    if (!force && (RB.live.tried === ticker || RB.live.ws || RB.mode === 'live')) return false;
+    RB.live.tried = ticker;
+    RB.live.first = false;
+    RB.live.stopping = false;
+    const sources = RB.sessions.slice(0, 4).map(function (x) { return { agent: x.agent, url: x.url }; });
+    const hint = $('#rbmHint');
+    if (hint) hint.textContent = '실시간 서버 연결 확인 중…';
+    let ws;
+    try { ws = new WebSocket(url); } catch (e) { return false; }
+    RB.live.ws = ws;
+    RB.live.timer = setTimeout(function () {
+      if (!RB.live.first) rbLiveFallback('실시간 서버 응답 없음 · 기록 재생');
+    }, RB_LIVE_FIRST_FRAME_MS);
+    ws.onopen = function () {
+      try { ws.send(JSON.stringify({ ticker: ticker, sources: sources })); } catch (e) { /* noop */ }
+    };
+    ws.onmessage = function (ev) {
+      let m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === 'frame' && m.image) {
+        if (!RB.live.first) { RB.live.first = true; clearTimeout(RB.live.timer); rbLiveStart(); }
+        rbLivePaint(m);
+      } else if (m.type === 'error') {
+        rbLiveFallback('실시간 오류 · 기록 재생');
+      }
+    };
+    ws.onerror = function () { if (!RB.live.first) rbLiveFallback('실시간 서버 연결 실패 · 기록 재생'); };
+    ws.onclose = function () {
+      if (RB.live.stopping) return;
+      RB.live.ws = null;
+      rbLiveFallback(RB.live.first ? '실시간 연결 종료 · 기록 재생' : '');
+    };
+    return true;
+  }
+
+  function rbLiveStart() {
+    rbsClearTimers();
+    RB.playing = true;
+    rbSetMode('live', '실시간 · 에이전트가 실제 페이지를 여는 중');
+  }
+
+  function rbLivePaint(m) {
+    let slot = RB.live.agents[m.agent];
+    if (slot === undefined) {
+      slot = Object.keys(RB.live.agents).length % 2;
+      RB.live.agents[m.agent] = slot;
+    }
+    let st = RB.slots[slot];
+    if (!st || !st.live) {
+      st = RB.slots[slot] = {
+        live: true, sess: null, acts: [], i: 0, vals: 0, img: '', url: '', title: '',
+        agent: shortAgent(m.agent), sub: '', hasVal: false,
+        cx: 50, cy: 50, ring: null, hit: null, pulse: 0, finished: false, w: NAT.w, h: NAT.h
+      };
+    }
+    if (m.agent) st.agent = shortAgent(m.agent);
+    st.img = m.image;
+    if (m.url) st.url = m.url;
+    if (m.title) st.title = m.title;
+    if (m.x && m.w && m.h) {
+      st.cx = +(((m.x / m.w) * 100).toFixed(3));
+      st.cy = +(((m.y / m.h) * 100).toFixed(3));
+    }
+    st.ring = null; st.hit = null;
+    if (m.type === 'click') { st.ring = { x: st.cx, y: st.cy }; st.pulse++; }
+    if (m.type === 'scroll') { st.hit = { x: st.cx, y: st.cy }; st.pulse++; }
+    st.sub = (m.section || m.status || '실시간') +
+      (m.status && String(m.status).indexOf('실패') >= 0 ? ' · ' + (m.note || '') : '');
+    st.hasVal = /원문렌더|ok/.test(String(m.status || ''));
+    rbPaint();
+  }
+
+  function rbLiveDisconnect(hint) {
+    if (RB.live.ws) {
+      RB.live.stopping = true;
+      try { RB.live.ws.close(); } catch (e) { /* noop */ }
+      RB.live.ws = null;
+    }
+    clearTimeout(RB.live.timer);
+    RB.live.agents = {};
+    rbSetMode('recorded', hint || '기록 재생');
+    if (RB.sessions.length) rbBuild();
+  }
+
+  function rbLiveFallback(hint) {
+    const wasLive = RB.mode === 'live';
+    clearTimeout(RB.live.timer);
+    if (RB.live.ws) {
+      RB.live.stopping = true;
+      try { RB.live.ws.close(); } catch (e) { /* noop */ }
+      RB.live.ws = null;
+    }
+    RB.live.agents = {};
+    if (!wasLive && !hint) return;          // 조용히 기록 재생 유지
+    rbSetMode('recorded', hint || '기록 재생');
+    if (RB.sessions.length) rbBuild();
+  }
+
+  /* ------------------------------------------------------------------- render */
+  function rbSessionStats() {
+    return {
+      sessions: RB.sessions.length,
+      frames: RB.sessions.reduce(function (a, x) {
+        return a + (x.actions || []).filter(function (a2) { return a2.frame; }).length;
+      }, 0)
+    };
+  }
+
+  function rbWinHTML(kind, slot) {
+    const big = kind === 'modal';
+    const head = big
+      ? '<div class="rbv-tabs">' +
+          '<span class="rbv-lights" aria-hidden="true"><i></i><i></i><i></i></span>' +
+          '<span class="rbv-tab"><i class="rbv-fav" data-k="fav">·</i>' +
+            '<span class="rbv-tabtitle" data-k="title">새 탭</span>' +
+            '<span class="rbv-tabx" aria-hidden="true">✕</span></span>' +
+          '<button type="button" class="rbv-max" data-max="' + slot + '" title="이 창만 크게 (실제 크기)" aria-label="이 창만 크게">⤢</button>' +
+        '</div>' +
+        '<div class="rbv-bar">' +
+          '<span class="rbv-nav">' +
+            '<button type="button" class="rbv-navbtn" data-nav="back" title="이전 동작" aria-label="이전 동작">‹</button>' +
+            '<button type="button" class="rbv-navbtn" data-nav="fwd" title="다음 동작" aria-label="다음 동작">›</button>' +
+            '<button type="button" class="rbv-navbtn" data-nav="reload" title="처음부터 다시 재생" aria-label="다시 재생">↻</button>' +
+          '</span>' +
+          '<span class="rbv-addr">' +
+            '<svg class="rbv-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>' +
+            '<span class="rbv-u" data-k="url">기록 없음</span>' +
+          '</span>' +
+          '<span class="rbv-menu" aria-hidden="true">⋮</span>' +
+        '</div>'
+      : '<div class="rb-chrome"><i class="rb-dot" aria-hidden="true"></i><span class="rb-url" data-k="url">—</span></div>';
+    return '<div class="rb-win' + (big ? ' rb-win-big' : '') + '" data-slot="' + slot + '">' +
+        head +
+        '<div class="rb-view" data-k="view"><div class="rb-page" data-k="wrap">' +
+          '<img alt="" data-k="img" decoding="async">' +
+          '<span class="rb-cursor" data-k="cur"></span>' +
+          '<span class="rb-ring" data-k="ring"></span>' +
+          '<span class="rb-hit" data-k="hit"></span>' +
+        '</div></div>' +
+        '<div class="rb-foot"><b data-k="agent">대기</b><span data-k="sub">기록 없음</span></div>' +
+      '</div>';
+  }
+
+  function rbCtlHTML() {
+    return '<div class="rb-ctl">' +
+        '<button type="button" class="rb-btn" data-rb="pause">⏸ 일시정지</button>' +
+        '<button type="button" class="rb-btn" data-rb="restart">↻ 처음부터</button>' +
+        '<span class="rb-speed" data-rb-speed role="group" aria-label="재생 속도">' +
+          '<button type="button" data-speed="1" class="on">1x</button>' +
+          '<button type="button" data-speed="2">2x</button>' +
+          '<button type="button" data-speed="4">4x</button></span>' +
+        '<span class="rb-note" data-rb-note>기록 재생</span>' +
+      '</div>';
+  }
+
+  function rbMarkup(kind) {
+    const thumbs = RB.sessions.map(function (x, i) {
+      const f = (x.actions || []).filter(function (a) { return a.frame; })[0];
+      return '<button type="button" class="rb-thumb" data-i="' + i + '" title="' +
+          esc(x.agent || '') + (x.title ? ' · ' + esc(x.title) : '') + '">' +
+        (f ? '<img src="' + esc(f.frame) + '" alt="" loading="lazy" decoding="async">' : '') +
+        '<span>' + esc(String(x.agent || '').slice(0, 6)) + '</span></button>';
+    }).join('');
+    return '<div class="rb-stage' + (kind === 'modal' ? ' rb-stage-big' : '') + '">' +
+        rbWinHTML(kind, 0) + rbWinHTML(kind, 1) +
+      '</div>' +
+      '<div class="rb-thumbs" role="group" aria-label="에이전트 세션">' + thumbs + '</div>' +
+      rbCtlHTML();
+  }
+
+  function rbEmptyHTML(kind) {
+    const r = state.report;
+    const msg = !r
+      ? '리포트를 생성하면 에이전트가 실제로 연 페이지의 프레임이 여기에서 재생됩니다.'
+      : '이 종목은 실제 방문 프레임 기록이 없습니다. 국내 종목은 DART 인증키가 없어 공시 원문을 열지 못했고(미확인), 미국 종목도 수집 세션이 아직 없습니다. <b>없는 화면을 지어내지 않습니다.</b>';
+    return '<div class="rb-empty' + (kind === 'modal' ? ' rb-empty-big' : '') + '">' + msg + '</div>';
   }
 
   function rbBuild() {
     const r = state.report;
     const ticker = r && r.company ? (r.company.ticker || r.company.code) : null;
-    const list = researchSessions(ticker);
-    RB.sessions = list;
-    RB.done = {};
-    RB.queue = list.slice();
-    const body = $('#researchBody');
+    rbsClearTimers();
+    RB.sessions = researchSessions(ticker);
+    RB.slots = [null, null];
+    RB.queue = RB.sessions.slice();
+    RB.playing = !!RB.sessions.length && RB.mode !== 'live';
+    RB.live.agents = {};
+    const panelBody = $('#researchBody');
+    if (panelBody) panelBody.innerHTML = RB.sessions.length ? rbMarkup('panel') : rbEmptyHTML('panel');
+    const modalBody = $('#rbmBody');
+    if (RB.open && modalBody) {
+      modalBody.innerHTML = RB.sessions.length ? rbMarkup('modal') : rbEmptyHTML('modal');
+      rbFitAll();
+    }
+    const stat = rbSessionStats();
     const meta = $('#researchMeta');
-    if (!body) return;
     if (meta) {
       meta.textContent = !r ? '리포트 생성 후 재생'
-        : (list.length ? list.length + '개 에이전트 방문 세션 · 프레임 ' +
-            list.reduce(function (a, x) { return a + (x.actions || []).filter(function (a2) { return a2.frame; }).length; }, 0) + '장'
-          : '이 종목은 실제 방문 기록이 없습니다');
+        : (stat.sessions
+            ? stat.sessions + '개 세션 · 프레임 ' + stat.frames + '장'
+            : '이 종목은 실제 방문 기록이 없습니다');
     }
-    if (!list.length) {
-      body.innerHTML = '<div class="rb-empty">' + (r
-        ? '이 종목은 실제 방문 프레임 기록이 없습니다. 국내 종목은 DART 인증키가 없어 공시 원문을 열지 못했고(미확인), 미국 종목도 수집 세션이 아직 없습니다. <b>없는 화면을 지어내지 않습니다.</b>'
-        : '리포트를 생성하면 실제로 연 페이지의 프레임이 여기에 재생됩니다.') + '</div>';
-      return;
-    }
-    const wins = [0, 1].map(function (i) {
-      return '<div class="rb-win" data-slot="' + i + '">' +
-        '<div class="rb-chrome"><i class="rb-dot"></i><span class="rb-url" data-k="url">—</span><span class="rb-load" data-k="load"></span></div>' +
-        '<div class="rb-shotwrap" data-k="wrap"><img alt="" data-k="img"><span class="rb-cursor" data-k="cur"></span><span class="rb-ring" data-k="ring"></span>' +
-        '<span class="rb-hit" data-k="hit"></span></div>' +
-        '<div class="rb-foot"><b data-k="agent">대기</b><span data-k="sub">기록 없음</span></div></div>';
-    }).join('');
-    const thumbs = list.map(function (x, i) {
-      const f = (x.actions || []).filter(function (a) { return a.frame; })[0];
-      return '<button type="button" class="rb-thumb" data-i="' + i + '" title="' + esc(x.agent || '') + '">' +
-        (f ? '<img src="' + esc(f.frame) + '" alt="" loading="lazy">' : '') +
-        '<span>' + esc(String(x.agent || '').slice(0, 6)) + '</span></button>';
-    }).join('');
-    body.innerHTML = '<div class="rb-stage">' + wins + '</div>' +
-      '<div class="rb-thumbs">' + thumbs + '</div>' +
-      '<div class="rb-ctl">' +
-        '<button type="button" class="rb-btn" data-rb="pause">⏸ 일시정지</button>' +
-        '<span class="rb-speed" role="group" aria-label="재생 속도">' +
-          '<button type="button" data-speed="1" class="on">1x</button>' +
-          '<button type="button" data-speed="2">2x</button>' +
-          '<button type="button" data-speed="4">4x</button></span>' +
-        '<button type="button" class="rb-btn" data-rb="restart">↻ 처음부터</button>' +
-      '</div>';
-    RB.slots = [null, null];
-    rbFillSlots();
+    rbSyncHeader();
+    rbPaint();
+    rbsFill();
   }
 
-  function rbWin(slot) {
-    const el = $('#researchBody .rb-win[data-slot="' + slot + '"]');
-    if (!el) return null;
-    return {
-      root: el,
-      img: $('[data-k="img"]', el),
-      cur: $('[data-k="cur"]', el),
-      ring: $('[data-k="ring"]', el),
-      url: $('[data-k="url"]', el),
-      hit: $('[data-k="hit"]', el),
-      agent: $('[data-k="agent"]', el),
-      sub: $('[data-k="sub"]', el)
-    };
+  function rbMounts() { return $$('.rb-mount'); }
+
+  function rbPaintMount(root) {
+    $$('.rb-win[data-slot]', root).forEach(function (el) {
+      const slot = Number(el.getAttribute('data-slot'));
+      const st = RB.slots[slot];
+      const K = function (k) { return el.querySelector('[data-k="' + k + '"]'); };
+      const put = function (k, text) { const n = K(k); if (n) n.textContent = text; };
+      if (!st) {
+        el.classList.add('is-idle');
+        el.classList.remove('rb-done');
+        const img = K('img');
+        if (img && img.getAttribute('data-src')) { img.removeAttribute('src'); img.removeAttribute('data-src'); }
+        put('agent', '대기');
+        put('sub', RB.sessions.length ? '다음 세션 대기' : '기록 없음');
+        put('url', '기록 없음');
+        put('title', '새 탭');
+        const cur0 = K('cur'); if (cur0) cur0.classList.remove('on');
+        return;
+      }
+      el.classList.remove('is-idle');
+      el.classList.toggle('rb-done', !!st.finished);
+      const img = K('img');
+      if (img && img.getAttribute('data-src') !== String(st.img || '')) {
+        img.setAttribute('data-src', String(st.img || ''));
+        if (st.img) img.src = st.img; else img.removeAttribute('src');
+      }
+      const cur = K('cur');
+      if (cur) {
+        cur.style.left = st.cx + '%';
+        cur.style.top = st.cy + '%';
+        cur.classList.toggle('on', !st.finished && !!st.img);
+      }
+      const ring = K('ring');
+      const hit = K('hit');
+      if (ring && st.ring) { ring.style.left = st.ring.x + '%'; ring.style.top = st.ring.y + '%'; }
+      if (hit && st.hit) { hit.style.left = st.hit.x + '%'; hit.style.top = st.hit.y + '%'; }
+      if (String(st.pulse) !== String(el.getAttribute('data-pulse') || '0')) {
+        el.setAttribute('data-pulse', String(st.pulse));
+        if (ring && st.ring) { ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse'); }
+        if (hit && st.hit) { hit.classList.remove('flash'); void hit.offsetWidth; hit.classList.add('flash'); }
+      }
+      put('agent', st.agent || '에이전트');
+      put('sub', st.sub || '');
+      const sub = K('sub'); if (sub) sub.classList.toggle('has-val', !!st.hasVal);
+      put('url', prettyUrl(st.url) || '기록 없음');
+      put('title', st.title || domainOf(st.url) || '새 탭');
+      const fav = K('fav');
+      if (fav) {
+        fav.textContent = favLetter(st.url);
+        fav.style.setProperty('--fav-h', favHue(st.url));
+      }
+      if (img && el.classList.contains('rb-win-big')) rbFit(el);
+    });
   }
 
-  function rbFillSlots() {
-    for (let i = 0; i < RB.slots.length; i++) {
-      if (RB.slots[i]) continue;
-      const next = RB.queue.shift();
-      if (!next) continue;
-      RB.slots[i] = next;
-      rbPlay(i, next);
+  function rbPaint() {
+    rbMounts().forEach(rbPaintMount);
+    rbPaintCtl();
+  }
+
+  function rbPaintCtl() {
+    rbMounts().forEach(function (root) {
+      const pause = $('[data-rb="pause"]', root);
+      if (pause) pause.textContent = RB.mode === 'live' ? '연결 끊기' : (RB.playing ? '⏸ 일시정지' : '▶ 재생');
+      const restart = $('[data-rb="restart"]', root);
+      if (restart) restart.hidden = RB.mode === 'live';
+      const speed = $('[data-rb-speed]', root);
+      if (speed) speed.hidden = RB.mode === 'live';
+      $$('[data-speed]', root).forEach(function (b) {
+        b.classList.toggle('on', Number(b.getAttribute('data-speed')) === RB.speed);
+      });
+      const note = $('[data-rb-note]', root);
+      if (note) {
+        note.textContent = RB.mode === 'live' ? '실시간 · 실제 속도'
+          : (RB.playing ? '기록 재생 · 재생 중' : '기록 재생 · 멈춤');
+      }
+      const active = RB.slots[0] && RB.slots[0].sess;
+      $$('.rb-thumb', root).forEach(function (t) {
+        t.classList.toggle('on', !!active && RB.sessions[Number(t.getAttribute('data-i'))] === active);
+      });
+    });
+  }
+
+  function rbFit(winEl) {
+    if (!winEl) return;
+    const view = winEl.querySelector('[data-k="view"]');
+    const wrap = winEl.querySelector('[data-k="wrap"]');
+    const img = winEl.querySelector('[data-k="img"]');
+    if (!view || !wrap || !img) return;
+    const avail = view.clientWidth - 2;
+    if (avail < 40) return;
+    let scale = 1;
+    if (window.innerWidth > 700) scale = Math.min(1, avail / NAT.w);
+    scale = Math.max(0.3, scale);
+    const w = Math.round(NAT.w * scale);
+    const h = Math.round(NAT.h * scale);
+    wrap.style.width = w + 'px';
+    wrap.style.height = h + 'px';
+    img.style.width = w + 'px';
+    img.style.height = h + 'px';
+    winEl.setAttribute('data-scale', scale.toFixed(3));
+  }
+
+  function rbFitAll() {
+    requestAnimationFrame(function () {
+      $$('.rb-win-big').forEach(rbFit);
+    });
+  }
+
+  function rbMaximize(slot) {
+    rbMounts().forEach(function (root) {
+      $$('.rb-stage', root).forEach(function (stage) {
+        const on = stage.classList.contains('is-focus') && stage.getAttribute('data-focus') === String(slot);
+        stage.classList.toggle('is-focus', !on);
+        stage.setAttribute('data-focus', String(slot));
+      });
+    });
+    rbFitAll();
+  }
+
+  function rbSyncHeader() {
+    const stat = rbSessionStats();
+    const r = state.report;
+    const title = $('#rbmTitle');
+    if (title) {
+      const name = r && r.company ? r.company.name + (r.company.ticker ? ' (' + r.company.ticker + ')' : '') : '';
+      title.textContent = name ? name + ' · 에이전트 방문 화면' : '에이전트 방문 화면';
     }
-  }
-
-  function rbPlay(slot, sess) {
-    const w = rbWin(slot);
-    if (!w) return;
-    const acts = (sess.actions || []).filter(function (a) { return a.frame; });
-    if (!acts.length) return;
-    const vals = acts.filter(function (a) { return a.extract; }).length;
-    w.agent.textContent = (sess.agent || '').replace(' 분석가', '').replace(' 에이전트', '');
-    w.url.textContent = domainOf(sess.url) || '기록 없음';
-    let i = 0;
-    let cx = 50, cy = 50;
-    const reduced = prefersReduced();
-    const step = function () {
-      if (!RB.playing) return;
-      const a = acts[i];
-      const img = new Image();
-      img.onload = function () { w.img.src = a.frame; w.img.style.opacity = '1'; };
-      w.img.src = a.frame;
-      const W = a.w || 1240, H = a.h || 780;
-      const nx = a.type === 'goto' ? 50 : (a.x / W) * 100;
-      const ny = a.type === 'goto' ? 50 : (a.y / H) * 100;
-      if (a.type !== 'goto') {
-        w.cur.style.transition = reduced ? 'none' : 'transform ' + Math.min(900, Math.max(320, (a.dwell || 600) * 0.7) / RB.speed) + 'ms cubic-bezier(.22,.61,.36,1)';
-        w.cur.style.transform = 'translate(' + nx + '%,' + ny + '%)';
-        w.cur.classList.add('on');
-        cx = nx; cy = ny;
-      }
-      if (a.type === 'click') {
-        w.ring.style.left = nx + '%'; w.ring.style.top = ny + '%';
-        w.ring.classList.remove('pulse');
-        void w.ring.offsetWidth;
-        w.ring.classList.add('pulse');
-      }
-      if (a.type === 'scroll') {
-        w.hit.style.left = nx + '%'; w.hit.style.top = ny + '%';
-        w.hit.classList.remove('flash'); void w.hit.offsetWidth; w.hit.classList.add('flash');
-      }
-      const label = a.label || (a.type === 'goto' ? '페이지 열기' : a.type === 'scroll' ? '스크롤' : a.type === 'click' ? '클릭' : '읽기');
-      w.sub.textContent = label + (a.extract ? ' · ' + String(a.extract).slice(0, 18) : '') +
-        ' · 확보 ' + vals + '값';
-      if (a.extract) w.sub.classList.add('has-val'); else w.sub.classList.remove('has-val');
-      i++;
-      if (i < acts.length) {
-        const wait = reduced ? 900 : Math.max(620, Math.min(2200, (a.dwell || 900))) / RB.speed;
-        RB.timers.push(setTimeout(step, wait));
-      } else {
-        RB.timers.push(setTimeout(function () {
-          RB.slots[slot] = null;
-          if (RB.queue.length) rbFillSlots();
-          else {
-            w.sub.textContent = '세션 종료 · ' + vals + '개 값 확보';
-            w.root.classList.add('rb-done');
-          }
-        }, reduced ? 600 : 1400 / RB.speed));
-      }
-    };
-    RB.playing = true;
-    step();
+    const hint = $('#rbmHint');
+    if (hint) {
+      hint.textContent = stat.sessions
+        ? (RB.mode === 'live' ? '실시간 스트림 · ' + stat.sessions + '개 세션'
+          : stat.sessions + '개 에이전트 세션 · 프레임 ' + stat.frames + '장')
+        : (r ? '이 종목은 실제 방문 기록이 없습니다' : '리포트를 만들면 실제 방문 기록이 재생됩니다');
+    }
+    const badge = $('#researchMode');
+    if (badge) {
+      badge.textContent = RB.mode === 'live' ? '실시간' : '기록 재생';
+      badge.setAttribute('data-mode', RB.mode);
+      badge.hidden = !stat.sessions;
+    }
+    const big = $('#rbmBadge');
+    if (big) {
+      big.textContent = RB.mode === 'live' ? '실시간' : '기록 재생';
+      big.setAttribute('data-mode', RB.mode);
+    }
   }
 
   function renderResearch() {
-    rbStop();
     rbBuild();
     const panel = $('#researchPanel');
     if (panel && state.report) panel.classList.add('open');
     const head = $('#researchHead');
     if (head) head.setAttribute('aria-expanded', 'true');
-    if (!startLive()) { /* 서버 없음 → 기록 재생 유지 */ }
+    rbTryLive();
   }
 
-  function revealResearch() {
-    renderResearch();
-  }
+  function revealResearch() { renderResearch(); }
 
-  /* ---------------------------------------------------------------- LIVE MODE
-     ?live=wss://<server>/stream 이 있으면 서버에서 실제 페이지를 열어 프레임을 받는다.
-     연결 실패 시 자동으로 기록 프레임 재생으로 폴백한다(끊긴 화면 방지).
-     ---------------------------------------------------------------- */
-  const LIVE = { ws: null, agents: {}, slots: [], status: '' };
-
-  function liveUrl() {
-    try { return new URLSearchParams(location.search).get('live'); } catch (e) { return null; }
-  }
-
-  function liveNote(text, kind) {
-    const el = $('#researchMeta');
-    if (el) el.textContent = text;
-    const panel = $('#researchPanel');
-    if (panel) panel.setAttribute('data-live', kind || '');
-    LIVE.status = kind || '';
-  }
-
-  function paintLive(m) {
-    const body = $('#researchBody');
-    if (!body) return;
-    let slot = LIVE.agents[m.agent];
-    if (slot === undefined) {
-      const used = Object.keys(LIVE.agents).length;
-      slot = used % 2;
-      LIVE.agents[m.agent] = slot;
+  /* ------------------------------------------------------------ big window */
+  function openResearchModal() {
+    const modal = $('#researchModal');
+    if (!modal || RB.open) return;
+    RB.lastFocus = document.activeElement;
+    RB.open = true;
+    const body = $('#rbmBody');
+    if (body) body.innerHTML = RB.sessions.length ? rbMarkup('modal') : rbEmptyHTML('modal');
+    rbSyncHeader();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('rbm-lock');
+    rbFitAll();
+    rbPaint();
+    if (RB.sessions.length && RB.mode === 'recorded' && !RB.playing) {
+      RB.playing = true;
+      RB.slots = [null, null];
+      RB.queue = RB.sessions.slice();
+      rbsFill();
     }
-    const w = rbWin(slot);
-    if (!w) return;
-    w.img.src = m.image;
-    w.url.textContent = (m.url || '').replace(/^https?:\/\//, '').split('/')[0] + (m.mode === 'html-render' ? ' · 원문렌더' : '');
-    w.agent.textContent = String(m.agent || '').replace(' 분석가', '');
-    w.sub.textContent = (m.section || m.status || '') + (m.status && m.status.indexOf('실패') >= 0 ? ' · ' + (m.note || '') : '');
-    w.sub.classList.toggle('has-val', /원문렌더|ok/.test(m.status || ''));
-    if (m.x && m.w) {
-      w.cur.style.transform = 'translate(' + ((m.x / m.w) * 100) + '%,' + ((m.y / m.h) * 100) + '%)';
-      w.cur.classList.add('on');
-    }
-    if (m.type === 'click') {
-      w.ring.style.left = ((m.x / m.w) * 100) + '%';
-      w.ring.style.top = ((m.y / m.h) * 100) + '%';
-      w.ring.classList.remove('pulse'); void w.ring.offsetWidth; w.ring.classList.add('pulse');
-    }
+    setTimeout(function () { const c = $('#rbmClose'); if (c) c.focus(); }, 80);
   }
 
-  function startLive() {
-    const url = liveUrl();
-    if (!url || !state.report) return false;
-    const r = state.report;
-    const ticker = r.company && (r.company.ticker || r.company.code);
-    const sess = researchSessions(ticker);
-    const sources = sess.slice(0, 4).map(function (x) { return { agent: x.agent, url: x.url }; });
-    if (!sources.length) { liveNote('LIVE: 이 종목은 공개 소스 URL이 없습니다', 'off'); return false; }
-    try {
-      const ws = new WebSocket(url);
-      LIVE.ws = ws;
-      liveNote('LIVE 연결 중…', 'connecting');
-      ws.onopen = function () {
-        ws.send(JSON.stringify({ ticker: ticker, sources: sources }));
-        liveNote('LIVE · 실제 페이지 스트리밍', 'on');
-      };
-      ws.onmessage = function (ev) {
-        let m = null;
-        try { m = JSON.parse(ev.data); } catch (e) { return; }
-        if (m.type === 'hello') liveNote('LIVE · 에이전트 ' + m.agents + '개 스트리밍', 'on');
-        else if (m.type === 'frame' && m.image) paintLive(m);
-        else if (m.type === 'error') { liveNote('LIVE 오류 · 기록 재생으로 전환 (' + String(m.message || '').slice(0, 40) + ')', 'off'); rbStop(); rbBuild(); }
-        else if (m.type === 'done') liveNote('LIVE 세션 종료 · 기록 재생 유지', 'off');
-      };
-      ws.onerror = function () { liveNote('LIVE 연결 실패 · 기록 프레임 재생', 'off'); };
-      ws.onclose = function () { if (LIVE.status === 'connecting') liveNote('LIVE 연결 실패 · 기록 프레임 재생', 'off'); };
-      return true;
-    } catch (e) {
-      liveNote('LIVE 연결 실패 · 기록 프레임 재생', 'off');
-      return false;
-    }
+  function openResearchBrowser() {
+    loadResearch().then(function () {
+      if (!RB.sessions.length) rbBuild();
+      openResearchModal();
+      if (!RB.live.ws && RB.mode !== 'live') rbTryLive();
+    });
   }
 
+  function closeResearchModal() {
+    const modal = $('#researchModal');
+    if (!modal || !RB.open) return;
+    RB.open = false;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('rbm-lock');
+    const body = $('#rbmBody');
+    if (body) {
+      $$('img', body).forEach(function (img) { img.removeAttribute('src'); img.removeAttribute('data-src'); });
+      body.innerHTML = '';
+    }
+    const f = RB.lastFocus;
+    RB.lastFocus = null;
+    if (f && typeof f.focus === 'function') { try { f.focus(); } catch (e) { /* noop */ } }
+  }
+
+  function rbTrapFocus(e) {
+    if (e.key !== 'Tab') return;
+    const modal = $('#researchModal');
+    if (!modal) return;
+    const f = $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', modal)
+      .filter(function (el) { return !el.disabled && el.offsetParent !== null; });
+    if (!f.length) return;
+    const first = f[0];
+    const last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
+  /* ------------------------------------------------------------------ controls */
   function rbControls() {
-    const body = $('#researchBody');
-    if (!body) return;
-    body.addEventListener('click', function (e) {
+    document.addEventListener('click', function (e) {
+      const root = e.target.closest('.rb-mount');
+      if (!root) return;
       const sp = e.target.closest('[data-speed]');
-      if (sp) {
-        RB.speed = Number(sp.getAttribute('data-speed')) || 1;
-        $$('[data-speed]', body).forEach(function (b) { b.classList.toggle('on', b === sp); });
+      if (sp) { RB.speed = Number(sp.getAttribute('data-speed')) || 1; rbPaintCtl(); return; }
+      const nav = e.target.closest('[data-nav]');
+      if (nav) {
+        const win = nav.closest('.rb-win');
+        const slot = win ? Number(win.getAttribute('data-slot')) : 0;
+        if (nav.getAttribute('data-nav') === 'reload') rbRestart();
+        else rbNav(nav.getAttribute('data-nav'), slot);
         return;
       }
+      const mx = e.target.closest('[data-max]');
+      if (mx) { rbMaximize(Number(mx.getAttribute('data-max'))); return; }
       const b = e.target.closest('[data-rb]');
       if (b) {
         const act = b.getAttribute('data-rb');
-        if (act === 'pause') {
-          if (RB.playing) { rbStop(); b.textContent = '▶ 재생'; }
-          else { RB.slots = [null, null]; RB.queue = RB.sessions.slice(); rbFillSlots(); b.textContent = '⏸ 일시정지'; }
-        } else if (act === 'restart') {
-          rbStop(); RB.slots = [null, null]; RB.queue = RB.sessions.slice(); RB.playing = true; rbFillSlots();
-        }
+        if (act === 'pause') rbPauseToggle();
+        else if (act === 'restart') rbRestart();
         return;
       }
       const t = e.target.closest('.rb-thumb');
-      if (t) {
-        const i = Number(t.getAttribute('data-i'));
-        const sess = RB.sessions[i];
-        if (!sess) return;
-        rbStop(); RB.playing = true;
-        RB.slots = [sess, null]; RB.queue = RB.sessions.filter(function (x) { return x !== sess; });
-        const w0 = rbWin(0), w1 = rbWin(1);
-        if (w1) { w1.img.removeAttribute('src'); w1.sub.textContent = '대기'; }
-        if (w0) { w0.root.classList.remove('rb-done'); }
-        rbPlay(0, sess);
-        rbFillSlots();
-      }
+      if (t) { rbSelect(Number(t.getAttribute('data-i'))); }
     });
   }
 
@@ -3538,11 +3931,27 @@
         const open = panel.classList.toggle('open');
         rHead.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (open) renderResearch();
+        else if (!RB.open) { RB.playing = false; rbsClearTimers(); rbPaintCtl(); }
       };
       rHead.addEventListener('click', toggle);
-      rHead.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
       loadResearch().then(function () { renderResearch(); });
     }
+    $$('#btnResearchBig, #btnResearchBigPanel').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); openResearchBrowser(); });
+    });
+    const rbm = $('#researchModal');
+    if (rbm) {
+      const closeBtns = ['#rbmClose', '#rbmClose2', '#rbmBack'];
+      closeBtns.forEach(function (sel) {
+        const el = $(sel);
+        if (el) el.addEventListener('click', closeResearchModal);
+      });
+      rbm.addEventListener('keydown', rbTrapFocus);
+      window.addEventListener('resize', debounce(function () { if (RB.open) rbFitAll(); }, 160));
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && RB.open) { e.stopPropagation(); closeResearchModal(); }
+    }, true);
     rbControls();
     window.addEventListener('resize', function () { drawPipeline(); });
 

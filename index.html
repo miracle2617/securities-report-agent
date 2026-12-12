@@ -7,7 +7,7 @@
 <meta name="description" content="프롬프트 하나로 국내·해외 전 종목 기업분석 리포트를 만드는 10-에이전트 리서치 웹앱. 기업·재무·제품·동종업계 4대 목차와 인텔리전스·부록을 담은 A4 에디토리얼 지면, 실데이터(SEC EDGAR) 표기, 그래프·그림 스튜디오, Word·PowerPoint에서 직접 편집되는 네이티브 차트 DOCX·PPTX와 PDF 내보내기.">
 <meta name="color-scheme" content="light">
 <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body class="view-panel">
 
@@ -174,11 +174,15 @@
           </div>
           <pre class="log" id="log" aria-live="polite"></pre>
           <div class="research" id="researchPanel">
-            <div class="research-head" id="researchHead" role="button" tabindex="0" aria-expanded="false">
-              <b>RESEARCH BROWSER</b>
-              <span id="researchMeta">수집 기록 확인 중</span>
+            <div class="research-head">
+              <button type="button" class="research-head-btn" id="researchHead" aria-expanded="false" aria-controls="researchBody">
+                <b>RESEARCH BROWSER</b>
+                <span id="researchMeta">수집 기록 확인 중</span>
+              </button>
+              <span class="rb-mode" id="researchMode" data-mode="recorded" hidden>기록 재생</span>
+              <button type="button" class="rb-big" id="btnResearchBigPanel" title="브라우저 크기의 큰 창으로 열기">크게 보기 <span aria-hidden="true">⤢</span></button>
             </div>
-            <div class="research-body" id="researchBody"></div>
+            <div class="research-body rb-mount" id="researchBody"></div>
           </div>
         </section>
 
@@ -203,6 +207,7 @@
           <span class="tool-sep" aria-hidden="true"></span>
           <button class="tool-btn" id="btnEditToggle" type="button" title="Ctrl/⌘+E">편집 모드</button>
           <button class="tool-btn" id="btnStudio" type="button" disabled title="차트 3종·그림 자료 편집">그래프 · 그림</button>
+          <button class="tool-btn" id="btnResearchBig" type="button" title="에이전트가 실제로 연 SEC·IR 페이지를 브라우저 크기로 재생">리서치 브라우저</button>
           <button class="tool-btn" id="btnAddSection" type="button">+ 새 섹션</button>
           <button class="tool-btn" id="btnRestore" type="button">원본 복원</button>
           <button class="tool-btn" id="btnSkipWrite" type="button" hidden>바로 완성 보기</button>
@@ -373,12 +378,35 @@
   </div>
 </div>
 
+<!-- ==================================================== RESEARCH BROWSER (BIG WINDOW) -->
+<div class="modal rbm" id="researchModal" role="dialog" aria-modal="true" aria-labelledby="rbmTitle" aria-hidden="true">
+  <div class="rbm-back" id="rbmBack" aria-hidden="true"></div>
+  <div class="rbm-shell" role="document">
+    <div class="rbm-top">
+      <div class="rbm-head">
+        <span class="rbm-eyebrow">RESEARCH BROWSER</span>
+        <h2 id="rbmTitle">에이전트 방문 화면</h2>
+      </div>
+      <span class="rbm-badge" id="rbmBadge" data-mode="recorded">기록 재생</span>
+      <span class="rbm-hint" id="rbmHint">리포트를 만들면 실제 방문 기록이 재생됩니다</span>
+      <button class="rbm-close" id="rbmClose" type="button" aria-label="닫기 (ESC)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="rbm-body rb-mount" id="rbmBody"></div>
+    <div class="rbm-foot">
+      <span class="rbm-foot-note" id="rbmFootNote">ESC · 바깥 클릭으로 닫기</span>
+      <button type="button" class="rbm-foot-btn" id="rbmClose2">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
-<script src="data/company-data.js?v=11"></script>
-<script src="agents-data.js?v=11"></script>
-<script src="docx-exporter.js?v=11"></script>
-<script src="pptx-exporter.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="data/company-data.js?v=12"></script>
+<script src="agents-data.js?v=12"></script>
+<script src="docx-exporter.js?v=12"></script>
+<script src="pptx-exporter.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
