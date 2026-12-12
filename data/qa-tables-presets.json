@@ -1,0 +1,314 @@
+[
+ {
+  "case": "오뚜기",
+  "ok": true,
+  "agg": {
+   "tables": 15,
+   "overflow": 1,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 15,
+    "overflow": 1,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {
+   "overflow": [
+    "제품·사업 포트폴리오 [rp-table product]:108"
+   ]
+  },
+  "error": null
+ },
+ {
+  "case": "삼성전자",
+  "ok": true,
+  "agg": {
+   "tables": 15,
+   "overflow": 1,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 15,
+    "overflow": 1,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {
+   "overflow": [
+    "제품·사업 포트폴리오 [rp-table product]:128"
+   ]
+  },
+  "error": null
+ },
+ {
+  "case": "에이피알",
+  "ok": true,
+  "agg": {
+   "tables": 16,
+   "overflow": 1,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 16,
+    "overflow": 1,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 16,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 16,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 16,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {
+   "overflow": [
+    "제품·사업 포트폴리오 [rp-table product]:120"
+   ]
+  },
+  "error": null
+ },
+ {
+  "case": "NAVER",
+  "ok": true,
+  "agg": {
+   "tables": 15,
+   "overflow": 1,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 15,
+    "overflow": 1,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 15,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {
+   "overflow": [
+    "제품·사업 포트폴리오 [rp-table product]:117"
+   ]
+  },
+  "error": null
+ }
+]

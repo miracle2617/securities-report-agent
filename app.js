@@ -10,6 +10,9 @@
   const SRS = window.SRS;
   const H = SRS.helpers;
   const BRAND = '기업분석 에이전트_박영준';
+  /* QA 게이트용: ?qa=1 이면 파이프라인 연출 지연을 건너뛰고 같은 렌더러로 즉시 조판한다.
+     (화면에 보이는 데이터·레이아웃은 동일. 전 종목 배치 검사 속도만 올린다) */
+  const QA_FAST = /[?&]qa=1/.test(location.search);
 
   /* ------------------------------------------------------------------ utils */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -1061,7 +1064,7 @@
           chunks.push(table({
             columns: r.brandTable.columns, rows: r.brandTable.rows,
             title: '브랜드 · 카테고리 포트폴리오', unit: '매출 비중', src: '회사·채널 공시', srcKind: 'est',
-            note: r.brandTable.note, path: 'brandTable.rows', cls: 'brand',
+            note: r.brandTable.note, path: 'brandTable.rows', cls: 'port',
             align: ['name', 'name', 'name', 'num', 'num']
           }));
         } else if (b.lineage && r.lineage) {
@@ -1775,6 +1778,7 @@
     }
 
     state.running = true;
+    if (QA_FAST) window.__qaDone = false;
     state.startedAt = Date.now();
     state.prompt = prompt;
     saveState();
@@ -1833,7 +1837,7 @@
           const li = $('#agent-' + i + ' li[data-step="' + j + '"]');
           if (li) li.classList.add('active');
           logLine(SRS.AGENTS[i].no + ' ' + SRS.AGENTS[i].name, steps[j] + ' …', '');
-          await sleep(35 + Math.random() * 45);
+          if (!QA_FAST) await sleep(35 + Math.random() * 45);
           setStep(i, j, true);
           if (li) li.classList.remove('active');
           if (i === 2 && j === 0) {
@@ -1862,7 +1866,7 @@
         const el = $('#agent-' + i);
         if (el) $('[data-time]', el).textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's';
         logLine(SRS.AGENTS[i].no, summary ? summary : '산출물 ' + SRS.AGENTS[i].artifacts.length + '종 생성 완료', 'ok');
-        await sleep(30);
+        if (!QA_FAST) await sleep(30);
       }
     } else {
       state.report = built.report;
@@ -1887,7 +1891,7 @@
     renderReport();
     drawPipeline();
     renderResearch();
-    playWrite();
+    if (!QA_FAST) playWrite();
     persistReport();
     const secs = ((Date.now() - state.startedAt) / 1000).toFixed(1);
     logLine('SYSTEM', '리포트 완성 · ' + report.company.name + ' (' + (report.company.ticker || report.company.code) + ') · ' +
@@ -1898,6 +1902,7 @@
     $('#btnPptx').disabled = false;
     $('#btnPdf').disabled = false;
     $('#btnStudio').disabled = false;
+    if (QA_FAST) window.__qaDone = true;
     if (window.innerWidth < 900) setMobileView('report');
     if (stageScroll) stageScroll.scrollTop = 0;
   }

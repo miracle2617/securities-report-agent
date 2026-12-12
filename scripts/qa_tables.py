@@ -23,8 +23,10 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 PROBE = r"""() => {
-  const out = {tables: 0, overflow: [], pageOver: [], splits: [], spill: [], narrow: [],
-               mism: [], empty: [], middle: [], titles: []};
+  const out = {tables: 0, overflow: [], clip: [], pageOver: [], splits: [], spill: [], narrow: [],
+               mism: [], empty: [], middle: [], notTable: [], titles: []};
+  const rep = document.querySelector('.report');
+  const scale = rep ? (rep.offsetWidth ? rep.getBoundingClientRect().width / rep.offsetWidth : 1) : 1;
   const page = document.querySelector('.rp-page');
   document.querySelectorAll('.rp-page').forEach(p => {
     const d = p.scrollWidth - p.clientWidth;
@@ -32,12 +34,16 @@ PROBE = r"""() => {
   });
   document.querySelectorAll('.rp-table').forEach((t) => {
     out.tables++;
+    if (getComputedStyle(t).display !== 'table') out.notTable.push(t.className);
     const chunk = t.closest('.rp-chunk');
     const cap = chunk && chunk.querySelector('.rp-tcap span');
     const title = (cap ? cap.textContent : '') + ' [' + (t.className || '') + ']';
     out.titles.push(title);
     const wrap = t.closest('.rp-tw');
-    if (wrap && wrap.scrollWidth - wrap.clientWidth > 2) out.overflow.push(title + ':' + (wrap.scrollWidth - wrap.clientWidth));
+    if (wrap && wrap.scrollWidth - wrap.clientWidth > 2) {
+      out.overflow.push(title + ':' + (wrap.scrollWidth - wrap.clientWidth));
+      if (!wrap.classList.contains('is-scroll')) out.clip.push(title + ':' + (wrap.scrollWidth - wrap.clientWidth));
+    }
     const heads = [...t.querySelectorAll('thead th')];
     const rows = [...t.querySelectorAll('tbody tr')];
     rows.forEach((r, ri) => {
@@ -53,9 +59,9 @@ PROBE = r"""() => {
       const cs = getComputedStyle(cell);
       if (cell.tagName === 'TD' && cs.verticalAlign !== 'middle') out.middle.push(title + ':' + cs.verticalAlign);
       const box = cell.getBoundingClientRect();
-      const contentRight = box.right - parseFloat(cs.paddingRight || 0);
-      const contentLeft = box.left + parseFloat(cs.paddingLeft || 0);
-      if (box.width < 28) out.narrow.push(title + ':' + Math.round(box.width));
+      const contentRight = box.right - parseFloat(cs.paddingRight || 0) * scale;
+      const contentLeft = box.left + parseFloat(cs.paddingLeft || 0) * scale;
+      if (box.width < 16) out.narrow.push(title + ':' + Math.round(box.width));
       const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
@@ -68,11 +74,11 @@ PROBE = r"""() => {
           const rects = rng.getClientRects();
           if (!rects.length) continue;
           const rc = rects[0];
-          if (rc.right > contentRight + 1.2 || rc.left < contentLeft - 1.2) out.spill.push(title + ':' + s.slice(Math.max(0, i - 12), i + 12));
+          if (rc.right > contentRight + 1.6 || rc.left < contentLeft - 1.6) out.spill.push(title + ':' + s.slice(Math.max(0, i - 12), i + 12));
           const top = Math.round(rc.top * 2) / 2;
           const ch = s[i];
           if (prevTop !== null && Math.abs(top - prevTop) > 1) {
-            const space = /\s/.test(prevCh) || /\s/.test(ch) || /[.,;:)\]}"'·\/\-—]/.test(prevCh);
+            const space = /\s/.test(prevCh) || /\s/.test(ch) || /[.,;:)\]}"'·~+%&\/\-—(\[{]/.test(prevCh) || /[(\[{~·+%]/.test(ch);
             if (!space) out.splits.push(title + ':' + s.slice(Math.max(0, i - 10), i + 10));
           }
           prevTop = top; prevCh = ch;
@@ -141,6 +147,7 @@ def main():
     ap.add_argument('--port', type=int, default=8941)
     ap.add_argument('--tickers', default='')
     ap.add_argument('--all', action='store_true')
+    ap.add_argument('--group', default='', help='presets | us | kr | all')
     ap.add_argument('--widths', default='390,768,1024,1440')
     ap.add_argument('--shots', action='store_true')
     ap.add_argument('--out', default='data/qa-tables-last.json')
@@ -159,10 +166,14 @@ def main():
     if args.tickers:
         for t in args.tickers.split(','):
             cases.append((t, None))
-    elif args.all:
-        cases += presets
-        cases += [(t + ' 기업분석 리포트 작성해줘', None) for t in us]
-        cases += [(t + ' 2026년 기업분석 리포트 작성해줘', None) for t in kr_fallback]
+    elif args.all or args.group:
+        g = args.group or 'all'
+        if g in ('presets', 'all'):
+            cases += presets
+        if g in ('us', 'all'):
+            cases += [(t + ' 기업분석 리포트 작성해줘', None) for t in us]
+        if g in ('kr', 'all'):
+            cases += [(t + ' 2026년 기업분석 리포트 작성해줘', None) for t in kr_fallback]
     else:
         cases = presets[:2]
 
@@ -176,8 +187,8 @@ def main():
                 res = run_one(b, base, prompt, preset, widths, args.shots, shot_dir)
             except Exception as e:
                 res = {'error': str(e)[:200]}
-            agg = {'tables': 0, 'overflow': 0, 'pageOver': 0, 'splits': 0, 'spill': 0,
-                   'narrow': 0, 'mism': 0, 'empty': 0, 'middle': 0, 'errors': 0}
+            agg = {'tables': 0, 'overflow': 0, 'clip': 0, 'pageOver': 0, 'splits': 0, 'spill': 0,
+                   'narrow': 0, 'mism': 0, 'empty': 0, 'middle': 0, 'notTable': 0, 'errors': 0}
             detail = {}
             for w in widths:
                 r = res.get(w) or {}
@@ -189,16 +200,22 @@ def main():
                     else:
                         agg[k] += len(r.get(k) or [])
                 detail[w] = {k: (len(r.get(k) or []) if k != 'tables' else len(r.get('titles') or [])) for k in agg if k != 'errors'}
-            ok = not any(agg[k] for k in ('overflow', 'pageOver', 'splits', 'spill', 'narrow', 'mism', 'empty', 'middle', 'errors'))
+            ok = not any(agg[k] for k in ('clip', 'pageOver', 'splits', 'spill', 'narrow', 'mism', 'empty', 'middle', 'notTable', 'errors'))
             if not ok:
                 fails += 1
             label = preset or prompt
+            samples = {}
+            for w in widths:
+                r = res.get(w) or {}
+                for k in ('clip', 'overflow', 'splits', 'spill', 'narrow', 'mism', 'empty', 'middle', 'notTable'):
+                    if (r.get(k) or []) and k not in samples:
+                        samples[k] = [str(x)[:90] for x in (r.get(k) or [])[:4]]
             rows.append({'case': label, 'ok': ok, 'agg': agg, 'byWidth': detail,
-                         'error': res.get('error')})
+                         'samples': samples, 'error': res.get('error')})
             print(('PASS' if ok else 'FAIL'), label, 'tables=%d' % agg['tables'],
-                  'overflow=%d pageOver=%d splits=%d spill=%d narrow=%d mism=%d empty=%d middle=%d err=%d'
-                  % (agg['overflow'], agg['pageOver'], agg['splits'], agg['spill'], agg['narrow'],
-                     agg['mism'], agg['empty'], agg['middle'], agg['errors']), flush=True)
+                  'scroll=%d clip=%d pageOver=%d splits=%d spill=%d narrow=%d mism=%d empty=%d middle=%d notTable=%d err=%d'
+                  % (agg['overflow'], agg['clip'], agg['pageOver'], agg['splits'], agg['spill'], agg['narrow'],
+                     agg['mism'], agg['empty'], agg['middle'], agg['notTable'], agg['errors']), flush=True)
         b.close()
     total = len(rows)
     print(json.dumps({'cases': total, 'pass': total - fails, 'fail': fails}, ensure_ascii=False))

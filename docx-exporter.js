@@ -125,6 +125,46 @@
     return out;
   }
 
+  /* ---------------------------------------------------------------------------
+     Word는 OOXML 자식 요소 순서에 엄격하다. pPr/rPr/tcPr/trPr/tblPr/sectPr/style 안의
+     요소를 스키마 순서로 재정렬한다. (순서가 틀리면 열 때 '복구' 팝업이 뜬다)
+     --------------------------------------------------------------------------- */
+  const W_ORDER = {
+    pPr: ['pStyle','keepNext','keepLines','pageBreakBefore','framePr','widowControl','numPr','suppressLineNumbers','pBdr','shd','tabs','suppressAutoHyphens','kinsoku','wordWrap','overflowPunct','topLinePunct','autoSpaceDE','autoSpaceDN','bidi','adjustRightInd','snapToGrid','spacing','ind','contextualSpacing','mirrorIndents','suppressOverlap','jc','textDirection','textAlignment','textboxTightWrap','outlineLvl','divId','cnfStyle','rPr','sectPr','pPrChange'],
+    rPr: ['rStyle','rFonts','b','bCs','i','iCs','caps','smallCaps','strike','dstrike','outline','shadow','emboss','imprint','noProof','snapToGrid','vanish','webHidden','color','spacing','w','kern','position','sz','szCs','highlight','u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath','rPrChange'],
+    tcPr: ['cnfStyle','tcW','gridSpan','hMerge','vMerge','tcBorders','shd','noWrap','tcMar','textDirection','tcFitText','vAlign','hideMark','headers','cellIns','cellDel','cellMerge','tcPrChange'],
+    trPr: ['cnfStyle','divId','gridBefore','gridAfter','wBefore','wAfter','cantSplit','trHeight','tblHeader','tblCellSpacing','jc','hidden','ins','del','trPrChange'],
+    tblPr: ['tblStyle','tblpPr','tblOverlap','bidiVisual','tblStyleRowBandSize','tblStyleColBandSize','tblW','jc','tblCellSpacing','tblInd','tblBorders','shd','tblLayout','tblCellMar','tblLook','tblCaption','tblDescription','tblPrChange'],
+    sectPr: ['headerReference','footerReference','footnotePr','endnotePr','type','pgSz','pgMar','paperSrc','pgBorders','lnNumType','pgNumType','cols','formProt','vAlign','noEndnote','titlePg','textDirection','bidi','rtlGutter','docGrid','printerSettings','sectPrChange'],
+    style: ['name','aliases','basedOn','next','link','autoRedefine','hidden','uiPriority','semiHidden','unhideWhenUsed','qFormat','locked','personal','personalCompose','personalReply','rsid','pPr','rPr','tblPr','trPr','tcPr','tblStylePr']
+  };
+
+  function normalizeOrder(xml) {
+    try {
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) return xml;
+      Object.keys(W_ORDER).forEach(function (tag) {
+        const seq = W_ORDER[tag];
+        const els = doc.getElementsByTagName('w:' + tag);
+        for (let i = 0; i < els.length; i++) {
+          const el = els[i];
+          const kids = Array.prototype.slice.call(el.childNodes);
+          const keyed = kids.map(function (n, idx) {
+            const ln = n.nodeType === 1 ? n.localName : '';
+            const k = seq.indexOf(ln);
+            return { n: n, i: idx, k: k < 0 ? 999 : k };
+          });
+          keyed.sort(function (a, b) { return a.k - b.k || a.i - b.i; });
+          keyed.forEach(function (o) { el.appendChild(o.n); });
+        }
+      });
+      return new XMLSerializer().serializeToString(doc);
+    } catch (e) {
+      console.warn('[docx] normalizeOrder 실패', e);
+      return xml;
+    }
+  }
+
   /* --------------------------------------------------------------- xml parts */
   function run(text, o) {
     o = o || {};
@@ -197,26 +237,42 @@
     /* 본문 폭(17cm)을 넘는 표는 Word·A4에서 여백을 침범하므로 비율을 유지해 줄인다 */
     const sumW = widths.reduce(function (a, b) { return a + b; }, 0);
     if (sumW > 17.05) widths = widths.map(function (w) { return (w * 17) / sumW; });
-    const grid = widths.map(function (w) { return '<w:gridCol w:w="' + Math.round(w * TWIP_PER_CM) + '"/>'; }).join('');
-    const tblPr = [
-      '<w:tblW w:w="' + Math.round(widths.reduce(function (a, b) { return a + b; }, 0) * TWIP_PER_CM) + '" w:type="dxa"/>',
+    let grid = widths.map(function (w) { return '<w:gridCol w:w="' + Math.round(w * TWIP_PER_CM) + '"/>'; }).join('');
+    const tblW = function () { return '<w:tblW w:w="' + Math.round(widths.reduce(function (a, b) { return a + b; }, 0) * TWIP_PER_CM) + '" w:type="dxa"/>'; };
+    const tblPrRest = [
       '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (s) {
         const v = o.border === null ? null : (o.border || 'D8DEE9');
         return v ? '<w:' + s + ' w:val="single" w:sz="4" w:space="0" w:color="' + v + '"/>' : '<w:' + s + ' w:val="nil"/>';
       }).join('') + '</w:tblBorders>',
       '<w:tblLayout w:type="fixed"/>',
       '<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar>'
-    ].join('');
+    ];
+    const tblPr = function () { return tblW() + tblPrRest.join(''); };
+    /* 격자 정합: 행의 칸(span 합)이 gridCol 수와 다르면 Word가 '복구' 팝업을 띄운다 */
     const body = rows.map(function (r, ri) {
       if (r.raw) return r.raw;
       const trPr = o.headerRow && ri === 0
         ? '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'
         : (o.noSplit ? '<w:trPr><w:cantSplit/></w:trPr>' : '');
-      return '<w:tr>' + trPr + r.cells.map(function (c, i) {
+      const cells = (r.cells || []).slice();
+      const spanOf = function (list) { return list.reduce(function (a, c) { return a + (c.span || 1); }, 0); };
+      if (!widths.length) {
+        const n = Math.max(1, cells.length);
+        widths = cells.map(function () { return 17 / n; });
+      }
+      let used = spanOf(cells);
+      if (used < widths.length) {
+        cells.push({ content: '', span: widths.length - used });
+      } else if (used > widths.length) {
+        /* 초과분은 gridCol 을 늘려 맞춘다 */
+        while (widths.length < used) widths.push(17 / Math.max(used, 1));
+        grid = widths.map(function (w) { return '<w:gridCol w:w="' + Math.round(w * TWIP_PER_CM) + '"/>'; }).join('');
+      }
+      return '<w:tr>' + trPr + cells.map(function (c, i) {
         return cell(c.content, Object.assign({ w: widths[i] || 3 }, c));
       }).join('') + '</w:tr>';
     }).join('');
-    return '<w:tbl><w:tblPr>' + tblPr + '</w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + body + '</w:tbl>';
+    return '<w:tbl><w:tblPr>' + tblPr() + '</w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + body + '</w:tbl>';
   }
 
   let drawingId = 100;
@@ -1345,10 +1401,10 @@
       data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels.join('') + '</Relationships>'
     });
 
-    files.push({ name: 'word/document.xml', data: docXml });
-    files.push({ name: 'word/styles.xml', data: buildStyles() });
-    files.push({ name: 'word/settings.xml', data: buildSettings() });
-    files.push({ name: 'word/footer1.xml', data: buildFooter(report) });
+    files.push({ name: 'word/document.xml', data: normalizeOrder(docXml) });
+    files.push({ name: 'word/styles.xml', data: normalizeOrder(buildStyles()) });
+    files.push({ name: 'word/settings.xml', data: normalizeOrder(buildSettings()) });
+    files.push({ name: 'word/footer1.xml', data: normalizeOrder(buildFooter(report)) });
     chartFiles.forEach(function (f) { files.push(f); });
     chartRelFiles.forEach(function (f) { files.push(f); });
     embedFiles.forEach(function (f) { files.push(f); });
@@ -1380,9 +1436,96 @@
         '<Company>' + esc(BRAND) + '</Company></Properties>'
     });
 
+    const check = selfCheck(files);
+    if (!check.ok) throw new Error('DOCX 규격 자기검사 실패(' + check.issues.length + '건): ' + check.issues.slice(0, 3).join(' / '));
     const bytes = zip(files);
     return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   };
+
+  /* ---------------------------------------------------------------------------
+     내보내기 전 규격 자기검사 — 통과하지 못하면 파일을 만들지 않는다(부분 손상 파일 방지).
+     --------------------------------------------------------------------------- */
+  const CTRL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
+
+  function selfCheck(files) {
+    const issues = [];
+    const xmlParts = {};
+    files.forEach(function (f) {
+      if (typeof f.data !== 'string') return;
+      if (/\.(xml|rels)$/.test(f.name)) {
+        const doc = new DOMParser().parseFromString(f.data, 'application/xml');
+        if (doc.getElementsByTagName('parsererror').length) { issues.push(f.name + ' XML 파싱 실패'); return; }
+        xmlParts[f.name] = doc;
+        const texts = doc.getElementsByTagName('w:t');
+        for (let i = 0; i < texts.length; i++) {
+          if (CTRL_CHARS.test(texts[i].textContent || '')) { issues.push(f.name + ' 제어문자'); break; }
+        }
+        Object.keys(W_ORDER).forEach(function (tag) {
+          const els = doc.getElementsByTagName('w:' + tag);
+          for (let i = 0; i < els.length; i++) {
+            const seq = W_ORDER[tag];
+            let last = -1;
+            for (let k = 0; k < els[i].childNodes.length; k++) {
+              const n = els[i].childNodes[k];
+              if (n.nodeType !== 1) continue;
+              const idx = seq.indexOf(n.localName);
+              const v = idx < 0 ? 999 : idx;
+              if (v < last) { issues.push(f.name + ' ' + tag + ' 순서 위반'); k = els[i].childNodes.length; break; }
+              last = v;
+            }
+          }
+        });
+      }
+    });
+    const doc = xmlParts['word/document.xml'];
+    if (doc) {
+      const ids = Array.prototype.map.call(doc.getElementsByTagName('wp:docPr'), function (e) { return e.getAttribute('id'); });
+      const seen = {};
+      ids.forEach(function (id) { if (seen[id]) issues.push('docPr id 중복 ' + id); seen[id] = 1; });
+      /* 중첩 표의 행까지 세지 않도록 직계 자식만 본다 */
+      const kids = function (el, name) {
+        const out = [];
+        for (let i = 0; i < el.childNodes.length; i++) {
+          const n = el.childNodes[i];
+          if (n.nodeType === 1 && n.localName === name) out.push(n);
+        }
+        return out;
+      };
+      const tbls = doc.getElementsByTagName('w:tbl');
+      for (let i = 0; i < tbls.length; i++) {
+        const gridEl = kids(tbls[i], 'tblGrid')[0];
+        const grid = gridEl ? kids(gridEl, 'gridCol').length : 0;
+        const rows = kids(tbls[i], 'tr');
+        for (let r = 0; r < rows.length; r++) {
+          let span = 0;
+          const tcs = kids(rows[r], 'tc');
+          for (let c = 0; c < tcs.length; c++) {
+            const pr = kids(tcs[c], 'tcPr')[0];
+            const gs = pr ? kids(pr, 'gridSpan')[0] : null;
+            span += gs ? parseInt(gs.getAttribute('w:val'), 10) || 1 : 1;
+          }
+          if (span !== grid) { issues.push('표 격자 불일치 tbl' + i + ' r' + r + ' ' + span + '/' + grid); break; }
+        }
+      }
+      const relsDoc = xmlParts['word/_rels/document.xml.rels'];
+      if (relsDoc) {
+        const relIds = {};
+        const rels = relsDoc.getElementsByTagName('Relationship');
+        for (let i = 0; i < rels.length; i++) relIds[rels[i].getAttribute('Id')] = 1;
+        const all = doc.getElementsByTagName('*');
+        for (let i = 0; i < all.length; i++) {
+          const el = all[i];
+          for (let k = 0; k < el.attributes.length; k++) {
+            const a = el.attributes[k];
+            if (/}id$|embed$|link$/.test(a.name) && a.name.indexOf(':') > 0 && !relIds[a.value]) {
+              issues.push('관계 미해결 ' + a.value);
+            }
+          }
+        }
+      }
+    }
+    return { ok: issues.length === 0, issues: issues };
+  }
 
   /* canvas → PNG bytes */
   D.canvasToPng = function (canvas) {
