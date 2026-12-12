@@ -5,3 +5,5 @@ downloads/
 
 .cache/
 tmp/
+__pycache__/
+*.pyc

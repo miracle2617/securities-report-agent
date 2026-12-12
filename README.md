@@ -118,3 +118,51 @@ scripts/sec_refresh.py   스냅샷 생성기
 - GitHub App에 `workflows` 권한이 없어 `.github/workflows/*.yml` 푸시가 거부됩니다(실제 확인).
   대신 `scripts/data-refresh.workflow.yml`을 GitHub 웹 **Add file → Create new file**로 `.github/workflows/data-refresh.yml`에 붙여 넣으면 매일 장 마감 후 스냅샷이 커밋됩니다.
 - 워크플로를 못 올리는 동안은 위 두 명령을 직접 실행해 커밋하면 됩니다(스냅샷 기준일이 배지에 표시됨).
+
+---
+
+## 6. 전 종목 데이터 수집 (2026-12)
+
+국내 2,671종목(코스피·코스닥 보통주, ETF/ETN 제외)과 미국 유니버스(나스닥 ∪ S&P 500 ∪ 다우)에 대해
+재무·밸류에이션·제품 구성을 수집합니다. 모두 **공개 화면 + 무료 API**, 인증키 불필요입니다.
+
+| 파일 | 내용 | 생성 스크립트 |
+| --- | --- | --- |
+| `data/companies-kr.json` | 국내 2,671종목 재무(3개년+분기)·밸류에이션·동일업종·리포트 제목 | `scripts/collect_kr.py` |
+| `data/companies-products.json` | 국내 제품 구성(제품명·구성비)·사업개요 원문·출처 URL | `scripts/collect_kr.py` |
+| `data/us-universe.json` | 미국 유니버스(나스닥/S&P500/다우 태그) | `scripts/us_universe.py` |
+| `data/us-extra.json` | 미국 부채·현금흐름·감가상각 프레임 + 시세 기반 밸류에이션 | `scripts/collect_us.py --frames --prices` |
+| `data/companies-products-us.json` | 미국 10-K Item 1 제품·사업개요 발췌 | `scripts/collect_us.py --products` |
+| `data/company-data.js` | 위 파일을 합친 앱 데이터(`window.SRS_REAL`) | `scripts/merge_universe.py` |
+| `data/qa-numbers-last.json` | 수치 교차검증 결과 | `scripts/qa_numbers.py` |
+
+### 출처 등급
+- `sourceGrade: "primary"` — SEC 10-K Item 1 원문. 주간 갱신 액션이 자동 반영해도 되는 값입니다.
+- `sourceGrade: "aggregator"` — 네이버금융(FnGuide) 요약. `DART 미대조`로 표기하며, 자동 반영하지 말고 제안으로 보냅니다.
+
+### 제품 스키마 (국내·해외 공통)
+```json
+{"name":"태양광 모듈","sharePct":82.64,"description":null,"use":null,
+ "source":"네이버금융 주요제품 매출구성(FnGuide)","sourceUrl":"https://navercomp...","asOf":"2026-12-13","sourceGrade":"aggregator"}
+```
+비중을 모르면 `sharePct: null`(화면 `비중 미확인`). 구성비 합계가 100%가 아니면 리포트에 `일부 공시`로 표시합니다.
+
+### 재현
+```bash
+python3 scripts/us_universe.py                 # 미국 유니버스
+python3 scripts/collect_us.py --frames --prices # 미국 재무 보강 + 시세
+python3 scripts/collect_us.py --products --limit 400  # 10-K 제품(반복 실행으로 이어서)
+python3 scripts/collect_kr.py --offset 0 --limit 200  # 국내(반복 실행으로 이어서)
+python3 scripts/merge_universe.py               # company-data.js 재생성
+python3 scripts/qa_numbers.py                   # 수치 게이트
+python3 scripts/report_probe.py --prompts "피노(033790) 기업분석 리포트 작성해줘"
+```
+
+### 자동 갱신 등록 (아직 꺼져 있음)
+`.github/workflows/`에 파일이 없어 **자동 갱신은 실행되지 않습니다.** GitHub App 권한(`workflows`)이 없어 푸시로는 등록할 수 없습니다.
+1. GitHub 웹 → 저장소 → **Add file → Create new file**
+2. 파일 이름 `.github/workflows/data-refresh.yml`
+3. `scripts/data-refresh.workflow.yml` 내용을 그대로 붙여 넣고 **Commit** (웹 커밋은 App 권한 제약을 받지 않습니다)
+4. Actions 탭에서 **Run workflow**로 1회 수동 실행해 성공 확인
+
+등록 전까지 리포트 상단 배지는 `데이터 기준일 … · 갱신 필요(N일 전)`로 오래된 데이터를 표시합니다.

@@ -4014,7 +4014,13 @@
         revenue: rev, op: op, net: net, opm: opm, eps: eps, equity: eq, assets: assets,
         roe: net.map(function (v, i) { return (v != null && eq[i]) ? +(v / eq[i] * 100).toFixed(2) : null; }),
         debt: assets.map(function (v, i) { return (v != null && eq[i]) ? +((v - eq[i]) / eq[i] * 100).toFixed(2) : null; }),
-        per: [], pbr: [], source: 'SEC EDGAR XBRL frames (10-K·10-Q)' }
+        per: [], pbr: [], source: 'SEC EDGAR XBRL frames (10-K·10-Q)' },
+      val: u.val || null,
+      products: u.products || null,
+      business: u.business || null,
+      overview: u.business && u.business.text ? [u.business.text] : null,
+      sourceGrade: (u.products || []).some(function (p) { return p && p.sourceGrade === 'primary'; }) ? 'primary' : null,
+      asOf: (u.business && u.business.filed) || (REAL.meta && REAL.meta.asOf)
     };
   };
 
@@ -4083,6 +4089,12 @@
   /* ------------------------------------------------------- 리포트 생성 */
   SRS.buildFromReal = function (hit, parsed, mode, material) {
     const e = hit.entry || {};
+    const val = e.val || {};
+    if (!has(e.per) && has(val.per)) e.per = val.per;
+    if (!has(e.pbr) && has(val.pbr)) e.pbr = val.pbr;
+    if (!has(e.evEbitda) && has(val.evEbitda)) e.evEbitda = val.evEbitda;
+    if (!has(e.price) && has(val.price)) e.price = val.price;
+    if (!e.marketCap && has(val.marketCapUsd)) { e.marketValueLocal = val.marketCapUsd; e.marketCap = ''; }
     const ccy = e.currency || (String(e.code || '').match(/^\d{6}$/) ? 'KRW' : 'USD');
     const usd = ccy === 'USD';
     const krw = ccy === 'KRW';
@@ -4117,7 +4129,8 @@
     const rating = upside === null ? 'NR' : upside > 15 ? 'BUY' : upside > 0 ? 'HOLD' : 'SELL';
     const products = productList(e);
     const segs = segmentLabels(e, products);
-    const peers = (e.peers || []).map(function (id) { return { id: id, e: peerRecord(id) }; }).filter(function (x) { return x.e; });
+    const peerIds = (e.peers && e.peers.length) ? e.peers : (e.industryPeers || []);
+    const peers = peerIds.map(function (id) { return { id: id, e: peerRecord(id) }; }).filter(function (x) { return x.e; });
 
     /* ---------- 검증: 부문 합 == 전체, 비중 합 == 100 ---------- */
     const segWithShare = segs.filter(function (s) { return has(s.share); });
@@ -4172,7 +4185,7 @@
         .concat(peerRows.map(function (r) {
           return [r.name, r.cap, xS(r.per), xS(r.pbr), pctS(r.opm), has(r.growth) ? (r.growth > 0 ? '+' : '') + H.fmt(r.growth, 1) + '%' : '—'];
         })),
-      note: '자료: ' + (usd ? 'SEC EDGAR 실측·' : '') + '네이버금융 집계(FnGuide) 기준, ' + (e.asOf || REAL.meta.asOf) + '. 값이 없는 칸은 미확인(—)입니다. 피어는 제품 포트폴리오가 겹치는 회사로만 골랐습니다.'
+      note: '자료: ' + (usd ? 'SEC EDGAR 실측·' : '') + '네이버금융 집계(FnGuide) 기준, ' + (e.asOf || REAL.meta.asOf) + '. 값이 없는 칸은 미확인(—)입니다. ' + (e.peerBasis === 'naver-industry' ? '피어는 네이버금융 동일업종 분류에서 가져온 회사입니다(제품 겹침은 별도 확인 필요).' : '피어는 제품 포트폴리오가 겹치는 회사로만 골랐습니다.')
     };
 
     /* ---------- 손익 표 ---------- */
@@ -4188,8 +4201,16 @@
         { label: 'PER (배)', values: cellVals(perS) },
         { label: 'PBR (배)', values: cellVals(pbrS) }
       ],
-      note: '자료: ' + (usd ? 'SEC EDGAR 10-K·10-Q 실측' : f ? f.source : '미확인') + '. 빈 칸(—)은 해당 시점 값이 공시·집계에 없어 확인하지 못한 항목입니다.'
+      note: '자료: ' + (usd ? 'SEC EDGAR 10-K·10-Q 실측' : '네이버금융 집계(FnGuide) · DART 미대조') + '. 빈 칸(—)은 해당 시점 값이 공시·집계에 없어 확인하지 못한 항목입니다.'
     };
+    [[['assets', '자산총계'], ['liab', '부채총계'], ['equity', '자본총계'], ['cashOp', '영업활동현금흐름']]].forEach(function (group) {
+      group.forEach(function (pair) {
+        const arr = (f && f[pair[0]]) || [];
+        if (arr.some(function (v) { return v !== null && v !== undefined; })) {
+          keyTable.rows.push({ label: pair[1] + ' (' + (usd ? '$M' : '억원') + ')', values: cellVals(arr) });
+        }
+      });
+    });
 
     /* ---------- 요약 3개: 주장 → 근거 → 반증 조건 ---------- */
     const top = products[0] ? products[0].n : (segs[0] ? segs[0].n : '주력 사업');
@@ -4212,7 +4233,7 @@
         metric: has(growth) ? (growth > 0 ? '+' : '') + H.fmt(growth, 1) + '%' : '—',
         metricLabel: (cols[lastI] || '최근') + ' 매출 성장률',
         body: (has(cagr) ? cols[0] + '~' + cols[lastI] + ' 매출 연평균 성장률은 ' + H.fmt(cagr, 1) + '%다. ' : '') +
-          (second ? second + H.josa(second, '은는') + ' ' + (products[1].u || '인접 수요') + '에 노출돼 있어 ' + top + '의 사이클을 일부 상쇄한다. ' : '') +
+          (second ? second + H.josa(second, '은는') + ' ' + ((products[1] && products[1].u) || '인접 수요') + '에 노출돼 있어 ' + top + '의 사이클을 일부 상쇄한다. ' : '') +
           (has(rev[lastI]) ? '지금 규모(' + money(rev[lastI]) + ')에서 성장률 1%p는 매출 ' + money(Number(rev[lastI]) * 0.01) + '에 해당한다. ' : '') +
           '반증 조건: 성장률이 0% 아래로 내려가거나, 매출은 늘어도 영업이익이 줄어드는 경우다.'
       },
@@ -4302,7 +4323,8 @@
         kicker: products.length ? products[0].n + '에서 ' + (products[1] ? products[1].n : '다음 품목') + '로' : '판매 품목',
         lead: products.length ? products.slice(0, 3).map(function (p) { return p.n; }).join(' · ') : '판매 품목 미확인',
         paragraphs: productsParagraphs,
-        blocks: products.length ? [{ table: 'product' }] : []
+        bullets: ((e.overview || []).length ? e.overview.slice(0, 3).map(function (o) { return ['사업 개요(원문)', o]; }) : []),
+        blocks: (products.length || (e.segments || []).length) ? [{ table: 'product' }] : []
       },
       peers: {
         kicker: '제품이 겹치는 경쟁사',
@@ -4326,6 +4348,44 @@
         blocks: [{ intel: true }]
       }
     }, parsed.intent);
+
+    /* ---------- 데이터 확인 범위 (첫 지면) — 확인된 것/확인되지 않은 것 ---------- */
+    (function () {
+      const hasFin = rev.some(has);
+      const hasBs = !!(f && ((f.assets || []).some(has) || (f.liab || []).some(has)));
+      const hasVal = has(per) || has(pbr) || (e.marketCap && e.marketCap !== '—');
+      const hasProd = products.length > 0 || (e.segments || []).length > 0;
+      const hasOview = (e.overview || []).length > 0 || !!(e.business && e.business.text);
+      const hasPeers = peerRows.length > 0;
+      const hasReports = (e.reports || []).length > 0;
+      const g = function (v) { return v ? '확인' : '미확인'; };
+      const finSrc = usd ? 'SEC XBRL 실측' : '네이버금융 집계 · DART 미대조';
+      const rows = [
+        ['재무제표(3개년)', hasFin ? '확인 — ' + finSrc : '미확인 — 공시·집계에 값 없음'],
+        ['재무상태표(자산·부채·자본)', hasBs ? '확인 — ' + finSrc : '미확인 — 집계에 항목 없음'],
+        ['밸류에이션(시총·PER·PBR)', hasVal ? '확인 — ' + (usd ? '시세 기반 계산' : '네이버금융 집계') : '미확인'],
+        ['판매 품목·제품 구성', hasProd ? '확인 — ' + (e.sourceGrade === 'primary' ? '10-K Item 1' : '네이버금융 사업보고서 요약') : '미확인 — 공시 본문 미연결'],
+        ['사업 개요 문장', hasOview ? '확인 — ' + (usd ? 'SEC 10-K' : '네이버금융 기업개요') : '미확인'],
+        ['동종업계 피어', hasPeers ? '확인 — ' + (e.peerBasis === 'naver-industry' ? '네이버금융 동일업종' : '제품 겹침 기준') : '미확인'],
+        ['증권사 리포트·공시', hasReports ? '확인 — ' + e.reports.length + '건' : '미확인 — 수집된 리포트 없음']
+      ];
+      const done = rows.filter(function (r) { return r[1].indexOf('확인') === 0; }).length;
+      sections.unshift({
+        key: 'coverage', no: '00', tag: done + '/7 확인',
+        title: '이 종목에서 확인된 것 / 확인되지 않은 것',
+        kicker: '데이터 확인 범위 · 기준일 ' + (e.asOf || REAL.meta.asOf),
+        lead: name + ' — ' + done + '개 항목 확인, ' + (rows.length - done) + '개 항목 미확인. 미확인은 추정으로 채우지 않았습니다.',
+        paragraphs: ['아래 7개 항목 가운데 ' + done + '개가 공개 자료에서 확인됐습니다. 확인되지 않은 항목은 리포트 본문에서도 미확인(—)으로 표시됩니다.'],
+        bullets: rows.map(function (r) { return [r[0], r[1]]; }),
+        blocks: []
+      });
+      /* 섹션별 출처 배지 */
+      const tagOf = { company: usd ? 'SEC·10-K' : '네이버금융 집계', financial: finSrc,
+        products: hasProd ? (e.sourceGrade === 'primary' ? '1차 공시(10-K)' : '집계(네이버금융)') : '자료 부족',
+        peers: hasPeers ? (e.peerBasis === 'naver-industry' ? '동일업종(집계)' : '제품 겹침') : '자료 부족',
+        outlook: '수치 기반 추론', intel: hasReports ? '리서치 원문' : '자료 부족' };
+      sections.forEach(function (sec) { if (sec.key !== 'coverage' && tagOf[sec.key]) sec.tag = sec.tag || tagOf[sec.key]; });
+    })();
 
     /* ---------- 리스크: 확인된 수치에서만 도출 ---------- */
     const risks = [];
@@ -4400,7 +4460,16 @@
       parsed: { name: name, ticker: e.ticker || (String(hit.id).match(/^\d{6}$/) ? hit.id : hit.id), code: e.code || hit.id, market: e.market || '', currency: ccy, sector: e.sector || '', focus: parsed.focus, intent: parsed.intent },
       intent: parsed.intent, intentLabel: (SRS.INTENTS[parsed.intent] || SRS.INTENTS.full).label,
       generatedAt: new Date().toISOString(),
-      dataBadge: usd && !e.partial ? 'SEC 실측 · ' + (REAL.meta.asOf) : (krw ? '네이버금융 집계 · ' + (e.asOf || REAL.meta.asOf) : '공개 데이터 · ' + (e.asOf || REAL.meta.asOf)),
+      dataBadge: (function () {
+        const asOf = e.asOf || REAL.meta.asOf;
+        let age = null;
+        try { age = Math.floor((Date.now() - new Date(asOf + 'T00:00:00Z').getTime()) / 86400000); } catch (err) { age = null; }
+        const stale = (age !== null && age > 30) ? ' · 갱신 필요(' + age + '일 전)' : '';
+        const src = usd && !e.partial ? 'SEC 실측' : (krw ? '네이버금융 집계 · DART 미대조' : '공개 데이터');
+        return src + ' · ' + asOf + stale;
+      })(),
+      dataAsOf: e.asOf || REAL.meta.asOf,
+      dataAgeDays: (function () { try { return Math.floor((Date.now() - new Date((e.asOf || REAL.meta.asOf) + 'T00:00:00Z').getTime()) / 86400000); } catch (err) { return null; } })(),
       sourceNotice: {
         kind: 'real',
         text: '실측·공개 데이터 리포트입니다. 재무는 ' + (usd ? 'SEC EDGAR 10-K·10-Q' : '네이버금융 집계(FnGuide)') + ', 제품·경쟁사는 사업보고서·회사 자료로 확인한 범위만 담았습니다. 값이 없는 항목은 미확인(—)으로 표시했습니다.'
@@ -4428,8 +4497,14 @@
       peerTable: peerTable,
       productTable: {
         columns: ['제품·서비스', '무엇이고 어디에 쓰나', '매출 비중', '고객·포지션'],
-        rows: products.map(function (p) { return [p.n, (p.d || '미확인') + (p.u ? ' 용도: ' + p.u : ''), has(p.s) ? H.fmt(Number(p.s), 1) + '%' : '미확인', p.u || '—']; }),
-        note: '자료: 사업보고서 주요 제품·회사 자료. 매출 비중이 공시에 없는 품목은 미확인으로 두었습니다.'
+        rows: products.length ? products.map(function (p) {
+          return [p.n, (p.d || '미확인') + (p.u ? ' 용도: ' + p.u : ''), has(p.s) ? H.fmt(Number(p.s), 1) + '%' : '미확인', p.u || '—'];
+        }) : (e.segments || []).filter(function (x) { return x && x.n; }).map(function (x) {
+          return [x.n, '매출 구성 항목 · 개별 설명 미확인', has(x.share) ? H.fmt(Number(x.share), 1) + '%' : '비중 미확인', '—'];
+        }),
+        note: products.length
+          ? '자료: ' + (e.sourceGrade === 'primary' ? '1차 공시(10-K Item 1)' : '네이버금융 사업보고서 요약(FnGuide) · DART 미대조') + '. 매출 비중이 공시에 없는 품목은 미확인으로 두었습니다.'
+          : '품목명은 네이버금융 주요제품 매출구성(FnGuide, DART 미대조)에서 확인된 구성 항목입니다. 개별 제품 설명·고객은 공시 원문이 연결되면 채워집니다.'
       },
       valuation: valuation,
       growthTable: {
@@ -4474,6 +4549,22 @@
       if (ps && report.matrix) ps.blocks = ps.blocks.concat([{ table: 'matrix' }]);
     }
     if (SRS.editorialFor) SRS.editorialFor(report);
+    /* 섹션 출처 배지는 편집 단계 뒤에도 유지한다 */
+    if (report.sections) {
+      const badge = {};
+      badge.company = usd ? 'SEC·10-K' : '네이버금융 집계';
+      badge.financial = usd ? 'SEC XBRL 실측' : '집계(네이버금융·DART 미대조)';
+      badge.products = products.length || (e.segments || []).length
+        ? (e.sourceGrade === 'primary' ? '1차 공시(10-K)' : (usd ? '10-K 발췌' : '집계(네이버금융)'))
+        : '자료 부족';
+      badge.peers = peerRows.length ? (e.peerBasis === 'naver-industry' ? '동일업종(집계)' : '제품 겹침') : '자료 부족';
+      badge.outlook = '수치 기반 추론';
+      badge.intel = (e.reports || []).length ? '리서치 원문' : '자료 부족';
+      report.sections.forEach(function (sec) {
+        if (sec.key === 'coverage') return;
+        if (badge[sec.key]) sec.tag = badge[sec.key];
+      });
+    }
     return report;
   };
 

@@ -1,0 +1,1619 @@
+{
+ "kr": {
+  "companies": 2671,
+  "withFinancials": 2615,
+  "checkedValues": 28565,
+  "passed": 2667,
+  "failed": 4,
+  "warned": 62
+ },
+ "us": {
+  "companies": 5293,
+  "withFinancials": 5293,
+  "checkedValues": 5097,
+  "passed": 3343,
+  "failed": 8,
+  "warned": 211
+ },
+ "failures": [
+  {
+   "code": "417030",
+   "rule": "자산=부채+자본",
+   "col": "2023",
+   "assets": 65,
+   "liab+eq": 66
+  },
+  {
+   "code": "418250",
+   "rule": "자산=부채+자본",
+   "col": "2025",
+   "assets": 51,
+   "liab+eq": 52
+  },
+  {
+   "code": "444530",
+   "rule": "자산=부채+자본",
+   "col": "2023",
+   "assets": 64,
+   "liab+eq": 63
+  },
+  {
+   "code": "493790",
+   "rule": "자산=부채+자본",
+   "col": "2024",
+   "assets": 23,
+   "liab+eq": 22
+  },
+  {
+   "code": "ALTO",
+   "rule": "PER",
+   "page": 16400.47,
+   "calc": 21874.95
+  },
+  {
+   "code": "VXRT",
+   "rule": "PER",
+   "page": 5522.74,
+   "calc": 4508.49
+  },
+  {
+   "code": "GAMG",
+   "rule": "PBR",
+   "page": 2169.8,
+   "calc": 1751.9
+  },
+  {
+   "code": "WYGC",
+   "rule": "PBR",
+   "page": -273.82,
+   "calc": -330.44
+  },
+  {
+   "code": "WHLR",
+   "rule": "PER",
+   "page": 42.07,
+   "calc": 62.42
+  },
+  {
+   "code": "WHLRD",
+   "rule": "PER",
+   "page": 4158.82,
+   "calc": 6170.44
+  },
+  {
+   "code": "WHLRP",
+   "rule": "PER",
+   "page": 1307.92,
+   "calc": 1940.56
+  },
+  {
+   "code": "WHLRL",
+   "rule": "PER",
+   "page": 17998.63,
+   "calc": 26704.57
+  }
+ ],
+ "warnings": [
+  {
+   "code": "012750",
+   "rule": "시총≈주가×주식수",
+   "page": 3936700000000.0,
+   "calc": 3502740760400.0
+  },
+  {
+   "code": "134790",
+   "rule": "시총≈주가×주식수",
+   "page": 38900000000.0,
+   "calc": 36936000000.0
+  },
+  {
+   "code": "007460",
+   "rule": "시총≈주가×주식수",
+   "page": 32600000000.0,
+   "calc": 34389804220.0
+  },
+  {
+   "code": "006740",
+   "rule": "시총≈주가×주식수",
+   "page": 29000000000.0,
+   "calc": 33434859240.0
+  },
+  {
+   "code": "006490",
+   "rule": "시총≈주가×주식수",
+   "page": 16700000000.0,
+   "calc": 5559961820.0
+  },
+  {
+   "code": "456160",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -1776.67,
+   "calc": -1871.43
+  },
+  {
+   "code": "456160",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2025",
+   "page": -2884.22,
+   "calc": -3050.0
+  },
+  {
+   "code": "476830",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -10808.69,
+   "calc": -15500.0
+  },
+  {
+   "code": "115180",
+   "rule": "시총≈주가×주식수",
+   "page": 727400000000.0,
+   "calc": 865009846380.0
+  },
+  {
+   "code": "078130",
+   "rule": "시총≈주가×주식수",
+   "page": 364200000000.0,
+   "calc": 392247898940.0
+  },
+  {
+   "code": "389470",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -2425.13,
+   "calc": -2285.71
+  },
+  {
+   "code": "900290",
+   "rule": "시총≈주가×주식수",
+   "page": 259700000000.0,
+   "calc": 301729918000.0
+  },
+  {
+   "code": "441270",
+   "rule": "시총≈주가×주식수",
+   "page": 238600000000.0,
+   "calc": 266431390380.0
+  },
+  {
+   "code": "094360",
+   "rule": "시총≈주가×주식수",
+   "page": 235000000000.0,
+   "calc": 222986753000.0
+  },
+  {
+   "code": "424870",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -10724.51,
+   "calc": -11800.0
+  },
+  {
+   "code": "424870",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -1924.8,
+   "calc": -1800.0
+  },
+  {
+   "code": "471800",
+   "rule": "부채비율(반올림 차이)",
+   "col": "2023",
+   "page": -1326.73,
+   "calc": -1285.71
+  },
+  {
+   "code": "471800",
+   "rule": "부채비율(반올림 차이)",
+   "col": "2024",
+   "page": 1956.74,
+   "calc": 1900.0
+  },
+  {
+   "code": "051160",
+   "rule": "시총≈주가×주식수",
+   "page": 223000000000.0,
+   "calc": 207331347920.0
+  },
+  {
+   "code": "067390",
+   "rule": "시총≈주가×주식수",
+   "page": 204300000000.0,
+   "calc": 357036421450.0
+  },
+  {
+   "code": "462350",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -6883.1,
+   "calc": -7950.0
+  },
+  {
+   "code": "351320",
+   "rule": "시총≈주가×주식수",
+   "page": 175100000000.0,
+   "calc": 207700232300.0
+  },
+  {
+   "code": "115310",
+   "rule": "시총≈주가×주식수",
+   "page": 127000000000.0,
+   "calc": 116485105050.0
+  },
+  {
+   "code": "293780",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -5055.61,
+   "calc": -5466.67
+  },
+  {
+   "code": "138360",
+   "rule": "시총≈주가×주식수",
+   "page": 115800000000.0,
+   "calc": 132953852108.0
+  },
+  {
+   "code": "261780",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -2076.42,
+   "calc": -1925.0
+  },
+  {
+   "code": "261780",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2025",
+   "page": -8997.23,
+   "calc": -7150.0
+  },
+  {
+   "code": "900300",
+   "rule": "시총≈주가×주식수",
+   "page": 101600000000.0,
+   "calc": 186604352200.0
+  },
+  {
+   "code": "033290",
+   "rule": "시총≈주가×주식수",
+   "page": 85200000000.0,
+   "calc": 199057972992.0
+  },
+  {
+   "code": "246710",
+   "rule": "세그먼트 합계",
+   "sum": 9.85
+  },
+  {
+   "code": "412540",
+   "rule": "시총≈주가×주식수",
+   "page": 81100000000.0,
+   "calc": 652770039455.0
+  },
+  {
+   "code": "201490",
+   "rule": "시총≈주가×주식수",
+   "page": 81300000000.0,
+   "calc": 105713997340.0
+  },
+  {
+   "code": "308080",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -5495.85,
+   "calc": -5100.0
+  },
+  {
+   "code": "291650",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -5019.47,
+   "calc": -6100.0
+  },
+  {
+   "code": "950220",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -23497.6,
+   "calc": -20000.0
+  },
+  {
+   "code": "950220",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2025",
+   "page": -26596.51,
+   "calc": -25200.0
+  },
+  {
+   "code": "127710",
+   "rule": "시총≈주가×주식수",
+   "page": 54200000000.0,
+   "calc": 46279964010.0
+  },
+  {
+   "code": "290740",
+   "rule": "시총≈주가×주식수",
+   "page": 46900000000.0,
+   "calc": 93800406000.0
+  },
+  {
+   "code": "348080",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -5275.44,
+   "calc": -4925.0
+  },
+  {
+   "code": "382150",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -7440.64,
+   "calc": -6800.0
+  },
+  {
+   "code": "382150",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2025",
+   "page": -2383.02,
+   "calc": -2200.0
+  },
+  {
+   "code": "498150",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -2566.45,
+   "calc": -3100.0
+  },
+  {
+   "code": "178780",
+   "rule": "시총≈주가×주식수",
+   "page": 39300000000.0,
+   "calc": 42524053800.0
+  },
+  {
+   "code": "284620",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -6289.14,
+   "calc": -5600.0
+  },
+  {
+   "code": "263050",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -22622.83,
+   "calc": -29800.0
+  },
+  {
+   "code": "277070",
+   "rule": "시총≈주가×주식수",
+   "page": 35000000000.0,
+   "calc": 33233907000.0
+  },
+  {
+   "code": "301300",
+   "rule": "시총≈주가×주식수",
+   "page": 32200000000.0,
+   "calc": 36706733000.0
+  },
+  {
+   "code": "219750",
+   "rule": "부채비율(반올림 차이)",
+   "col": "2023",
+   "page": 9076.01,
+   "calc": 9275.0
+  },
+  {
+   "code": "053950",
+   "rule": "시총≈주가×주식수",
+   "page": 29800000000.0,
+   "calc": 34631991600.0
+  },
+  {
+   "code": "071850",
+   "rule": "시총≈주가×주식수",
+   "page": 30500000000.0,
+   "calc": 33659589012.0
+  },
+  {
+   "code": "065500",
+   "rule": "시총≈주가×주식수",
+   "page": 27900000000.0,
+   "calc": 13939735680.0
+  },
+  {
+   "code": "049120",
+   "rule": "시총≈주가×주식수",
+   "page": 27500000000.0,
+   "calc": 31874305400.0
+  },
+  {
+   "code": "378800",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -6145.52,
+   "calc": -6600.0
+  },
+  {
+   "code": "378800",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2025",
+   "page": -6952.91,
+   "calc": -7900.0
+  },
+  {
+   "code": "226340",
+   "rule": "시총≈주가×주식수",
+   "page": 24300000000.0,
+   "calc": 26315425515.0
+  },
+  {
+   "code": "226330",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2023",
+   "page": -9947.91,
+   "calc": -12300.0
+  },
+  {
+   "code": "226330",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -11804.01,
+   "calc": -14300.0
+  },
+  {
+   "code": "114630",
+   "rule": "시총≈주가×주식수",
+   "page": 22600000000.0,
+   "calc": 30484645376.0
+  },
+  {
+   "code": "383930",
+   "rule": "시총≈주가×주식수",
+   "page": 21800000000.0,
+   "calc": 25846109352.0
+  },
+  {
+   "code": "317120",
+   "rule": "시총≈주가×주식수",
+   "page": 21600000000.0,
+   "calc": 24542147022.0
+  },
+  {
+   "code": "464580",
+   "rule": "부채비율(반올림 차이)",
+   "col": "2023",
+   "page": 3999.17,
+   "calc": 3842.86
+  },
+  {
+   "code": "417180",
+   "rule": "시총≈주가×주식수",
+   "page": 17500000000.0,
+   "calc": 22731506820.0
+  },
+  {
+   "code": "009620",
+   "rule": "시총≈주가×주식수",
+   "page": 16400000000.0,
+   "calc": 20444889255.0
+  },
+  {
+   "code": "462510",
+   "rule": "시총≈주가×주식수",
+   "page": 15700000000.0,
+   "calc": 17261468220.0
+  },
+  {
+   "code": "244460",
+   "rule": "영업이익률(반올림 차이)",
+   "col": "2024",
+   "page": -1338.48,
+   "calc": -1262.5
+  },
+  {
+   "code": "054220",
+   "rule": "시총≈주가×주식수",
+   "page": 12200000000.0,
+   "calc": 12988897520.0
+  },
+  {
+   "code": "493790",
+   "rule": "부채비율(반올림 차이)",
+   "col": "2024",
+   "page": 320.87,
+   "calc": 340.0
+  },
+  {
+   "code": "466690",
+   "rule": "부채비율(반올림 차이)",
+   "col": "2024",
+   "page": 188.11,
+   "calc": 175.0
+  },
+  {
+   "code": "469480",
+   "rule": "부채비율(반올림 차이)",
+   "col": "2023",
+   "page": 257.09,
+   "calc": 233.33
+  },
+  {
+   "code": "312610",
+   "rule": "시총≈주가×주식수",
+   "page": 700000000.0,
+   "calc": 749504856.0
+  },
+  {
+   "code": "RVMD",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SMMT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PRAX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "FLS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SYRE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ORKA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SRRK",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "VKTX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SLS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "DNLI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NG",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "OFG",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HYMC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NEXT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CLSK",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "OBX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TBN",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LOGC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MNPR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "DSGN",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "REEMF",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NGNE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CTNM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "THM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NIKA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BNTC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CPS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "FULC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SABS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RCKT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HWKE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "IMRX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "EFSI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "IKT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ALLO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PALI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "WEWA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HSTC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ARTV",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "EPRX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NPWR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "UTKN",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AREC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ZNTL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CMPX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SOC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SPRB",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "VANI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NERV",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "OKUR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "USBC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LTBR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CAPR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ANVS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "DLNG",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "COBA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "UMEW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "VTVT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NKTX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SAFX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "WNDW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HURA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LUCN",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MAIA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HYSR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "XBIT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TENX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GWLL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RPMT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HCMC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "IBIO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ELRE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ELOX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SOWG",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LRDC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TGLO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PLRX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RNTX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "FJET",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "QSEP",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GNOLF",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "QTI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NNVC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AARD",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RDGL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LITS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PRKR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BYSI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CRSF",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HDRN",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BESS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MTWO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NYC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CLRO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SYBX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GEDC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HEPA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BCDA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PAXH",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CVAT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HSCS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "XCUR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CABR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GUTS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AEMD",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "UEEC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CRWE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MBRX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "VYND",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RWAX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BNET",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "STME",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ATXG",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HMMR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ILXP",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MMEX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BGMS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BURU",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "QUTX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AZTR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GDLG",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LTUM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ESSI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "KPRX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AQMS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BUDZ",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MYSE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "VSBC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SNTI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "WHLT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PMCB",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GNPX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PGOL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GWSO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ALDA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "FMHS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BRQL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AMIX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TGNT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "EEGI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RNGC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CRCE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TCRI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CCCP",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LMED",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ADGM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AIBT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "KALA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ARRT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "VISM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "EDGM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "IWAL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PTIX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LDSN",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ASFT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "AUUD",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LAAI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CETI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TGCB",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ODYY",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "EHVVF",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RPDL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "XESP",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GMER",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ITOX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HODO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LMMY",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "IPSI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CBDW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MGAM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NICH",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CSUI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "JFIL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CNBX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MGNC",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BBLR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SPXR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "GIPL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ACBM",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PRLEQ",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BMPA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "VGZ",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "IVHI",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "FXY",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "FXF",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ODRS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LLPS",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BTCO",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TCRG",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "KBGHF",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "SCVE",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TVCN",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "LGSP",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NXNT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "MDXR",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "ELVX",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CLSKW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "PRLPQ",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BESS-WT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BGMSP",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "KPHMW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HSCSW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "DLNG-PA",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "CTRVP",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "RVMDW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HYMCW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "BURUW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "QTIWW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "NPWR-WT",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "TBNRL",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  },
+  {
+   "code": "HDRNW",
+   "rule": "단위 이상치(USD 백만)",
+   "revenue": 0.0
+  }
+ ],
+ "topReasons": [
+  [
+   "PER",
+   6
+  ],
+  [
+   "자산=부채+자본",
+   4
+  ],
+  [
+   "PBR",
+   2
+  ]
+ ],
+ "asOf": "2026-12-12"
+}

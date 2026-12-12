@@ -1,0 +1,140 @@
+[
+ {
+  "name": "피노",
+  "key": "real-033790",
+  "preset": false,
+  "sections": 5,
+  "tables": 2,
+  "cells": 14,
+  "filled": 1,
+  "unknown": 13,
+  "fillRate": 7.1,
+  "unknownRate": 92.9,
+  "chars": 777,
+  "pages": 2,
+  "badge": "네이버금융 집계 · 2026-12-12",
+  "firstSection": "기업 설명 및 사업 구조",
+  "tags": [
+   "company:기업·사업구조",
+   "financial:재무·밸류에이션",
+   "products:제품·기술",
+   "peers:피어·전망",
+   "intel:인텔리전스"
+  ]
+ },
+ {
+  "name": "HB테크놀러지",
+  "key": "real-078150",
+  "preset": false,
+  "sections": 5,
+  "tables": 2,
+  "cells": 14,
+  "filled": 1,
+  "unknown": 13,
+  "fillRate": 7.1,
+  "unknownRate": 92.9,
+  "chars": 787,
+  "pages": 2,
+  "badge": "네이버금융 집계 · 2026-12-12",
+  "firstSection": "기업 설명 및 사업 구조",
+  "tags": [
+   "company:기업·사업구조",
+   "financial:재무·밸류에이션",
+   "products:제품·기술",
+   "peers:피어·전망",
+   "intel:인텔리전스"
+  ]
+ },
+ {
+  "name": "엑세스바이오",
+  "key": "real-950130",
+  "preset": false,
+  "sections": 5,
+  "tables": 2,
+  "cells": 14,
+  "filled": 1,
+  "unknown": 13,
+  "fillRate": 7.1,
+  "unknownRate": 92.9,
+  "chars": 785,
+  "pages": 2,
+  "badge": "네이버금융 집계 · 2026-12-12",
+  "firstSection": "기업 설명 및 사업 구조",
+  "tags": [
+   "company:기업·사업구조",
+   "financial:재무·밸류에이션",
+   "products:제품·기술",
+   "peers:피어·전망",
+   "intel:인텔리전스"
+  ]
+ },
+ {
+  "name": "진흥기업",
+  "key": "real-002780",
+  "preset": false,
+  "sections": 5,
+  "tables": 2,
+  "cells": 14,
+  "filled": 1,
+  "unknown": 13,
+  "fillRate": 7.1,
+  "unknownRate": 92.9,
+  "chars": 781,
+  "pages": 2,
+  "badge": "네이버금융 집계 · 2026-12-12",
+  "firstSection": "기업 설명 및 사업 구조",
+  "tags": [
+   "company:기업·사업구조",
+   "financial:재무·밸류에이션",
+   "products:제품·기술",
+   "peers:피어·전망",
+   "intel:인텔리전스"
+  ]
+ },
+ {
+  "name": "NVIDIA",
+  "key": "nvda",
+  "preset": true,
+  "sections": 5,
+  "tables": 16,
+  "cells": 358,
+  "filled": 356,
+  "unknown": 5,
+  "fillRate": 99.4,
+  "unknownRate": 1.4,
+  "chars": 2944,
+  "pages": 9,
+  "badge": "프리셋 검증 데이터",
+  "firstSection": "기업 설명 및 사업 구조",
+  "tags": [
+   "company:사업 구조",
+   "financial:재무구조",
+   "products:제품·기술",
+   "peers:경쟁 구도",
+   "intel:인텔리전스"
+  ]
+ },
+ {
+  "name": "제이피모간체이스",
+  "key": "real-JPM",
+  "preset": false,
+  "sections": 5,
+  "tables": 4,
+  "cells": 72,
+  "filled": 65,
+  "unknown": 10,
+  "fillRate": 90.3,
+  "unknownRate": 13.9,
+  "chars": 2751,
+  "pages": 4,
+  "badge": "SEC 실측 · 2026-12-12",
+  "firstSection": "기업 설명 및 사업 구조",
+  "tags": [
+   "company:기업·사업구조",
+   "financial:재무·밸류에이션",
+   "products:제품·기술",
+   "peers:피어·전망",
+   "intel:인텔리전스"
+  ]
+ }
+]
