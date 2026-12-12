@@ -125,17 +125,17 @@
   }
 
   const THEME = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-    '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Pickle Research">' +
-    '<a:themeElements><a:clrScheme name="Pickle"><a:dk1><a:srgbClr val="121721"/></a:dk1>' +
+    '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="기업분석 에이전트_박영준">' +
+    '<a:themeElements><a:clrScheme name="Research"><a:dk1><a:srgbClr val="121721"/></a:dk1>' +
     '<a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3350"/></a:dk2>' +
     '<a:lt2><a:srgbClr val="F5F7F9"/></a:lt2><a:accent1><a:srgbClr val="D6336C"/></a:accent1>' +
     '<a:accent2><a:srgbClr val="1F3350"/></a:accent2><a:accent3><a:srgbClr val="8FA0B8"/></a:accent3>' +
     '<a:accent4><a:srgbClr val="C7D0DC"/></a:accent4><a:accent5><a:srgbClr val="4C5768"/></a:accent5>' +
     '<a:accent6><a:srgbClr val="8E2447"/></a:accent6><a:hlink><a:srgbClr val="1F3350"/></a:hlink>' +
     '<a:folHlink><a:srgbClr val="8E2447"/></a:folHlink></a:clrScheme>' +
-    '<a:fontScheme name="Pickle"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface="맑은 고딕"/><a:cs typeface=""/></a:majorFont>' +
+    '<a:fontScheme name="Research"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface="맑은 고딕"/><a:cs typeface=""/></a:majorFont>' +
     '<a:minorFont><a:latin typeface="Arial"/><a:ea typeface="맑은 고딕"/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
-    '<a:fmtScheme name="Pickle"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill>' +
+    '<a:fmtScheme name="Research"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill>' +
     '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>' +
     '<a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>' +
     '<a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>' +
