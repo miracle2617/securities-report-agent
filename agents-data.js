@@ -11,7 +11,7 @@
   'use strict';
 
   const SRS = (global.SRS = global.SRS || {});
-  SRS.VERSION = '2.0';
+  SRS.VERSION = '3.0';
 
   /* ---------------------------------------------------------------- agents */
   SRS.AGENTS = [
