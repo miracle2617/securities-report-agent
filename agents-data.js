@@ -3376,7 +3376,7 @@
     const deep = SRS.deepFor(r, SRS.extrasFor(r));
     r.deep = deep;
     r.editorial = {
-      v: 3,
+      v: 4,
       companyName: c.name,
       deep: deep,
       cover: {

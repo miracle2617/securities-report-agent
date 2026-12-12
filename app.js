@@ -866,7 +866,7 @@
   function renderReport(preserveScroll) {
     const r = state.report;
     if (!r) return;
-    if (!r.editorial || r.editorial.v !== 3) SRS.editorialFor(r);
+    if (!r.editorial || r.editorial.v !== 4) SRS.editorialFor(r);
     const E = r.editorial;
     const c = r.company;
     const ccy = ccyOf(r);
@@ -4220,7 +4220,7 @@
   function readyReport() {
     const r = state.report;
     if (!r) return null;
-    if (!r.editorial || r.editorial.v !== 3) {
+    if (!r.editorial || r.editorial.v !== 4) {
       if (SRS.editorialFor) SRS.editorialFor(r);
     }
     return r;
@@ -4293,7 +4293,7 @@
   /* PDF: 인쇄 대화상자 → PDF로 저장. 인쇄가 막힌 환경(앱 내 브라우저 등)은 안내문을 띄운다 */
   function exportPdf() {
     if (!state.report) { toast('먼저 리포트를 생성해 주세요.'); return; }
-    if (SRS.editorialFor && (!state.report.editorial || state.report.editorial.v !== 3)) SRS.editorialFor(state.report);
+    if (SRS.editorialFor && (!state.report.editorial || state.report.editorial.v !== 4)) SRS.editorialFor(state.report);
     const isSmall = window.innerWidth <= 980;
     let printed = false;
     const markPrint = () => { printed = true; };
