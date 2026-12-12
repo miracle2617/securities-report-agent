@@ -1099,7 +1099,8 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
   .r-strip-cell strong, .r-table, .r-val-table, .r-point-metric, .r-co-code,
   .r-head-right strong, .r-foot-line, .r-disc p { font-variant-numeric: normal !important; letter-spacing: 0 !important; }
   .r-eyebrow, .r-brand strong, .r-brand span, .r-head-right span,
-  .r-disc strong, .r-val-tag, .r-point-label { letter-spacing: .06em !important; }
+  .r-val-tag, .r-point-label { letter-spacing: .06em !important; }
+  .r-disc strong { letter-spacing: 0 !important; }
   /* 가변폰트 800 굵기 숫자가 PDF에서 낱자로 분리되는 문제 → 인쇄 시 미세 조정 */
   .r-strip-cell strong { font-weight: 800 !important; font-size: 12.5px !important; }
   .r-table thead th { font-weight: 700 !important; font-size: 8.4px !important; letter-spacing: 0 !important; }
