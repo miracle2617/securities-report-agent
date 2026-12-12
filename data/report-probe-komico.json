@@ -1,0 +1,26 @@
+[
+ {
+  "name": "코미코",
+  "key": "real-183300",
+  "preset": false,
+  "sections": 6,
+  "tables": 5,
+  "cells": 168,
+  "filled": 162,
+  "unknown": 10,
+  "fillRate": 96.4,
+  "unknownRate": 6,
+  "chars": 2572,
+  "pages": 4,
+  "badge": "네이버금융 집계 · DART 미대조 · 2026-12-13",
+  "firstSection": "이 종목에서 확인된 것 / 확인되지 않은 것",
+  "tags": [
+   "coverage:분석",
+   "company:네이버금융 집계",
+   "financial:집계(네이버금융·DART 미대조)",
+   "products:집계(네이버금융)",
+   "peers:제품 겹침",
+   "intel:리서치 원문"
+  ]
+ }
+]

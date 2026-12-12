@@ -19,7 +19,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DATA = os.path.join(ROOT, 'data', 'company-data.js')
-KEEP = ('products', 'oneLiner', 'sector', 'peerWhy', 'peers', 'aliases', 'curated', 'tenK')
+KEEP = ('products', 'oneLiner', 'sector', 'peers', 'aliases', 'curated', 'tenK')
 
 
 def load(path, default):
@@ -48,12 +48,18 @@ def fin_score(fin):
     return n
 
 
+def _name(p):
+    return p.get('name') or p.get('n')
+
+
 def kr_products_schema(rec, segs):
     """수집 레코드 → 요구 스키마(name/sharePct/source/sourceUrl/asOf/sourceGrade)."""
     out = []
     for p in rec.get('products') or []:
+        if not _name(p):
+            continue
         out.append({
-            'name': p.get('n'),
+            'name': _name(p),
             'sharePct': p.get('s'),
             'description': p.get('d'),
             'use': p.get('u'),
@@ -116,6 +122,9 @@ def main():
             continue
         for k, v in e.items():
             if k in KEEP:
+                continue
+            if k in ('industryPeers', 'peerWhy', 'peerBasis') and not cur.get('curated'):
+                cur[k] = v
                 continue
             if k == 'fin':
                 if fin_score(v) > fin_score(cur.get('fin')):
