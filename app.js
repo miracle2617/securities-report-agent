@@ -1519,7 +1519,7 @@
   let writeActive = 0;
 
   function clearWrite() {
-    writeTimers.forEach(function (t) { clearTimeout(t); });
+    writeTimers.forEach(function (t) { clearTimeout(t); cancelAnimationFrame(t); });
     writeTimers = [];
     writeGen++;
   }
@@ -1548,9 +1548,53 @@
     if (btn) btn.hidden = true;
   }
 
+  /* KPI 숫자 카운트업 — 표시되는 값은 항상 최종값으로 끝난다(중간값은 숫자만 변한다).
+     최종 문자열은 dataset.full 에 보관해 스킵·완료 시 원문 그대로 복원한다. */
+  function countUp(el, dur) {
+    const full = el.textContent;
+    const m = full.match(/^([^\d+\-]*)([+\-]?[\d,]+(?:\.\d+)?)([\s\S]*)$/);
+    if (!m) return 0;
+    let pre = m[1], numStr = m[2], post = m[3];
+    let plus = false;
+    if (numStr.charAt(0) === '+') { plus = true; numStr = numStr.slice(1); }
+    const neg = numStr.charAt(0) === '-';
+    if (neg) numStr = numStr.slice(1);
+    const target = parseFloat(numStr.replace(/,/g, ''));
+    if (!isFinite(target) || target === 0) return 0;
+    const dec = (numStr.split('.')[1] || '').length;
+    const comma = numStr.indexOf(',') >= 0;
+    const D = dur || 520;
+    el.dataset.full = full;
+    const fmt = function (v) {
+      let t = v.toFixed(dec);
+      if (comma) t = t.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return pre + (plus ? '+' : '') + (neg ? '-' : '') + t + post;
+    };
+    const t0 = performance.now();
+    const tick = function (now) {
+      if (el.dataset.full === undefined) return;
+      const p = Math.min(1, (now - t0) / D);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = p < 1 ? fmt(target * e) : full;
+      if (p < 1) writeTimers.push(requestAnimationFrame(tick));
+    };
+    el.textContent = fmt(0);
+    writeTimers.push(requestAnimationFrame(tick));
+    return D;
+  }
+
   /* 한 블록을 '쓰는' 애니메이션. 반환값 = 대략적인 소요(ms) */
   function animateChunk(el) {
     if (!el) return 0;
+    /* KPI 숫자 카드 — 카운트업(최종값 고정) */
+    const kpi = $$('.rp-kpi-v .editable, .rp-ckpi-v .editable', el);
+    if (kpi.length) {
+      el.classList.add('is-fading');
+      kpi.forEach(function (sp, i) {
+        writeTimers.push(setTimeout(function () { countUp(sp, 520); }, 40 + i * 70));
+      });
+      return 520 + kpi.length * 70;
+    }
     /* 표 */
     if (el.querySelector('table.rp-table')) {
       el.classList.add('is-drawing');
@@ -1559,12 +1603,12 @@
         tr.style.opacity = '0';
         tr.style.transform = 'translateY(3px)';
         writeTimers.push(setTimeout(function () {
-          tr.style.transition = 'opacity .22s ease, transform .22s ease';
+          tr.style.transition = 'opacity var(--mo-base, 220ms) var(--mo-ease-out, ease), transform var(--mo-base, 220ms) var(--mo-ease-out, ease)';
           tr.style.opacity = '1';
           tr.style.transform = 'none';
-        }, 80 + i * 26));
+        }, 80 + i * 34));
       });
-      return 140 + rows.length * 26;
+      return 140 + rows.length * 34;
     }
     /* 그림(차트) */
     const cv = el.querySelector('canvas[data-chart]');
@@ -1580,12 +1624,14 @@
     }
     /* 문단 */
     const spans = $$('.editable', el).filter(function (sp) {
-      return !sp.children.length && sp.textContent.trim().length > 0;
+      return !sp.children.length && sp.textContent.trim().length > 0 &&
+        !sp.closest('.rp-kpi-v, .rp-ckpi-v');
     });
     if (spans.length) {
       let budget = 0;
       const total = spans.reduce(function (a, sp) { return a + sp.textContent.length; }, 0);
-      const perChar = Math.max(3, Math.min(12, 460 / Math.max(1, total)));
+      /* 글자당 8~20ms를 유지하되, 한 블록이 10초를 넘지 않도록 자동 가속 */
+      const perChar = Math.max(8, Math.min(20, Math.min(460, 10000) / Math.max(1, total)));
       let wait = 0;
       spans.forEach(function (sp) {
         const full = sp.textContent;
@@ -1601,6 +1647,15 @@
           const ch = full.charAt(i - 1);
           if (/[.!?。]/.test(ch)) d += 90;
           else if (/[,·]/.test(ch)) d += 40;
+          /* 지면이 화면 아래로 넘어가면 부드럽게 따라 내린다 */
+          if (i % 8 === 0 && stageScroll && !prefersReduced()) {
+            const rb = sp.getBoundingClientRect();
+            const sb = stageScroll.getBoundingClientRect();
+            if (rb.bottom > sb.bottom - 100) {
+              const by = Math.min(140, Math.round(rb.bottom - (sb.bottom - 160)));
+              if (by > 0) stageScroll.scrollBy({ top: by, behavior: 'smooth' });
+            }
+          }
           if (i < full.length) writeTimers.push(setTimeout(step, d));
           else { sp.textContent = full; el.classList.remove('is-typing'); }
         };
@@ -2258,6 +2313,12 @@
       vals: all.filter(function (a) { return a.extract; }).length,
       sessUrl: (sessUrl && sessUrl.url) || sess.url || '',
       sessTitle: sess.title || '',
+      medianDwell: (function () {
+        const d = all.map(function (a) { return a.dwell; }).filter(function (v) { return typeof v === 'number' && v > 0; });
+        if (!d.length) return 0;
+        d.sort(function (x, y) { return x - y; });
+        return d[Math.floor(d.length / 2)];
+      })(),
       img: '', url: (sessUrl && sessUrl.url) || sess.url || '', title: sess.title || '',
       agent: shortAgent(sess.agent), sub: '페이지 여는 중…', hasVal: false,
       cx: 50, cy: 50, ring: null, hit: null, pulse: 0, finished: false,
@@ -2276,7 +2337,7 @@
       st.cx = +(((a.x || 0) / (a.w || NAT.w)) * 100).toFixed(3);
       st.cy = +(((a.y || 0) / (a.h || NAT.h)) * 100).toFixed(3);
       if (a.type === 'click') st.ring = { x: st.cx, y: st.cy };
-      if (a.type === 'scroll') st.hit = { x: st.cx, y: st.cy };
+      if (a.type === 'scroll') { st.hit = { x: st.cx, y: st.cy }; st.roll = (st.roll || 0) + 1; }
     }
     st.sub = (a.label || rbActionLabel(a.type)) +
       (a.extract ? ' · ' + String(a.extract).slice(0, 18) : '') + ' · 확보 ' + st.vals + '값';
@@ -2323,7 +2384,9 @@
     st.i++;
     rbPaint();
     const reduced = prefersReduced();
-    const wait = reduced ? 900 : Math.max(620, Math.min(2200, a.dwell || 900)) / RB.speed;
+    /* 체류 시간은 기록값(dwell)을 그대로 쓴다. 없으면 세션 중앙값, 그것도 없으면 1.1초 */
+    const dwell = a.dwell || st.medianDwell || 1100;
+    const wait = reduced ? 900 : Math.max(500, Math.min(2400, dwell)) / RB.speed;
     if (st.i < st.acts.length) rbsSchedule(slot, wait, function () { rbsStep(slot); });
     else rbsSchedule(slot, reduced ? 600 : 1400 / RB.speed, function () { rbsEnd(slot); });
   }
@@ -2662,6 +2725,16 @@
         el.setAttribute('data-pulse', String(st.pulse));
         if (ring && st.ring) { ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse'); }
         if (hit && st.hit) { hit.classList.remove('flash'); void hit.offsetWidth; hit.classList.add('flash'); }
+      }
+      const wrapEl = K('wrap');
+      if (wrapEl && st.roll && String(st.roll) !== String(el.getAttribute('data-roll') || '0')) {
+        el.setAttribute('data-roll', String(st.roll));
+        if (!prefersReduced()) {
+          wrapEl.classList.remove('is-scrolling');
+          void wrapEl.offsetWidth;
+          wrapEl.classList.add('is-scrolling');
+          setTimeout(function () { wrapEl.classList.remove('is-scrolling'); }, 320);
+        }
       }
       put('agent', st.agent || '에이전트');
       put('sub', st.sub || '');
@@ -3909,6 +3982,31 @@
     saveState();
   }
 
+  /* ================================================================ THEME
+     라이트(기본) / 다크. 선택은 저장하고, 저장값이 없으면 OS 설정을 따른다.
+     지면(.report)은 인쇄 품질을 위해 항상 흰 종이로 고정한다. */
+  const THEME_KEY = 'ers:theme:v1';
+
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme, persist) {
+    const t = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    if (persist) { try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* noop */ } }
+    const btn = $('#btnTheme');
+    if (btn) {
+      btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+      btn.title = t === 'dark' ? '라이트 테마로 전환' : '다크 테마로 전환';
+    }
+    if (state.report) redrawCharts();
+  }
+
+  function toggleTheme() {
+    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+  }
+
   /* ================================================================= INIT */
   function init() {
     reportEl = $('#report');
@@ -3920,6 +4018,15 @@
     pipeStatusEl = $('#pipeStatus');
     emptyEl = $('#emptyState');
 
+    applyTheme(currentTheme(), false);
+    const thBtn = $('#btnTheme');
+    if (thBtn) thBtn.addEventListener('click', toggleTheme);
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onScheme = function (e) { if (!load(THEME_KEY, null)) applyTheme(e.matches ? 'dark' : 'light', false); };
+      if (mq.addEventListener) mq.addEventListener('change', onScheme);
+      else if (mq.addListener) mq.addListener(onScheme);
+    }
     buildAgentCards();
     drawPipeline();
     const pipeBtn = $('#btnPipePng');

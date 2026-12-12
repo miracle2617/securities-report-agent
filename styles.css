@@ -2497,5 +2497,200 @@ body.rbm-lock { overflow: hidden; }
 /* 커서는 좌표(백분율)로 직접 이동한다 — 원래 transform은 요소 크기 기준이라 화면 좌표를 따라가지 못했다 */
 .rb-cursor {
   left: 0; top: 0; transform: none;
-  transition: left .52s cubic-bezier(.22,.61,.36,1), top .52s cubic-bezier(.22,.61,.36,1), opacity .18s ease;
+  transition: left .46s cubic-bezier(.3,.9,.4,1), top .46s cubic-bezier(.3,.9,.4,1), opacity .18s ease;
+}
+
+/* ==========================================================================
+   DESIGN REFRESH v12 — 시각 완성도(레이아웃 골격은 그대로, CSS 중심·되돌리기 쉬움)
+   · 모션 토큰: fast 120 / base 220 / slow 380, 이징 2종으로 통일
+   · 뉴트럴 스케일 + 포인트 1개(골드), 지면(.report)은 항상 흰 종이 유지
+   · 라이트/다크: html[data-theme] 로 전환, 인쇄는 항상 라이트
+   ========================================================================== */
+
+:root {
+  --mo-fast: 120ms;
+  --mo-base: 220ms;
+  --mo-slow: 380ms;
+  --mo-ease: cubic-bezier(.2, .7, .3, 1);
+  --mo-ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ui-radius: 8px;
+  --ui-radius-sm: 6px;
+  --ui-shadow-1: 0 1px 2px rgba(16, 24, 40, .05);
+  --ui-shadow-2: 0 10px 28px rgba(16, 24, 40, .12);
+  --ui-focus: #A87B22;
+}
+
+/* ------------------------------------------------------------- focus ring */
+:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.report :focus-visible { outline: 2px solid var(--rp-rose); outline-offset: 2px; }
+button:focus:not(:focus-visible) { outline: none; }
+
+/* --------------------------------------------------------------- typography */
+:root { --display: 'Pretendard', 'Noto Sans KR', -apple-system, sans-serif; }
+.sec-head h2 { letter-spacing: .14em; font-weight: 800; }
+.stage-title { letter-spacing: .1em; font-weight: 700; }
+.empty-state h1 { letter-spacing: -.02em; }
+.empty-eyebrow, .samples-label, .field-label { letter-spacing: .14em; }
+.report-meta, .data-chip, .engine-badge, .agent-foot, .rbv-u,
+.rb-thumb span, .rb-foot b, .rb-foot span, .sec-hint, .pipe-status {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ spacing rhythm */
+.panel-scroll { padding: 16px 16px 32px; }
+.panel-section { padding-bottom: 16px; margin-bottom: 16px; }
+.sec-head { margin-bottom: 10px; }
+.research { margin-top: 12px; }
+
+/* --------------------------------------------------------------- button rank */
+.icon-btn, .ghost-btn, .primary-btn, .tool-btn, .mini-btn { border-radius: var(--ui-radius); }
+.tool-btn { transition: background var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease), color var(--mo-fast) var(--mo-ease), box-shadow var(--mo-fast) var(--mo-ease); }
+.icon-btn, .ghost-btn { transition: background var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease), color var(--mo-fast) var(--mo-ease); }
+.icon-btn:hover:not(:disabled), .ghost-btn:hover:not(:disabled) { border-color: rgba(201, 162, 74, .55); }
+.primary-btn {
+  box-shadow: 0 1px 2px rgba(29, 79, 216, .35);
+  transition: background var(--mo-fast) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease), opacity var(--mo-fast);
+}
+.primary-btn:hover:not(:disabled) { transform: none; box-shadow: 0 3px 10px rgba(29, 79, 216, .34); }
+.mini-btn:hover { border-color: rgba(201, 162, 74, .6); }
+
+/* --------------------------------------------------------------- panel cards */
+.agent { transition: background var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease); }
+.preset-chip, .model-chip { transition: background var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease), color var(--mo-fast) var(--mo-ease); }
+#prompt, #materialText { transition: border-color var(--mo-base) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease); }
+.run-btn { transition: background var(--mo-base) var(--mo-ease), box-shadow var(--mo-base) var(--mo-ease); }
+
+/* 리서치 썸네일: 작은 패널에서 조금 더 크고 또렷하게 */
+.rb-thumb { width: 58px; }
+.rb-thumb img { height: 36px; }
+.rb-thumb { transition: border-color var(--mo-fast) var(--mo-ease), transform var(--mo-fast) var(--mo-ease); }
+.rb-thumb:hover { transform: translateY(-1px); }
+
+/* 토스트 인/아웃을 토큰으로 */
+.toast { transition: opacity var(--mo-base) var(--mo-ease), transform var(--mo-base) var(--mo-ease-out); }
+.modal.open { animation: fadeIn var(--mo-base) var(--mo-ease); }
+.modal-card { animation: modalIn var(--mo-base) var(--mo-ease-out); }
+
+/* ------------------------------------------------------------------- theme */
+.theme-btn { padding: 0 10px; }
+.theme-btn .ic-moon { display: block; }
+.theme-btn .ic-sun { display: none; }
+html[data-theme="dark"] .theme-btn .ic-moon { display: none; }
+html[data-theme="dark"] .theme-btn .ic-sun { display: block; }
+
+/* ------------------------------------------------------------------ 다크 */
+html[data-theme="dark"] { color-scheme: dark; --bg: #080D15; --line: #1E2A3C; }
+html[data-theme="dark"] body { background: #080D15; }
+html[data-theme="dark"] .stage {
+  background-color: #080D15;
+  background-image: radial-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px);
+}
+html[data-theme="dark"] .stage-bar {
+  background: rgba(11, 17, 27, .92);
+  border-bottom-color: #1E2A3C;
+}
+html[data-theme="dark"] .stage-title { color: #9DAFC6; }
+html[data-theme="dark"] .stage-title .live-dot { background: #D6336C; }
+html[data-theme="dark"] .report-meta { color: #93A3B8; border-left-color: #24334A; }
+html[data-theme="dark"] .data-chip { background: rgba(201, 162, 74, .12); border-color: rgba(201, 162, 74, .38); color: #E4C88E; }
+html[data-theme="dark"] .tool-btn {
+  background: rgba(255, 255, 255, .04);
+  border-color: rgba(255, 255, 255, .14);
+  color: #C9D4E3;
+}
+html[data-theme="dark"] .tool-btn:hover { background: rgba(255, 255, 255, .09); border-color: rgba(201, 162, 74, .6); color: #fff; }
+html[data-theme="dark"] .tool-btn.active { background: #C9A24A; border-color: #C9A24A; color: #0B1220; }
+html[data-theme="dark"] .zoom { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .14); }
+html[data-theme="dark"] .zoom button { color: #C9D4E3; }
+html[data-theme="dark"] .zoom span { color: #93A3B8; }
+html[data-theme="dark"] .tool-sep { background: rgba(255, 255, 255, .14); }
+html[data-theme="dark"] .stage-scroll::-webkit-scrollbar-thumb { background: #24334A; }
+html[data-theme="dark"] .report { box-shadow: 0 26px 64px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .45); }
+html[data-theme="dark"] .empty-state h1 { color: #E8EEF7; }
+html[data-theme="dark"] .empty-sub { color: #93A3B8; }
+html[data-theme="dark"] .empty-sub b { color: #DCE4EF; }
+html[data-theme="dark"] .empty-card { background: #0F1826; border-color: #1E2A3C; }
+html[data-theme="dark"] .empty-card strong { color: #E8EEF7; }
+html[data-theme="dark"] .empty-card p { color: #93A3B8; }
+html[data-theme="dark"] .empty-foot { color: #7286A0; }
+html[data-theme="dark"] .samples-label { color: #7C8CA3; }
+html[data-theme="dark"] .samples button { background: #0F1826; border-color: #1E2A3C; color: #C9D4E3; }
+html[data-theme="dark"] .samples button b { color: #E8EEF7; }
+html[data-theme="dark"] .samples button:hover { border-color: rgba(201, 162, 74, .7); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .modal-card { background: #0F1826; border: 1px solid #1E2A3C; color: #C9D4E3; }
+html[data-theme="dark"] .modal-head h2 { color: #E8EEF7; }
+html[data-theme="dark"] .modal-desc { background: #0B1220; border-color: #1E2A3C; color: #A9B8CB; }
+html[data-theme="dark"] .modal-desc b { color: #E8EEF7; }
+html[data-theme="dark"] .modal-close { background: #131E2D; border-color: #26344A; color: #9FB0C7; }
+html[data-theme="dark"] .modal-close:hover { background: #1A2739; color: #fff; }
+html[data-theme="dark"] .modal-actions { border-top-color: #1E2A3C; }
+html[data-theme="dark"] .field span { color: #8FA0B8; }
+html[data-theme="dark"] .field input,
+html[data-theme="dark"] .field textarea,
+html[data-theme="dark"] .field select { background: #0B1220; border-color: #26344A; color: #E8EEF7; }
+html[data-theme="dark"] .field input:focus { border-color: #C9A24A; box-shadow: 0 0 0 3px rgba(201, 162, 74, .16); background: #0B1220; }
+html[data-theme="dark"] .check-row { color: #A9B8CB; }
+html[data-theme="dark"] .studio-tabs button,
+html[data-theme="dark"] .studio-chart-tabs button { color: #93A3B8; border-color: #26344A; background: #0B1220; }
+html[data-theme="dark"] .studio-tabs button.active,
+html[data-theme="dark"] .studio-chart-tabs button.active { color: #0B1220; background: #C9A24A; border-color: #C9A24A; }
+html[data-theme="dark"] .toast { background: #0F1826; }
+
+/* 인쇄(PDF)는 항상 라이트 지면으로 고정 */
+@media print {
+  html[data-theme="dark"] .stage,
+  html[data-theme="dark"] .stage-bar,
+  html[data-theme="dark"] .stage-scroll,
+  html[data-theme="dark"] body { background: #fff !important; color: #000 !important; }
+  html[data-theme="dark"] .report { box-shadow: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --mo-fast: 0ms; --mo-base: 0ms; --mo-slow: 0ms; }
+}
+
+/* ==========================================================================
+   MOTION v12 — 일관된 이징·길이로 묶은 생동감 (transform/opacity 위주)
+   ========================================================================== */
+
+/* 에이전트 카드: 작업 중 파동, 완료 시 체크가 찍힌다 */
+.agent[data-state="running"] { animation: agentLive 2.4s var(--mo-ease) infinite; }
+@keyframes agentLive {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(214, 51, 108, .08); }
+  50% { box-shadow: 0 0 0 4px rgba(214, 51, 108, .16); }
+}
+.agent[data-state="done"] .agent-state { animation: agentCheck var(--mo-base) var(--mo-ease-out); }
+.agent[data-state="done"] .agent-state::before { content: '✓ '; font-weight: 800; }
+@keyframes agentCheck { from { transform: scale(.88); opacity: .3; } to { transform: none; opacity: 1; } }
+
+/* 리서치 패널이 열릴 때 */
+.research.open .research-body { animation: rbBodyIn var(--mo-base) var(--mo-ease-out); }
+@keyframes rbBodyIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* 표: 화면에서만 hover 강조(인쇄에는 영향 없음) */
+@media screen {
+  .rp-table tbody tr { transition: background-color var(--mo-fast) var(--mo-ease); }
+  .rp-table tbody tr:hover { background-color: rgba(31, 51, 80, .045); }
+  .rp-table tbody tr.emph:hover { background-color: rgba(31, 51, 80, .06); }
+}
+
+/* 클릭 링 2단 파동 */
+.rb-ring::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 50%;
+  border: 2px solid rgba(214, 51, 108, .55); opacity: 0;
+}
+.rb-ring.pulse::after { animation: rbRing2 .9s var(--mo-ease-out) .12s; }
+@keyframes rbRing2 {
+  0% { opacity: .8; transform: scale(.2); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+/* 스크롤 동작: 기록된 프레임이 살짝 따라 내려온다 */
+.rb-page.is-scrolling img { animation: rbScrollDrift .26s var(--mo-ease-out); }
+@keyframes rbScrollDrift { from { transform: translateY(-10px); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .agent[data-state="running"], .agent[data-state="done"] .agent-state,
+  .research.open .research-body, .rb-ring.pulse::after, .rb-page.is-scrolling img { animation: none !important; }
+  .rp-table tbody tr { transition: none; }
 }
