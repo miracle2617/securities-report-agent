@@ -2,3 +2,6 @@ _downloads/
 downloads/
 .DS_Store
 *.log
+
+.cache/
+tmp/

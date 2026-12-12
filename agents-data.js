@@ -2437,6 +2437,10 @@
 
   SRS.applySnapshot = function (r, snap) {
     if (!r || !r.company) return { ok: false, reason: 'no-report' };
+    /* 이미 실측·공시 데이터로 만든 리포트는 스냅샷이 덮어쓰지 않는다 */
+    if (r.prov && r.prov.financial && r.prov.financial.verified) {
+      return { ok: true, label: r.prov.financial.label, kept: true };
+    }
     const c = r.company;
     const ccy = c.currency || 'KRW';
     if (ccy !== 'USD') {
@@ -2578,12 +2582,15 @@
     const p = (r && r.prov && r.prov.financial) || null;
     const ccy = (r && r.company && r.company.currency) || 'KRW';
     if (p && p.kind === 'sec') return { kind: 'sec', label: 'SEC 실측', text: p.note };
+    if (p && p.kind === 'filing') return { kind: 'sec', label: p.label || '공시·집계 실측', text: p.note };
     if (ccy === 'USD') return { kind: 'estimate', label: '추정', text: 'SEC EDGAR 스냅샷에서 이 종목의 재무를 찾지 못했습니다. 표·차트의 수치는 내장 추정이며 실측이 아닙니다.' };
     return { kind: 'estimate', label: '추정', text: 'DART 오픈API 인증키가 설정되지 않아 국내 재무 실측을 확인하지 못했습니다. 표·차트의 수치는 내장 추정이며, 공시 원문으로 대체해야 합니다.' };
   };
 
   SRS.enrich = function (r) {
     if (!r) return r;
+    /* 실데이터 리포트는 파생 표를 스스로 만들었으므로 다시 만들지 않는다 */
+    if (r.__noDerive) return r;
     /* 이미 파생 표가 모두 있으면 다시 만들지 않는다 (하나라도 빠져 있으면 재생성) */
     if (r.__packV === 4 && r.marketTable && r.segmentTrend && r.costTable && r.balanceTable && r.riskMatrix) return r;
     const c = r.company || {};
@@ -3049,7 +3056,9 @@
     const sum = r.summary || [];
     const three = eex.three || sum.map(function (s) { return s.title; });
     const curGrowth = (isFinite(numOf(rev[curI])) && isFinite(numOf(rev[curPrev]))) ? (numOf(rev[curI]) / numOf(rev[curPrev]) - 1) * 100 : NaN;
-    const finLabel = (r.prov && r.prov.financial && r.prov.financial.kind === 'sec') ? 'SEC 실측' : (r.isPreset ? '프리셋 추정' : '내장 추정');
+    const finLabel = (r.prov && r.prov.financial && r.prov.financial.kind === 'sec') ? 'SEC 실측'
+      : (r.prov && r.prov.financial && r.prov.financial.kind === 'filing') ? (r.prov.financial.label || '공시·집계 실측')
+      : (r.isPreset ? '프리셋 추정' : '내장 추정');
     const execKpis = eex.kpis || [
       { value: mk(rev[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 매출', sub: 'YoY ' + yoy(numOf(rev[curI]), numOf(rev[curPrev])) + (isFinite(numOf(rev[lastI])) ? ' · ' + cols[lastI] + ' ' + mk(rev[lastI]) : ''), src: finLabel },
       { value: mk(op[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 영업이익', sub: 'OPM ' + pct(numOf(opm[curI])) + ' · YoY ' + yoy(numOf(op[curI]), numOf(op[curPrev])), src: finLabel },
@@ -4434,8 +4443,8 @@
         '값이 없는 항목은 추정으로 채우지 않고 미확인(—)으로 표시했습니다.'
       ],
       figures: [],
-      __packV: 4,
-      prov: { financial: { kind: usd && !e.partial ? 'sec' : 'filing', verified: true, label: usd && !e.partial ? 'SEC 실측' : '공시·집계 실측', asOf: e.asOf || REAL.meta.asOf, note: '재무: ' + (usd ? 'SEC EDGAR 10-K·10-Q' : '네이버금융 집계(FnGuide)') + '. 제품·경쟁사: 사업보고서·회사 자료.' } }
+      __packV: 4, __noDerive: true,
+      prov: { financial: { kind: usd && !e.partial ? 'sec' : 'filing', verified: true, label: usd && !e.partial ? 'SEC 실측' : '네이버금융 집계 · DART 미대조', asOf: e.asOf || REAL.meta.asOf, note: '재무: ' + (usd ? 'SEC EDGAR 10-K·10-Q' : '네이버금융 집계(FnGuide)') + '. 제품·경쟁사: 사업보고서·회사 자료.' } }
     };
     report.sections = sections;
     if (!report.matrix && peerRows.length >= 3) {
@@ -4519,6 +4528,7 @@
     keys.forEach(function (k) {
       const t = r[k];
       if (!t || !t.columns || !t.rows) return;
+      if (t.rows.some(function (row) { return row && !Array.isArray(row); })) return;
       const drop = [];
       t.columns.forEach(function (_, ci) {
         const all = t.rows.length > 0 && t.rows.every(function (row) {

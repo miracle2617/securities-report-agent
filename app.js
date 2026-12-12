@@ -682,6 +682,8 @@
     if (r.mode === 'live') return '<span class="rp-badge live">LIVE AI · ' + esc(r.model || 'API') + '</span>';
     if (r.material) return '<span class="rp-badge mat">' + esc(r.dataBadge || '참고 자료 반영') + '</span>';
     if (r.isPreset) return '<span class="rp-badge">프리셋 검증 데이터</span>';
+    const pv = r.prov && r.prov.financial;
+    if (pv && pv.verified) return '<span class="rp-badge">' + esc(pv.label || '실측') + ' · ' + esc(pv.asOf || '') + '</span>';
     return '<span class="rp-badge sim">내장 시뮬레이션</span>';
   }
 
@@ -706,8 +708,8 @@
     const c = r.company;
     const ccy = ccyOf(r);
     const prov = (r.prov && r.prov.financial) || null;
-    const finSrc = prov && prov.kind === 'sec'
-      ? { src: 'SEC 실측 · ' + (prov.asOf || ''), srcKind: 'sec' }
+    const finSrc = prov && (prov.kind === 'sec' || prov.kind === 'filing')
+      ? { src: (prov.label || (prov.kind === 'sec' ? 'SEC 실측' : '공시·집계 실측')) + ' · ' + (prov.asOf || ''), srcKind: 'sec' }
       : { src: '내장 추정', srcKind: 'est' };
     const scrollTop = preserveScroll && stageScroll ? stageScroll.scrollTop : 0;
     const now = new Date();
@@ -1043,7 +1045,7 @@
           chunks.push(chunk('<div class="rp-consensus-bar"><span>시나리오 ' + ed('consensus.summary.count', String(sm.count || 0)) + '개</span>' +
             '<b>기준 목표가 ' + ed('consensus.summary.avg', sm.avg || '—') + '</b>' +
             '<i>최고 ' + ed('consensus.summary.high', sm.high || '—') + ' · 최저 ' + ed('consensus.summary.low', sm.low || '—') + '</i></div>', 'rp-consensus-chunk'));
-        } else if (b.brand && r.brandTable) {
+        } else if (b.brand && r.brandTable && (r.brandTable.rows || []).length && (r.brandTable.rows || []).every(function (row) { return Array.isArray(row) && row.length === r.brandTable.columns.length; })) {
           chunks.push(table({
             columns: r.brandTable.columns, rows: r.brandTable.rows,
             title: '브랜드 · 카테고리 포트폴리오', unit: '매출 비중', src: '회사·채널 공시', srcKind: 'est',
@@ -1417,8 +1419,17 @@
     if (chip && ds) {
       chip.hidden = false;
       chip.className = 'data-chip ' + ds.kind;
-      chip.textContent = ds.kind === 'sec' ? 'SEC 실측' : (ccyOf(r) === 'USD' ? 'SEC 미확인 · 추정' : 'DART 미확인 · 추정');
+      chip.textContent = ds.label || (ds.kind === 'sec' ? 'SEC 실측' : '미확인');
       chip.title = ds.text;
+      /* 스냅샷이 오래되면 갱신 필요 표시 (실시간 기준일 노출) */
+      try {
+        const meta = window.SRS_REAL && window.SRS_REAL.meta;
+        if (meta && meta.generatedAt) {
+          const days = (Date.now() - new Date(meta.generatedAt).getTime()) / 86400000;
+          if (days > 30) chip.textContent = (ds.label || '실측') + ' · 갱신 필요(' + Math.round(days) + '일 전)';
+          chip.title = (ds.text || '') + ' · 스냅샷 생성 ' + String(meta.generatedAt).slice(0, 10);
+        }
+      } catch (e) {}
     }
     $('#reportMeta').textContent = c.name + ' (' + (c.ticker || c.code) + ') · ' + (r.intentLabel || '') + ' · ' + c.rating;
     applyZoom();

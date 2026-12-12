@@ -409,7 +409,7 @@
           });
           foot(ksl, pageNo++);
           slides.push(ksl);
-        } else if (b.chart === 'cash') {
+        } else if (b.chart === 'cash' && report.cashflow) {
           chartSlide(label, report.cashflow.title, 'cash', report.cashflow.source);
         } else if (b.returnTable && report.returnTable) {
           tableSlide(label, '주주환원', report.returnTable, { widths: [3.8, 2.8, 2.8, 2.8] });
@@ -421,7 +421,7 @@
           tableSlide(label, '추정 범위 (자체 시나리오)', report.consensus, { align: ['l', 'l', 'r', 'r', 'r'], widths: [1.8, 5.6, 2.4, 2.4, 2.4] });
         } else if (b.table === 'product' && report.productTable) {
           tableSlide(label, '제품 라인업', report.productTable, { align: ['l', 'l', 'r', 'r', 'l', 'l'], widths: [2.2, 3.2, 1.8, 1.8, 3.0, 2.4], size: 7.4 });
-        } else if (b.chart === 'price') {
+        } else if (b.chart === 'price' && report.priceMap) {
           chartSlide(label, report.priceMap.title, 'price', report.priceMap.source);
         } else if (b.brand && report.brandTable) {
           tableSlide(label, '브랜드 · 카테고리 포트폴리오', report.brandTable, { align: ['l', 'l', 'l', 'r', 'r'], widths: [2.6, 2.6, 4.4, 1.6, 2.0] });
@@ -443,7 +443,7 @@
           chartSlide(label, report.peers.title, 'peers', report.peers.source);
         } else if (b.table === 'peers' && report.peerTable) {
           tableSlide(label, '동종업계 비교', report.peerTable, { align: ['l', 'r', 'r', 'r', 'r', 'l'], widths: [2.2, 2.2, 1.6, 1.6, 1.8, 3.6], size: 7.6 });
-        } else if (b.scatter) {
+        } else if (b.scatter && report.scatter) {
           chartSlide(label, report.scatter.title, 'scatter', report.scatter.source);
         } else if (b.group === 1 && sec.groups && sec.groups[1]) {
           const g = sec.groups[1];
