@@ -1456,65 +1456,153 @@
     state.layoutHidden = !!(window.innerWidth <= 980 && stageEl && stageEl.offsetParent === null && !document.body.classList.contains('pdf-mode'));
   }
 
-  /* ============================================================ WRITE-ON */
-  let writeTimer = null;
+  /* ============================================================ WRITE-ON
+     실제 파이프라인 단계가 끝날 때마다 그 단계의 블록을 지면에 채운다.
+     - 문단: 단어/문장 단위로 타이핑(문장부호에서 짧게 멈춤), 최종 텍스트와 100% 동일
+     - 표: 선 → 헤더 → 행 순서로 드러남(값은 처음부터 최종값)
+     - 차트: 축·막대가 그려진 최종 캔버스를 좌→우로 드러냄(값 동일)
+     ============================================================ */
+  let writeTimers = [];
+  let writeGen = 0;
+  let writeActive = 0;
+
+  function clearWrite() {
+    writeTimers.forEach(function (t) { clearTimeout(t); });
+    writeTimers = [];
+    writeGen++;
+  }
 
   function prefersReduced() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  function skipWrite() {
-    if (writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
-    document.body.classList.remove('writing');
-    $$('.rp-page', reportEl).forEach(function (p) { p.style.opacity = ''; p.style.transform = ''; });
-    $$('.rp-p, .rp-lead', reportEl).forEach(function (p) {
-      if (p.dataset.fullText) { p.textContent = p.dataset.fullText; delete p.dataset.fullText; }
+  function finishChunk(el) {
+    $$('.editable', el).forEach(function (sp) {
+      if (sp.dataset && sp.dataset.full !== undefined) { sp.textContent = sp.dataset.full; delete sp.dataset.full; }
     });
+    el.classList.remove('is-typing', 'is-fading', 'is-drawing');
+    el.style.removeProperty('--draw');
+    const cv = el.querySelector('canvas[data-chart]');
+    if (cv) { cv.style.clipPath = ''; cv.style.opacity = ''; }
+  }
+
+  function skipWrite() {
+    clearWrite();
+    writeActive = 0;
+    document.body.classList.remove('writing');
+    $$('.rp-chunk', reportEl).forEach(finishChunk);
+    state.revealCount = $$('.rp-chunk', reportEl).length;
     const btn = $('#btnSkipWrite');
     if (btn) btn.hidden = true;
   }
 
-  /* 실제 데이터로만 채운다: 페이지를 순서대로 드러내고 리드를 짧게 타이핑 */
-  function playWrite() {
-    skipWrite();
-    if (prefersReduced() || !reportEl) return;
-    const pages = $$('.rp-page', reportEl);
-    if (pages.length < 3) return;
-    document.body.classList.add('writing');
-    const btn = $('#btnSkipWrite');
-    if (btn) btn.hidden = false;
-    pages.forEach(function (p, i) {
-      if (i === 0) return;
-      p.style.opacity = '0';
-      p.style.transform = 'translateY(6px)';
+  /* 한 블록을 '쓰는' 애니메이션. 반환값 = 대략적인 소요(ms) */
+  function animateChunk(el) {
+    if (!el) return 0;
+    /* 표 */
+    if (el.querySelector('table.rp-table')) {
+      el.classList.add('is-drawing');
+      const rows = $$('tbody tr', el);
+      rows.forEach(function (tr, i) {
+        tr.style.opacity = '0';
+        tr.style.transform = 'translateY(3px)';
+        writeTimers.push(setTimeout(function () {
+          tr.style.transition = 'opacity .22s ease, transform .22s ease';
+          tr.style.opacity = '1';
+          tr.style.transform = 'none';
+        }, 80 + i * 26));
+      });
+      return 140 + rows.length * 26;
+    }
+    /* 그림(차트) */
+    const cv = el.querySelector('canvas[data-chart]');
+    if (cv) {
+      try { drawAllCharts(); } catch (e) {}
+      cv.style.clipPath = 'inset(0 100% 0 0)';
+      cv.style.opacity = '1';
+      writeTimers.push(setTimeout(function () {
+        cv.style.transition = 'clip-path .8s cubic-bezier(.4,0,.2,1)';
+        cv.style.clipPath = 'inset(0 0 0 0)';
+      }, 30));
+      return 820;
+    }
+    /* 문단 */
+    const spans = $$('.editable', el).filter(function (sp) {
+      return !sp.children.length && sp.textContent.trim().length > 0;
     });
-    let i = 1;
-    const step = function () {
-      if (i >= pages.length) { skipWrite(); return; }
-      const p = pages[i];
-      p.style.transition = 'opacity .28s ease, transform .28s ease';
-      p.style.opacity = '1';
-      p.style.transform = 'none';
-      const lead = p.querySelector('.rp-lead');
-      if (lead && !lead.dataset.typed) {
-        const full = lead.textContent;
-        lead.dataset.fullText = full;
-        lead.dataset.typed = '1';
-        let n = 0;
-        const tick = function () {
-          if (!document.body.classList.contains('writing')) { lead.textContent = full; return; }
-          n += 3;
-          lead.textContent = full.slice(0, n);
-          if (n < full.length) writeTimer = setTimeout(tick, 14);
-          else lead.textContent = full;
+    if (spans.length) {
+      let budget = 0;
+      const total = spans.reduce(function (a, sp) { return a + sp.textContent.length; }, 0);
+      const perChar = Math.max(3, Math.min(12, 460 / Math.max(1, total)));
+      let wait = 0;
+      spans.forEach(function (sp) {
+        const full = sp.textContent;
+        sp.dataset.full = full;
+        sp.textContent = '';
+        el.classList.add('is-typing');
+        let i = 0;
+        const step = function () {
+          if (sp.dataset.full === undefined) return;
+          i++;
+          sp.textContent = full.slice(0, i);
+          let d = perChar;
+          const ch = full.charAt(i - 1);
+          if (/[.!?。]/.test(ch)) d += 90;
+          else if (/[,·]/.test(ch)) d += 40;
+          if (i < full.length) writeTimers.push(setTimeout(step, d));
+          else { sp.textContent = full; el.classList.remove('is-typing'); }
         };
-        lead.textContent = '';
-        tick();
+        writeTimers.push(setTimeout(step, wait));
+        wait += full.length * perChar;
+        budget = Math.max(budget, wait);
+      });
+      return budget;
+    }
+    /* 그 밖(카드·도해) */
+    el.classList.add('is-fading');
+    return 120;
+  }
+
+  /* 아직 드러나지 않은 블록을 순서대로 채운다 (파이프라인 단계 종료 시마다 호출) */
+  function revealNew() {
+    if (!reportEl) return;
+    const chunks = $$('.rp-chunk', reportEl);
+    const from = Math.min(state.revealCount || 0, chunks.length);
+    const btn = $('#btnSkipWrite');
+    if (prefersReduced() || !document.body.classList.contains('writing')) {
+      for (let k = from; k < chunks.length; k++) finishChunk(chunks[k]);
+      state.revealCount = chunks.length;
+      if (btn) btn.hidden = true;
+      return;
+    }
+    if (btn) btn.hidden = false;
+    const gen = writeGen;
+    let i = from;
+    const next = function () {
+      if (gen !== writeGen) return;
+      if (i >= chunks.length) {
+        state.revealCount = chunks.length;
+        /* 아직 찍히는 중인 글자를 최종값으로 확정한 뒤 '쓰기' 상태를 끝낸다 */
+        writeTimers.push(setTimeout(function () {
+          $$('.rp-chunk', reportEl).forEach(finishChunk);
+          document.body.classList.remove('writing');
+          const b = $('#btnSkipWrite');
+          if (b) b.hidden = true;
+        }, 700));
+        return;
       }
-      i++;
-      writeTimer = setTimeout(step, 240);
+      const el = chunks[i++];
+      state.revealCount = i;
+      const dur = animateChunk(el);
+      writeTimers.push(setTimeout(next, Math.min(160, 55 + dur * 0.14)));
     };
-    writeTimer = setTimeout(step, 200);
+    next();
+  }
+
+  function playWrite() {
+    if (!reportEl) return;
+    state.revealCount = 0;
+    revealNew();
   }
 
   function drawAllCharts() {
@@ -1843,7 +1931,10 @@
           if (i === 2 && j === 0) {
             state.report = built.report;
             state.baseReport = JSON.parse(JSON.stringify(built.report));
+            state.revealCount = 0;
+            document.body.classList.add('writing');
             renderReport();
+            revealNew();
             revealResearch(i);
           }
         }
@@ -1866,6 +1957,11 @@
         const el = $('#agent-' + i);
         if (el) $('[data-time]', el).textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's';
         logLine(SRS.AGENTS[i].no, summary ? summary : '산출물 ' + SRS.AGENTS[i].artifacts.length + '종 생성 완료', 'ok');
+        /* 에이전트가 산출물을 내는 시점에 지면이 채워진다 */
+        if (!QA_FAST && state.report) {
+          renderReport(true);
+          revealNew();
+        }
         if (!QA_FAST) await sleep(30);
       }
     } else {
@@ -1891,7 +1987,7 @@
     renderReport();
     drawPipeline();
     renderResearch();
-    if (!QA_FAST) playWrite();
+    if (!QA_FAST) revealNew();
     persistReport();
     const secs = ((Date.now() - state.startedAt) / 1000).toFixed(1);
     logLine('SYSTEM', '리포트 완성 · ' + report.company.name + ' (' + (report.company.ticker || report.company.code) + ') · ' +
@@ -2037,63 +2133,217 @@
     toast('파이프라인 도해를 PNG로 저장했습니다.', 'ok', 2600);
   }
 
-  /* ================================================================ RESEARCH LOG */
+  /* ================================================================ RESEARCH LOG
+     실제 수집 세션(프레임 시퀀스 + 좌표 로그)을 재생한다.
+     - 로그에 없는 페이지·동작은 만들지 않는다(기록 없음).
+     - 각 창 하단: 에이전트 · 도메인 · 읽는 섹션 · 확보 값 수.
+     ================================================================ */
+  const RB = { sessions: [], slots: [], queue: [], playing: false, speed: 1, timers: [], mouse: {}, done: {} };
+
   function loadResearch() {
     if (state.research) return Promise.resolve(state.research);
     return fetch('data/collect-log.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { state.research = j; return j; })
-      .catch(function () { state.research = { entries: [] }; return state.research; });
+      .catch(function () { state.research = { entries: [], sessions: [] }; return state.research; });
   }
 
-  function researchFor(ticker) {
-    const all = (state.research && state.research.entries) || [];
-    if (!ticker) return [];
-    const t = String(ticker).toUpperCase();
-    return all.filter(function (e) { return String(e.ticker).toUpperCase() === t; });
+  function researchSessions(ticker) {
+    const all = (state.research && state.research.sessions) || [];
+    const t = String(ticker || '').toUpperCase();
+    return all.filter(function (x) { return String(x.ticker || '').toUpperCase() === t && (x.actions || []).length; });
   }
 
-  function renderResearch() {
+  function domainOf(url) {
+    try { return String(url || '').replace(/^https?:\/\//, '').split('/')[0]; } catch (e) { return ''; }
+  }
+
+  function rbStop() {
+    RB.playing = false;
+    RB.timers.forEach(function (t) { clearTimeout(t); });
+    RB.timers = [];
+  }
+
+  function rbBuild() {
+    const r = state.report;
+    const ticker = r && r.company ? (r.company.ticker || r.company.code) : null;
+    const list = researchSessions(ticker);
+    RB.sessions = list;
+    RB.done = {};
+    RB.queue = list.slice();
     const body = $('#researchBody');
     const meta = $('#researchMeta');
     if (!body) return;
-    const r = state.report;
-    const ticker = r && r.company ? (r.company.ticker || r.company.code) : null;
-    const list = researchFor(ticker);
-    const done = list.filter(function (e) { return e.status === 'ok'; });
     if (meta) {
-      meta.textContent = !r ? '리포트 생성 후 표시'
-        : (done.length ? done.length + '건 방문 기록 · ' + (done[0].fetchedAt || '').slice(0, 10)
-          : '이 종목은 수집 기록이 없습니다(미확인)');
+      meta.textContent = !r ? '리포트 생성 후 재생'
+        : (list.length ? list.length + '개 에이전트 방문 세션 · 프레임 ' +
+            list.reduce(function (a, x) { return a + (x.actions || []).filter(function (a2) { return a2.frame; }).length; }, 0) + '장'
+          : '이 종목은 실제 방문 기록이 없습니다');
     }
     if (!list.length) {
       body.innerHTML = '<div class="rb-empty">' + (r
-        ? '이 종목은 연결된 공개 수집 기록이 없습니다. 국내 종목은 DART 키가 없어 공시 원문을 열지 못했습니다(미확인).'
-        : '리포트를 생성하면 실제로 연 공개 페이지 기록이 여기에 표시됩니다.') + '</div>';
+        ? '이 종목은 실제 방문 프레임 기록이 없습니다. 국내 종목은 DART 인증키가 없어 공시 원문을 열지 못했고(미확인), 미국 종목도 수집 세션이 아직 없습니다. <b>없는 화면을 지어내지 않습니다.</b>'
+        : '리포트를 생성하면 실제로 연 페이지의 프레임이 여기에 재생됩니다.') + '</div>';
       return;
     }
-    body.innerHTML = list.map(function (e) {
-      const shot = e.screenshot ? '<img class="rb-shot" src="' + esc(e.screenshot) + '" alt="' + esc(e.title || '') + '" loading="lazy">' : '<div class="rb-shot"></div>';
-      return '<div class="rb-item">' + shot +
-        '<div class="rb-meta">' +
-        '<a class="rb-url" href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(String(e.url).replace(/^https?:\/\//, '').slice(0, 60)) + '</a>' +
-        '<span class="rb-title">' + esc(e.title || e.kind) + '</span>' +
-        '<span class="rb-note">' + (e.status === 'ok' ? esc(e.extract || e.note || '') : '수집 실패') +
-        (e.fetchedAt ? ' · ' + esc(String(e.fetchedAt).slice(11, 19)) + ' UTC' : '') + '</span>' +
-        '</div></div>';
+    const wins = [0, 1].map(function (i) {
+      return '<div class="rb-win" data-slot="' + i + '">' +
+        '<div class="rb-chrome"><i class="rb-dot"></i><span class="rb-url" data-k="url">—</span><span class="rb-load" data-k="load"></span></div>' +
+        '<div class="rb-shotwrap" data-k="wrap"><img alt="" data-k="img"><span class="rb-cursor" data-k="cur"></span><span class="rb-ring" data-k="ring"></span>' +
+        '<span class="rb-hit" data-k="hit"></span></div>' +
+        '<div class="rb-foot"><b data-k="agent">대기</b><span data-k="sub">기록 없음</span></div></div>';
     }).join('');
+    const thumbs = list.map(function (x, i) {
+      const f = (x.actions || []).filter(function (a) { return a.frame; })[0];
+      return '<button type="button" class="rb-thumb" data-i="' + i + '" title="' + esc(x.agent || '') + '">' +
+        (f ? '<img src="' + esc(f.frame) + '" alt="" loading="lazy">' : '') +
+        '<span>' + esc(String(x.agent || '').slice(0, 6)) + '</span></button>';
+    }).join('');
+    body.innerHTML = '<div class="rb-stage">' + wins + '</div>' +
+      '<div class="rb-thumbs">' + thumbs + '</div>' +
+      '<div class="rb-ctl">' +
+        '<button type="button" class="rb-btn" data-rb="pause">⏸ 일시정지</button>' +
+        '<span class="rb-speed" role="group" aria-label="재생 속도">' +
+          '<button type="button" data-speed="1" class="on">1x</button>' +
+          '<button type="button" data-speed="2">2x</button>' +
+          '<button type="button" data-speed="4">4x</button></span>' +
+        '<button type="button" class="rb-btn" data-rb="restart">↻ 처음부터</button>' +
+      '</div>';
+    RB.slots = [null, null];
+    rbFillSlots();
   }
 
-  function revealResearch(seq) {
+  function rbWin(slot) {
+    const el = $('#researchBody .rb-win[data-slot="' + slot + '"]');
+    if (!el) return null;
+    return {
+      root: el,
+      img: $('[data-k="img"]', el),
+      cur: $('[data-k="cur"]', el),
+      ring: $('[data-k="ring"]', el),
+      url: $('[data-k="url"]', el),
+      hit: $('[data-k="hit"]', el),
+      agent: $('[data-k="agent"]', el),
+      sub: $('[data-k="sub"]', el)
+    };
+  }
+
+  function rbFillSlots() {
+    for (let i = 0; i < RB.slots.length; i++) {
+      if (RB.slots[i]) continue;
+      const next = RB.queue.shift();
+      if (!next) continue;
+      RB.slots[i] = next;
+      rbPlay(i, next);
+    }
+  }
+
+  function rbPlay(slot, sess) {
+    const w = rbWin(slot);
+    if (!w) return;
+    const acts = (sess.actions || []).filter(function (a) { return a.frame; });
+    if (!acts.length) return;
+    const vals = acts.filter(function (a) { return a.extract; }).length;
+    w.agent.textContent = (sess.agent || '').replace(' 분석가', '').replace(' 에이전트', '');
+    w.url.textContent = domainOf(sess.url) || '기록 없음';
+    let i = 0;
+    let cx = 50, cy = 50;
+    const reduced = prefersReduced();
+    const step = function () {
+      if (!RB.playing) return;
+      const a = acts[i];
+      const img = new Image();
+      img.onload = function () { w.img.src = a.frame; w.img.style.opacity = '1'; };
+      w.img.src = a.frame;
+      const W = a.w || 1240, H = a.h || 780;
+      const nx = a.type === 'goto' ? 50 : (a.x / W) * 100;
+      const ny = a.type === 'goto' ? 50 : (a.y / H) * 100;
+      if (a.type !== 'goto') {
+        w.cur.style.transition = reduced ? 'none' : 'transform ' + Math.min(900, Math.max(320, (a.dwell || 600) * 0.7) / RB.speed) + 'ms cubic-bezier(.22,.61,.36,1)';
+        w.cur.style.transform = 'translate(' + nx + '%,' + ny + '%)';
+        w.cur.classList.add('on');
+        cx = nx; cy = ny;
+      }
+      if (a.type === 'click') {
+        w.ring.style.left = nx + '%'; w.ring.style.top = ny + '%';
+        w.ring.classList.remove('pulse');
+        void w.ring.offsetWidth;
+        w.ring.classList.add('pulse');
+      }
+      if (a.type === 'scroll') {
+        w.hit.style.left = nx + '%'; w.hit.style.top = ny + '%';
+        w.hit.classList.remove('flash'); void w.hit.offsetWidth; w.hit.classList.add('flash');
+      }
+      const label = a.label || (a.type === 'goto' ? '페이지 열기' : a.type === 'scroll' ? '스크롤' : a.type === 'click' ? '클릭' : '읽기');
+      w.sub.textContent = label + (a.extract ? ' · ' + String(a.extract).slice(0, 18) : '') +
+        ' · 확보 ' + vals + '값';
+      if (a.extract) w.sub.classList.add('has-val'); else w.sub.classList.remove('has-val');
+      i++;
+      if (i < acts.length) {
+        const wait = reduced ? 900 : Math.max(620, Math.min(2200, (a.dwell || 900))) / RB.speed;
+        RB.timers.push(setTimeout(step, wait));
+      } else {
+        RB.timers.push(setTimeout(function () {
+          RB.slots[slot] = null;
+          if (RB.queue.length) rbFillSlots();
+          else {
+            w.sub.textContent = '세션 종료 · ' + vals + '개 값 확보';
+            w.root.classList.add('rb-done');
+          }
+        }, reduced ? 600 : 1400 / RB.speed));
+      }
+    };
+    RB.playing = true;
+    step();
+  }
+
+  function renderResearch() {
+    rbStop();
+    rbBuild();
     const panel = $('#researchPanel');
-    if (panel) panel.classList.add('open');
+    if (panel && state.report) panel.classList.add('open');
     const head = $('#researchHead');
     if (head) head.setAttribute('aria-expanded', 'true');
+  }
+
+  function revealResearch() {
     renderResearch();
-    const items = $$('#researchBody .rb-item');
-    items.forEach(function (el, i) {
-      el.style.opacity = '0';
-      setTimeout(function () { el.style.transition = 'opacity .25s'; el.style.opacity = '1'; }, 120 * (i + 1));
+  }
+
+  function rbControls() {
+    const body = $('#researchBody');
+    if (!body) return;
+    body.addEventListener('click', function (e) {
+      const sp = e.target.closest('[data-speed]');
+      if (sp) {
+        RB.speed = Number(sp.getAttribute('data-speed')) || 1;
+        $$('[data-speed]', body).forEach(function (b) { b.classList.toggle('on', b === sp); });
+        return;
+      }
+      const b = e.target.closest('[data-rb]');
+      if (b) {
+        const act = b.getAttribute('data-rb');
+        if (act === 'pause') {
+          if (RB.playing) { rbStop(); b.textContent = '▶ 재생'; }
+          else { RB.slots = [null, null]; RB.queue = RB.sessions.slice(); rbFillSlots(); b.textContent = '⏸ 일시정지'; }
+        } else if (act === 'restart') {
+          rbStop(); RB.slots = [null, null]; RB.queue = RB.sessions.slice(); RB.playing = true; rbFillSlots();
+        }
+        return;
+      }
+      const t = e.target.closest('.rb-thumb');
+      if (t) {
+        const i = Number(t.getAttribute('data-i'));
+        const sess = RB.sessions[i];
+        if (!sess) return;
+        rbStop(); RB.playing = true;
+        RB.slots = [sess, null]; RB.queue = RB.sessions.filter(function (x) { return x !== sess; });
+        const w0 = rbWin(0), w1 = rbWin(1);
+        if (w1) { w1.img.removeAttribute('src'); w1.sub.textContent = '대기'; }
+        if (w0) { w0.root.classList.remove('rb-done'); }
+        rbPlay(0, sess);
+        rbFillSlots();
+      }
     });
   }
 
@@ -3162,6 +3412,7 @@
       rHead.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
       loadResearch().then(function () { renderResearch(); });
     }
+    rbControls();
     window.addEventListener('resize', function () { drawPipeline(); });
 
     const savedState = load(LS.state, {});
