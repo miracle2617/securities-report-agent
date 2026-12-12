@@ -781,7 +781,47 @@
     R.push(para('작성 ' + (report.analyst || '박영준') + '   ·   데이터 기준 ' + (cover.dateLine || TODAY) + '   ·   ' + (cover.brand || BRAND),
       { size: 7.4, color: '8B95A3', after: 0, before: 4 }));
 
-    /* ======================================================= 2. 목차 */
+    /* ================================================ 2. 한눈 요약(대시보드) */
+    const DD = E.deep || report.deep || null;
+    if (DD && DD.dash) {
+      const d = DD.dash;
+      R.push(pageBreak());
+      R.push(para('EXECUTIVE DASHBOARD', { size: 7.2, b: true, color: 'A9812F', after: 2, spacing: 26 }));
+      R.push(para(c.name + ', 한눈 브리핑', { size: 20, b: true, color: '121721', after: 2 }));
+      R.push(para((c.market || '') + ' ' + (c.ticker || c.code || '') + ' · ' + (cover.dateLine || TODAY) + ' · 12-에이전트 검증',
+        { size: 7.2, color: '8B95A3', after: 8 }));
+      const kp2 = (d.kpis || []).slice(0, 6);
+      const kcell = function (k) {
+        return {
+          content: [para(k.v, { size: 15, b: true, color: '121721', after: 1 }),
+            para(k.l, { size: 7, b: true, color: '4C5768', after: 1 }),
+            para(k.s || '', { size: 6.6, color: '8B95A3', after: 0 })],
+          borders: { top: 'E3E7EC', left: 'E3E7EC', bottom: 'E3E7EC', right: 'E3E7EC' },
+          padTop: 120, padBottom: 110, valign: 'top'
+        };
+      };
+      if (kp2.length) {
+        R.push(table([{ cells: kp2.slice(0, 3).map(kcell) }, { cells: kp2.slice(3, 6).map(kcell) }],
+          { widths: [W / 3, W / 3, W / 3], border: null }));
+      }
+      R.push(spacer(6));
+      const vd = d.verdict || {};
+      R.push(table([{ cells: [{
+        content: [para('종합 판단', { size: 6.8, b: true, color: 'A9812F', after: 2 }),
+          para(vd.thesis || '', { size: 11, b: true, color: '121721', after: 2 }),
+          para((vd.rating || '') + '   목표주가 ' + (vd.target || '—'), { size: 7.4, color: '4C5768', after: 0 })],
+        shade: 'F5F7F9', borders: { left: 'A9812F', top: 'F5F7F9', bottom: 'F5F7F9', right: 'F5F7F9' },
+        padTop: 140, padBottom: 130, padLeft: 200
+      }] }], { widths: [W], border: null }));
+      R.push(spacer(6));
+      R.push(para('한 줄 코멘트', { size: 7, b: true, color: 'A9812F', after: 3, border: 'C8D0DA' }));
+      (d.notes || []).slice(0, 4).forEach(function (t) { R.push(bullet(t, { size: 8 })); });
+      R.push(spacer(6));
+      R.push(para('01 한눈 요약   ·   02 핵심 분석(사업·재무·제품·밸류에이션)   ·   03 디테일 부록(재무제표 3종·선행지표·자본배분)',
+        { size: 7, color: '8B95A3', after: 0 }));
+    }
+
+    /* ======================================================= 3. 목차 */
     R.push(pageBreak());
     R.push(para('CONTENTS   목차', { size: 11, b: true, color: 'A9812F', after: 4, border: '121721' }));
     const tocRows = (E.contents && E.contents.rows || []).map(function (row, i) {
@@ -1181,6 +1221,58 @@
         R.push(para('그림 ' + (figNo++) + '. ' + (f.caption || ''), { size: 7, color: '8B95A3', after: 6 }));
       });
     });
+
+    /* ============================================== 부록 A · 재무제표 3종 */
+    if (DD && DD.fs) {
+      const F = DD.fs;
+      R.push(pageBreak());
+      R.push(para('부록 A   FINANCIAL STATEMENTS', { size: 7.2, b: true, color: 'A9812F', after: 3, spacing: 20 }));
+      R.push(heading('재무제표 3종 — ' + (F.periods || []).length + '개년 + 최근 분기', { h1: true, before: 0, after: 3, size: 15 }));
+      R.push(para('단위 ' + F.unit + ' · ' + (String(c.currency) === 'USD' ? 'SEC XBRL(10-K·10-Q)' : 'K-IFRS 연결(네이버금융 재무분석·주요재무정보)') +
+        ' · 2경로 대조 ' + ((F.chk && F.chk[1]) || 0) + '/' + ((F.chk && F.chk[0]) || 0),
+        { size: 7.2, color: '8B95A3', after: 8 }));
+      const cols = ['항목'].concat(F.periods || []).concat([F.qlabel || '최근 분기']);
+      [F.is, F.bs, F.cf].forEach(function (t) {
+        if (!t || !(t.rows || []).length) return;
+        const keep = cols.map(function (_, ci) {
+          return ci === 0 || t.rows.some(function (r) { return r[ci] !== undefined && r[ci] !== '—'; });
+        });
+        const head = { cells: cols.map(function (v, ci) {
+          return keep[ci] ? { content: v, b: true, size: 7, align: ci ? 'right' : 'left', shade: 'F5F7F9', borders: { bottom: 'C8D0DA' } } : null;
+        }).filter(Boolean) };
+        const body = t.rows.map(function (r) {
+          return { cells: r.map(function (cell, ci) {
+            return keep[ci] ? { content: cell, size: 7.2, align: ci ? 'right' : 'left', b: ci === 0, borders: { bottom: 'EDF1F6' } } : null;
+          }).filter(Boolean) };
+        });
+        R.push(para(t.title, { size: 8.4, b: true, color: '121721', after: 2, keepNext: true }));
+        const nKeep = keep.filter(Boolean).length;
+        const firstW = 4.2;
+        const restW = (17 - firstW) / Math.max(1, nKeep - 1);
+        const widths = [firstW].concat(Array.apply(null, { length: nKeep - 1 }).map(function () { return restW; }));
+        R.push(table([head].concat(body), { widths: widths }));
+      });
+      R.push(para('빈 칸(—)은 소스에 값이 없는 항목입니다. 표시된 값은 두 경로로 대조해 일치한 것만 남겼습니다.', { size: 6.8, color: '8B95A3', after: 0 }));
+    }
+
+    /* ================================ 부록 B · 선행지표 · 자본배분 · 지배구조 */
+    if (DD && (DD.detail || []).length) {
+      R.push(pageBreak());
+      R.push(para('부록 B   FUNDAMENTALS & GOVERNANCE', { size: 7.2, b: true, color: 'A9812F', after: 3, spacing: 20 }));
+      R.push(heading('선행지표 · 자본배분 · 지배구조 · 촉매 · 고객', { h1: true, before: 0, after: 3, size: 15 }));
+      R.push(para('확인되지 않은 항목은 숫자를 만들지 않고 사유를 남겼습니다.', { size: 7.2, color: '8B95A3', after: 6 }));
+      DD.detail.forEach(function (t) {
+        R.push(para(t.title + (t.src ? '   · ' + t.src : ''), { size: 8.4, b: true, color: '121721', after: 2, keepNext: true, border: 'C8D0DA' }));
+        R.push(table((t.rows || []).map(function (r) {
+          return { cells: [
+            { content: r[0], w: 5.0, size: 7.4, align: 'left', borders: { bottom: 'EDF1F6' } },
+            { content: r[1], w: 12.0, size: 7.4, align: 'right', b: true, borders: { bottom: 'EDF1F6' } }
+          ] };
+        }), { widths: [5.0, 12.0], border: null }));
+        if (t.note) R.push(para(t.note, { size: 6.4, color: '8B95A3', after: 6 }));
+        else R.push(spacer(4));
+      });
+    }
 
     /* ============================================================ 부록 */
     R.push(pageBreak());

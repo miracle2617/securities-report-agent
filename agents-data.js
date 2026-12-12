@@ -3133,8 +3133,15 @@
     const mk = function (title, rows, note, src) {
       return { title: title, columns: ['항목', '값'], rows: rows, note: note || '', src: src || '' };
     };
+    const lastN = function (arr) {
+      if (!Array.isArray(arr)) return null;
+      for (let i = arr.length - 1; i >= 0; i--) {
+        if (arr[i] !== null && arr[i] !== undefined && isFinite(Number(arr[i]))) return arr[i];
+      }
+      return null;
+    };
     const pctOr = function (v, d) {
-      if (Array.isArray(v)) v = v.length ? v[v.length - 1] : null;
+      if (Array.isArray(v)) v = lastN(v);
       return (v === null || v === undefined || !isFinite(Number(v))) ? '—' : H.fmt(Number(v), d === undefined ? 1 : d) + '%';
     };
     const detail = [];
@@ -3142,13 +3149,17 @@
       /* 자본배분 — DPS·배당성향·연속 증배·자사주·총주주환원 */
       const cap = rec.cap || {};
       const dpsArr = cap.dps || [];
-      const dpsNow = dpsArr.length ? dpsArr[dpsArr.length - 1] : null;
-      const dpsPrev = dpsArr.length > 1 ? dpsArr[dpsArr.length - 2] : null;
+      const dpsNow = lastN(dpsArr);
+      const dpsPrev = null;
       detail.push(mk('자본배분', [
         ['주당배당금', dpsNow !== null && dpsNow !== undefined ? fnum(dpsNow) + (usd ? '$' : '원') : '—'],
         ['배당수익률', cap.dy !== null && cap.dy !== undefined ? H.fmt(cap.dy, 2) + '%' : '—'],
         ['배당성향', pctOr(cap.po)],
         ['연속 증배', cap.st ? cap.st + '년' : (dpsNow !== null ? '0년' : '—')],
+        ['최근 배당 추이', (function () {
+          const v = (cap.dps || []).filter(function (x) { return x !== null && x !== undefined; });
+          return v.length >= 2 ? v.slice(-3).map(function (x) { return H.fmt(x, 0); }).join(' → ') + (usd ? ' $' : '원') : '—';
+        })()],
         ['자사주 매입·소각', cap.bb !== null && cap.bb !== undefined && cap.bb > 0 ? moneyV(cap.bb) : '—'],
         ['총주주환원율', (cap.tsr !== null && cap.tsr !== undefined) ? H.fmt(cap.tsr, 1) + '%' : '—']
       ], (cap.bb === null || cap.bb === undefined) ? (why.buyback || '') : '', 'DPS·배당성향: 공시/집계'));

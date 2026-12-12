@@ -2115,6 +2115,7 @@
   /* ------------------------------------------------------------- finish */
   function finishChunk(el) {
     $$('.editable', el).forEach(function (sp) {
+      sp.classList.remove('ac-typing');
       if (sp.dataset && sp.dataset.full !== undefined) { sp.textContent = sp.dataset.full; delete sp.dataset.full; }
       sp.style.removeProperty('opacity');
       sp.style.removeProperty('transform');
@@ -2235,9 +2236,11 @@
       const openSpan = function () {
         si++;
         if (si >= spans.length) return false;
+        if (sp) sp.classList.remove('ac-typing');
         sp = spans[si];
         full = sp.textContent;
         sp.textContent = '';
+        sp.classList.add('ac-typing');
         ops = buildOps(full, per);
         k = 0; acc = 0; typed = 0;
         const r = sp.getBoundingClientRect();
@@ -2436,7 +2439,11 @@
       await tween(gen, anim(150), function (t) {
         const e = easeInOutCubic(t) * 0.92 + t * 0.08;
         const pos = penAt(pen, e * pen.total);
-        Cursor.place(rect.left + pos[0] * sx, rect.top + pos[1] * sy);
+        /* 스크롤이 부드럽게 따라오는 동안에도 펜 좌표가 캔버스에 붙어 있게 매 프레임 재측정 */
+        const cr = cv.getBoundingClientRect();
+        const kx = cr.width ? cr.width / cw : sx;
+        const ky = cr.height ? cr.height / chh : sy;
+        Cursor.place(cr.left + pos[0] * kx, cr.top + pos[1] * ky);
         for (let s = 0; s < pen.spans.length; s++) {
           const sp = pen.spans[s];
           const a = pen.cum[sp.a] / pen.total;

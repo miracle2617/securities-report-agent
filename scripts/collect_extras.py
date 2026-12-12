@@ -307,8 +307,9 @@ def kr_build_record(rec):
         d, pe = dps[i], eps[i]
         payout.append(round(d / pe * 100, 1) if (d is not None and pe not in (None, 0)) else None)
     streak = 0
-    for i in range(len(dps) - 1, 0, -1):
-        if dps[i] is not None and dps[i - 1] is not None and dps[i] > dps[i - 1]:
+    dv = [d for d in dps if d is not None]
+    for i in range(len(dv) - 1, 0, -1):
+        if dv[i] > dv[i - 1]:
             streak += 1
         else:
             break

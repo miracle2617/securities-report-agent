@@ -295,6 +295,37 @@
       slides.push(sl);
     })();
 
+    /* -------------------------------------------- 3. 한눈 요약(대시보드) */
+    const DD = E.deep || report.deep || null;
+    if (DD && DD.dash) {
+      const d = DD.dash;
+      const sl = newSlide();
+      header(sl, 'EXECUTIVE DASHBOARD');
+      addText(sl, inch(0.55), inch(0.7), inch(9), inch(0.32), [para('EXECUTIVE DASHBOARD', { size: 7.5, bold: true, color: ROSE })]);
+      addText(sl, inch(0.55), inch(1.0), inch(12.1), inch(0.55), [para(c.name + ', 한눈 브리핑', { size: 24, bold: true, color: INK })]);
+      addText(sl, inch(0.55), inch(1.62), inch(12.1), inch(0.3),
+        [para((c.market || '') + ' ' + (c.ticker || c.code || '') + ' · ' + (cover.dateLine || TODAY) + ' · 12-에이전트 검증', { size: 8, color: MUTED })]);
+      (d.kpis || []).slice(0, 6).forEach(function (k, i) {
+        const col = i % 3, row = Math.floor(i / 3);
+        addText(sl, inch(0.55 + col * 4.07), inch(2.05 + row * 1.15), inch(3.85), inch(1.02),
+          [para(String(k.v), { size: 16, bold: true, color: INK, after: 2 }),
+            para(String(k.l), { size: 7.2, bold: true, color: SLATE, after: 1 }),
+            para(String(k.s || ''), { size: 6.6, color: MUTED, after: 0 })], { fill: MIST });
+      });
+      const vd = d.verdict || {};
+      addText(sl, inch(0.55), inch(4.45), inch(7.6), inch(1.05),
+        [para('종합 판단', { size: 6.8, bold: true, color: ROSE, after: 2 }),
+          para(vd.thesis || '', { size: 12, bold: true, color: INK, after: 2 }),
+          para((vd.rating || '') + '   목표주가 ' + (vd.target || '—'), { size: 7.6, color: SLATE })], { fill: 'F5F7F9' });
+      addText(sl, inch(8.4), inch(4.45), inch(4.35), inch(1.9),
+        [para('한 줄 코멘트', { size: 7, bold: true, color: ROSE, after: 3 })].concat(
+          (d.notes || []).slice(0, 4).map(function (t) { return para('· ' + t, { size: 7.6, color: SLATE, line: 1.3 }); })));
+      addText(sl, inch(0.55), inch(6.5), inch(12.2), inch(0.34),
+        [para('01 한눈 요약 · 02 핵심 분석 · 03 디테일 부록(재무제표 3종·선행지표·자본배분)', { size: 7, color: MUTED })], { fill: 'F5F7F9' });
+      foot(sl, 3);
+      slides.push(sl);
+    }
+
     /* ------------------------------------------------------- 본문 섹션 */
     let pageNo = 4;
     function tableSlide(label, headingText, tbl, o) {
@@ -512,6 +543,42 @@
         }
       });
     });
+
+    /* ------------------------------------------ 부록 A · 재무제표 3종 */
+    if (DD && DD.fs) {
+      const F = DD.fs;
+      const sl = newSlide();
+      header(sl, 'APPENDIX A');
+      title(sl, '재무제표 3종', (F.periods || []).join(' · ') + ' + ' + (F.qlabel || '최근 분기') + '   단위 ' + F.unit);
+      const cols = ['항목'].concat(F.periods || []).concat([F.qlabel || '최근 분기']);
+      const allRows = [cols].concat((F.is || { rows: [] }).rows || []);
+      addTable(sl, inch(0.55), inch(1.75), inch(12.2), allRows, { size: 6.4, rowH: 0.24, headSize: 6.6 });
+      addText(sl, inch(0.55), inch(6.9), inch(12.2), inch(0.3),
+        [para('2경로 대조 ' + ((F.chk && F.chk[1]) || 0) + '/' + ((F.chk && F.chk[0]) || 0) + ' · 빈 칸(—)은 소스에 값이 없는 항목', { size: 6.6, color: MUTED })]);
+      foot(sl, pageNo++);
+      slides.push(sl);
+      const bsl = newSlide();
+      header(bsl, 'APPENDIX A');
+      title(bsl, '재무상태표 · 현금흐름표', '단위 ' + F.unit);
+      addTable(bsl, inch(0.55), inch(1.75), inch(6.0), [cols].concat((F.bs || { rows: [] }).rows || []), { size: 6.6, rowH: 0.26, headSize: 6.8 });
+      addTable(bsl, inch(6.75), inch(1.75), inch(6.0), [cols].concat((F.cf || { rows: [] }).rows || []), { size: 6.6, rowH: 0.26, headSize: 6.8 });
+      foot(bsl, pageNo++);
+      slides.push(bsl);
+    }
+
+    /* ------------------------------ 부록 B · 선행지표 · 자본배분 · 지배구조 */
+    if (DD && (DD.detail || []).length) {
+      const sl = newSlide();
+      header(sl, 'APPENDIX B');
+      title(sl, '선행지표 · 자본배분 · 지배구조 · 촉매 · 고객', '확인되지 않은 항목은 사유를 남겼습니다');
+      (DD.detail || []).slice(0, 6).forEach(function (t, i) {
+        const col = i % 2, row = Math.floor(i / 2);
+        const rows = [['항목', '값']].concat(t.rows || []);
+        addTable(sl, inch(0.55 + col * 6.2), inch(1.7 + row * 1.72), inch(5.9), rows, { widths: [3.2, 2.7], size: 6.4, rowH: 0.24, headSize: 6.6 });
+      });
+      foot(sl, pageNo++);
+      slides.push(sl);
+    }
 
     /* ---------------------------------------------------------- 부록 */
     (function appendix() {
