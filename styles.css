@@ -2884,7 +2884,7 @@ html[data-theme="light"] .nnm-d-head p { color: #64748B; }
 .nnm-d-list b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nnm-d-list em { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 9px; color: #7E93AC; }
 .nnm-d-bar { width: 3px; height: 12px; border-radius: 2px; background: linear-gradient(180deg, #E8B45A var(--w, 40%), rgba(148,163,184,.2) var(--w, 40%)); flex: 0 0 auto; }
-.nnm-d-facts { display: grid; grid-template-columns: minmax(64px, 36%) 1fr; gap: 3px 10px; margin: 0; }
+.nnm-d-facts { display: grid; grid-template-columns: minmax(92px, 42%) 1fr; gap: 4px 12px; margin: 0; }
 .nnm-d-facts dt, .nnm-d-facts dd { min-width: 0; }
 .nnm-d-facts dt { font-size: 10px; color: #8EA2BA; }
 .nnm-d-facts dd { margin: 0; font-size: 10.5px; color: #E6EEF8; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
@@ -3049,3 +3049,6 @@ html[data-theme="light"] .nnm-d-sum { background: #FBF1DC; border-left-color: #C
 .rp-ktable tr:last-child th, .rp-ktable tr:last-child td { border-bottom: none; }
 .rp-card-n { margin: 5pt 0 0; font-size: 6.1pt; line-height: 1.5; color: var(--rp-muted); }
 .rp-appx-note { margin-top: 2pt; }
+
+/* 신경망 창이 열려 있으면 지면 위 가상 커서는 보이지 않는다 */
+body.nnm-lock #acCursor { display: none !important; }
