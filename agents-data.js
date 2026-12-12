@@ -4021,7 +4021,7 @@
       products: u.products || null,
       productGrade: u.productGrade || null,
       business: u.business || null,
-      overview: u.business && u.business.text ? [u.business.text] : null,
+      overview: (u.business && u.business.text && !/ITEM\s*1A|ITEM\s*7\b/i.test(u.business.text.slice(0, 400))) ? [u.business.text] : null,
       sourceGrade: (u.products || []).some(function (p) { return p && p.sourceGrade === 'primary'; }) ? 'primary' : null,
       asOf: (u.business && u.business.filed) || (REAL.meta && REAL.meta.asOf)
     };
@@ -4079,7 +4079,11 @@
 
   /* ---------------------------------------------------------- 1단계: 품목 */
   function productList(entry) {
-    const ps = (entry.products || []).filter(function (p) { return p && p.n; });
+    const BAD = /^(?:\(?[ivx]{1,4}\)|\(?[a-z]\)|\d+\)|\-|·)/i;
+    const ps = (entry.products || []).filter(function (p) {
+      return p && p.n && String(p.n).length >= 2 && !BAD.test(String(p.n).trim())
+        && !/^(and|or|the|other|기타)$/i.test(String(p.n).trim());
+    });
     return ps;
   }
 
@@ -4156,11 +4160,12 @@
     };
 
     /* ---------- 경쟁사 ---------- */
+    const sane = function (v, lim) { return (v === null || v === undefined || !isFinite(v) || Math.abs(v) > lim) ? null : v; };
     const peerRows = peers.map(function (p) {
       return {
         name: PEER_KO[p.id] || p.e.name || p.id, id: p.id,
-        per: peerMetric(p.e, 'per'), pbr: peerMetric(p.e, 'pbr'),
-        opm: peerMetric(p.e, 'opm'), growth: peerMetric(p.e, 'growth'), cap: capText(p.e),
+        per: sane(peerMetric(p.e, 'per'), 500), pbr: sane(peerMetric(p.e, 'pbr'), 100),
+        opm: sane(peerMetric(p.e, 'opm'), 100), growth: sane(peerMetric(p.e, 'growth'), 300), cap: capText(p.e),
         why: (e.peerWhy || {})[p.id] || ''
       };
     });
