@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PICKLE SECURITIES · EQUITY RESEARCH STUDIO
+   기업분석 에이전트_박영준 · EQUITY RESEARCH STUDIO
    app.js — UI · 4-agent pipeline · Canvas charts · graph & image studio
    · 국내/해외(통화·단위) 자동 표시 · 6섹션 리포트 · 인텔리전스 카드
    · 참고 자료(붙여넣기/파일) 반영 · 차트·그림 편집 → DOCX/PDF 반영
@@ -9,6 +9,7 @@
 
   const SRS = window.SRS;
   const H = SRS.helpers;
+  const BRAND = '기업분석 에이전트_박영준';
 
   /* ------------------------------------------------------------------ utils */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -86,14 +87,14 @@
   /* ================================================================ CHARTS */
   const COL = {
     navy: '#1F3350', ink: '#121721', cobalt: '#1F3350', gold: '#D6336C',
-    slate: '#4C5768', muted: '#8B95A3', grid: '#E8ECF1', light: '#F5F7F9',
+    slate: '#4C5768', muted: '#8B95A3', grid: '#EFF2F6', light: '#F5F7F9',
     mid: '#8FA0B8', pale: '#C7D0DC', red: '#D6336C', rose: '#D6336C',
     steel: '#C7D0DC', soft: '#EEF1F5'
   };
 
   const Charts = {
     dpr: 2,
-    palette: ['#0F172A', '#26405F', '#3F5B7D', '#5C7796', '#C08A2E', '#D8B26B', '#93A5BA'],
+    palette: ['#1F3350', '#D6336C', '#8FA0B8', '#C7D0DC', '#5C7796', '#E7C6D2', '#B9C4D2'],
 
     setup(canvas) {
       const holder = canvas.parentElement;
@@ -711,7 +712,7 @@
     const scrollTop = preserveScroll && stageScroll ? stageScroll.scrollTop : 0;
     const now = new Date();
     const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][now.getMonth()];
-    const brandLine = (E.cover.brand || 'EQUITY RESEARCH').toUpperCase();
+    const brandLine = (E.cover.brand || BRAND);
     const chrome = {
       right: brandLine + ' · ' + MON + ' ' + now.getFullYear(),
       foot: c.name + ((c.ticker && c.ticker !== '—') || (c.code && c.code !== '—') ? '(' + (c.ticker && c.ticker !== '—' ? c.ticker : c.code) + ')' : '') + ' 기업분석 · ' + now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월'
@@ -786,9 +787,9 @@
 
     /* ------------------------------------------------------------ COVER */
     (function cover() {
-      const nameSize = E.cover.name.length > 11 ? 46 : E.cover.name.length > 7 ? 56 : 64;
+      const nameSize = E.cover.name.length > 11 ? 38 : E.cover.name.length > 7 ? 44 : 52;
       const titleLines = (E.cover.title || []).map(function (t) { return esc(t); }).join('<br>');
-      const titleSize = (E.cover.title || []).join('').length > 30 ? 21 : 25;
+      const titleSize = (E.cover.title || []).join('').length > 30 ? 18 : 20.5;
       const deckLines = String(E.cover.deck || '').split('\n').map(function (l) { return esc(l); });
       const kpis = (E.cover.kpis || []).map(function (k, i) {
         return '<div class="rp-ckpi">' +
@@ -811,7 +812,7 @@
         '<div class="rp-cv-title" style="font-size:' + titleSize + 'pt">' + linesEd('editorial.cover.title', (E.cover.title || []).join('\n'), 'rp-cv-tline') + '</div>' +
         '<div class="rp-cv-deck">' + linesEd('editorial.cover.deck', E.cover.deck || '', 'rp-cv-dline') + '</div>' +
         '<div class="rp-cv-kpis">' + kpis + '</div>' +
-        '<div class="rp-cv-foot"><span>작성 ' + esc(r.analyst || '박영준') + '</span><span>데이터 기준 ' + esc(E.cover.dateLine.replace(' 기준', '')) + '</span><span>' + esc(E.cover.brand || 'CORPORATE ANALYSIS') + '</span></div>' +
+        '<div class="rp-cv-foot"><span>작성 ' + esc(r.analyst || '박영준') + '</span><span>데이터 기준 ' + esc(E.cover.dateLine.replace(' 기준', '')) + '</span><span>' + esc(E.cover.brand || BRAND) + '</span></div>' +
         '<span class="rp-badge-cover">' + badgeFor(r) + '</span>';
       reportEl.appendChild(el);
       pages.push({ el: el, body: null, label: 'COVER' });
@@ -886,8 +887,32 @@
 
     /* ----------------------------------------------------------- TABLES */
     function table(opts) {
-      const cols = opts.columns || [];
-      const rows = opts.rows || [];
+      const rawCols = opts.columns || [];
+      const rawRows = opts.rows || [];
+      /* 헤더 칸수와 본문 칸수가 어긋나면 칸이 밀리므로 즉시 알린다 */
+      if (rawRows.some(function (r) { return (Array.isArray(r) ? r.length : 1) !== rawCols.length; })) {
+        console.warn('[table] header/body cell count mismatch', opts.title || '',
+          'cols=' + rawCols.length, 'rows=' + JSON.stringify(rawRows.map(function (r) { return Array.isArray(r) ? r.length : 1; })));
+      }
+      let rows = rawRows.map(function (r) { return Array.isArray(r) ? r.slice() : [r]; });
+      /* 값이 하나도 없는 열은 그리지 않는다 (빈 머리글 열 방지) */
+      const dropCols = [];
+      rawCols.forEach(function (_, ci) {
+        const allEmpty = rows.length > 0 && rows.every(function (r) {
+          const v = r[ci];
+          return v === undefined || String(v).trim() === '' || String(v).trim() === 'null';
+        });
+        if (allEmpty) dropCols.push(ci);
+      });
+      let cols0 = rawCols;
+      if (dropCols.length) {
+        cols0 = rawCols.filter(function (_, ci) { return dropCols.indexOf(ci) < 0; });
+        rows = rows.map(function (r) { return r.filter(function (_, ci) { return dropCols.indexOf(ci) < 0; }); });
+      }
+      const maxCols = Math.max(cols0.length, 1, rows.reduce(function (a, r) { return Math.max(a, r.length); }, 0));
+      const cols = cols0.slice();
+      while (cols.length < maxCols) cols.push('');
+      rows.forEach(function (r) { while (r.length < maxCols) r.push(''); });
       const pathOf = opts.pathFn || function (ri, ci) { return opts.path + '.' + ri + '.' + ci; };
       const align = opts.align || cols.map(function (_, i) { return i ? 'num' : 'name'; });
       const head = cols.map(function (col, i) {
@@ -896,12 +921,12 @@
       const body = rows.map(function (row, ri) {
         const emph = opts.emphRow === ri || (opts.emphFirst && ri === 0);
         return '<tr' + (emph ? ' class="emph"' : '') + '>' + row.map(function (cell, ci) {
-          return '<td class="' + (align[ci] === 'num' ? 'num' : 'name') + '">' + ed(pathOf(ri, ci), cell) + '</td>';
+          return '<td class="' + (align[ci] === 'num' ? 'num' : 'name') + '">' + ed(pathOf(ri, ci), (String(cell === null || cell === undefined ? '' : cell).trim() === '' ? '미확인' : cell)) + '</td>';
         }).join('') + '</tr>';
       }).join('');
       const srcBadge = opts.src ? '<span class="rp-dsrc ' + esc(opts.srcKind || 'est') + '">' + esc(opts.src) + '</span>' : '';
       return chunk('<div class="rp-tcap"><span>' + esc(opts.title) + '</span><span>' + srcBadge + esc(opts.unit || '') + '</span></div>' +
-        '<table class="rp-table ' + (opts.cls || '') + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' +
+        '<div class="rp-tw"><table class="rp-table ' + (opts.cls || '') + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
         (opts.note ? '<div class="rp-note">' + esc(opts.note) + '</div>' : ''), 'rp-table-chunk' + (opts.chunkCls ? ' ' + opts.chunkCls : ''));
     }
 
@@ -942,7 +967,7 @@
       }
 
       (sec.blocks || []).forEach(function (b) {
-        if (b.market) {
+        if (b.market && r.marketTable && r.market) {
           chunks.push(table({
             columns: r.marketTable.columns, rows: r.marketTable.rows,
             title: '시장 규모 추정', unit: r.market.unit + ' · 점유율 %', src: '내장 추정', srcKind: 'est',
@@ -951,12 +976,16 @@
           }));
           chunks.push(fig('market', r.market.title, (r.market.note || ''), 'market.title', 'market.note'));
         } else if (b.chart === 'region') {
+          if (!r.region || !(r.region.values || []).length) return;
           chunks.push(fig('region', r.region.title, r.region.note || '', 'region.title', 'region.note'));
         } else if (b.chart === 'cash') {
+          if (!r.cashflow) return;
           chunks.push(fig('cash', r.cashflow.title, r.cashflow.source, 'cashflow.title', 'cashflow.source'));
         } else if (b.chart === 'price') {
+          if (!r.priceMap) return;
           chunks.push(fig('price', r.priceMap.title, r.priceMap.source, 'priceMap.title', 'priceMap.source'));
         } else if (b.scatter) {
+          if (!r.scatter) return;
           chunks.push(fig('scatter', r.scatter.title, r.scatter.source, 'scatter.title', 'scatter.source'));
         } else if (b.segmentTrend && r.segmentTrend) {
           chunks.push(table({
@@ -965,6 +994,16 @@
             note: r.segmentTrend.note, path: 'segmentTrend.rows', cls: 'mix',
             align: ['name', 'num', 'num', 'num', 'num']
           }));
+        } else if (b.region && r.regionTable) {
+          chunks.push(table({
+            columns: r.regionTable.columns, rows: r.regionTable.rows,
+            title: '지역별 매출 구성', unit: '비중 · 분기 매출',
+            note: r.regionTable.note, path: 'regionTable.rows', cls: 'region',
+            align: ['name', 'num', 'num', 'num', 'name']
+          }));
+          if (r.region && (r.region.values || []).length) {
+            chunks.push(fig('region', r.region.title, r.region.note || r.region.source || '', 'region.title', 'region.note'));
+          }
         } else if (b.cost && r.costTable) {
           chunks.push(table({
             columns: r.costTable.columns, rows: r.costTable.rows,
@@ -1031,10 +1070,13 @@
           chunks.push(chunk('<div class="rp-callout"><div class="rp-co-t">' + ed('sections.' + si + '.pull2.title', sec.pull2.title) + '</div>' +
             '<p>' + ed('sections.' + si + '.pull2.body', sec.pull2.body) + '</p></div>', 'rp-callout-chunk'));
         } else if (b.chart === 'annual') {
+          if (!r.chart1 || !(r.chart1.revenue || []).some(function (v) { return v !== null && v !== undefined && isFinite(v); })) return;
           chunks.push(fig('annual', r.chart1.title, (r.chart1.unit ? '단위: ' + r.chart1.unit + ' · ' : '') + (r.chart1.source || ''), 'chart1.title', 'chart1.source'));
         } else if (b.chart === 'segments') {
+          if (!r.segments || !(r.segments.values || []).some(function (v) { return Number(v) > 0; })) return;
           chunks.push(fig('segments', r.segments.title || '사업부문별 매출 비중', r.segments.source || r.segments.note || '', 'segments.title', 'segments.source'));
         } else if (b.chart === 'peers') {
+          if (!r.peers || !(r.peers.per || []).some(function (v) { return v !== null && v !== undefined && isFinite(v); })) return;
           chunks.push(fig('peers', r.peers.title, r.peers.source, 'peers.title', 'peers.source'));
         } else if (b.table === 'key' && r.keyTable) {
           const kt = r.keyTable;
@@ -1103,6 +1145,13 @@
         } else if (b.pull && sec.pull) {
           chunks.push(chunk('<div class="rp-callout"><div class="rp-co-t">' + ed('sections.' + si + '.pull.title', sec.pull.title) + '</div>' +
             '<p>' + ed('sections.' + si + '.pull.body', sec.pull.body) + '</p></div>', 'rp-callout-chunk'));
+        } else if (b.flow && r.flowTable) {
+          chunks.push(table({
+            columns: r.flowTable.columns, rows: r.flowTable.rows,
+            title: '수급 · 주주구조 · 거버넌스', unit: '확인된 공시 기준',
+            note: r.flowTable.note, path: 'flowTable.rows', cls: 'flow',
+            align: ['name', 'name', 'name']
+          }));
         } else if (b.chain && sec.chain) {
           const steps = sec.chain.steps.map(function (s, ci) {
             return '<div class="rp-chain-card"><span class="rp-chain-no">' + esc(s.no) + '</span>' +
@@ -1297,6 +1346,11 @@
           '<table class="rp-table key ms"><thead><tr>' + ms.columns.map(function (col, ci) { return '<th class="' + (ci ? 'num' : 'name') + '">' + esc(col) + '</th>'; }).join('') + '</tr></thead>' +
           '<tbody>' + msBody + '</tbody></table>' + (ms.note ? '<div class="rp-note">' + esc(ms.note) + '</div>' : '')),
         chunk('<div class="rp-app-h">4. 용어</div><div class="rp-glossary">' + gl + '</div>'),
+        chunk('<div class="rp-app-h">5. 데이터 검증 결과</div><div class="rp-verify">' +
+          '<b>검증 에이전트 · 표 ' + ((r.verify && r.verify.tables) || 0) + '개 · 통과 ' + ((r.verify && r.verify.pass) || 0) + ' · 경고 ' + ((r.verify && r.verify.warn) || 0) + '</b>' +
+          ((r.verify && r.verify.checks || []).map(function (c) {
+            return '<span class="' + (c.ok ? 'ok' : 'warn') + '">' + (c.ok ? '✓ ' : '! ') + c.name + (c.detail ? ' · ' + c.detail : '') + '</span>';
+          }).join('')) + '</div>'),
         chunk('<div class="rp-disclaimer"><b>면책</b><p>' + ed('editorial.appendix.disclaimer', A.disclaimer || '') + '</p></div>')
       ];
       flow('부록', chunks, 'appendix', 'rp-app');
@@ -1370,6 +1424,70 @@
     applyZoom();
     $('#reportMeta').hidden = false;
     $('#stageTools').hidden = false;
+    /* 모바일 패널 보기처럼 지면이 숨겨진 상태에서 조판되었는지 기록 */
+    const stageEl = $('.stage');
+    state.layoutHidden = !!(window.innerWidth <= 980 && stageEl && stageEl.offsetParent === null && !document.body.classList.contains('pdf-mode'));
+  }
+
+  /* ============================================================ WRITE-ON */
+  let writeTimer = null;
+
+  function prefersReduced() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function skipWrite() {
+    if (writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
+    document.body.classList.remove('writing');
+    $$('.rp-page', reportEl).forEach(function (p) { p.style.opacity = ''; p.style.transform = ''; });
+    $$('.rp-p, .rp-lead', reportEl).forEach(function (p) {
+      if (p.dataset.fullText) { p.textContent = p.dataset.fullText; delete p.dataset.fullText; }
+    });
+    const btn = $('#btnSkipWrite');
+    if (btn) btn.hidden = true;
+  }
+
+  /* 실제 데이터로만 채운다: 페이지를 순서대로 드러내고 리드를 짧게 타이핑 */
+  function playWrite() {
+    skipWrite();
+    if (prefersReduced() || !reportEl) return;
+    const pages = $$('.rp-page', reportEl);
+    if (pages.length < 3) return;
+    document.body.classList.add('writing');
+    const btn = $('#btnSkipWrite');
+    if (btn) btn.hidden = false;
+    pages.forEach(function (p, i) {
+      if (i === 0) return;
+      p.style.opacity = '0';
+      p.style.transform = 'translateY(6px)';
+    });
+    let i = 1;
+    const step = function () {
+      if (i >= pages.length) { skipWrite(); return; }
+      const p = pages[i];
+      p.style.transition = 'opacity .28s ease, transform .28s ease';
+      p.style.opacity = '1';
+      p.style.transform = 'none';
+      const lead = p.querySelector('.rp-lead');
+      if (lead && !lead.dataset.typed) {
+        const full = lead.textContent;
+        lead.dataset.fullText = full;
+        lead.dataset.typed = '1';
+        let n = 0;
+        const tick = function () {
+          if (!document.body.classList.contains('writing')) { lead.textContent = full; return; }
+          n += 3;
+          lead.textContent = full.slice(0, n);
+          if (n < full.length) writeTimer = setTimeout(tick, 14);
+          else lead.textContent = full;
+        };
+        lead.textContent = '';
+        tick();
+      }
+      i++;
+      writeTimer = setTimeout(step, 240);
+    };
+    writeTimer = setTimeout(step, 200);
   }
 
   function drawAllCharts() {
@@ -1476,6 +1594,7 @@
         '<ol class="agent-steps">' + a.steps.map((s, j) => (
           '<li data-step="' + j + '"><i></i><span>' + s + '</span></li>'
         )).join('') + '</ol>' +
+        '<p class="agent-sum" data-sum hidden></p>' +
         '<div class="agent-foot"><span class="agent-artifacts">' + a.artifacts.join(' · ') + '</span><span class="agent-time" data-time>-</span></div>' +
       '</article>'
     )).join('');
@@ -1489,6 +1608,42 @@
     const badge = $('.agent-state', el);
     badge.setAttribute('data-state', status);
     badge.textContent = status === 'running' ? '실행 중' : status === 'done' ? '완료' : status === 'error' ? '오류' : '대기';
+    drawPipeline();
+  }
+
+  /* 카드 안에 실제 산출 요약 1줄을 넣는다 (없으면 표시하지 않음) */
+  function setAgentSummary(i, text) {
+    const el = $('#agent-' + i);
+    if (!el) return;
+    const p = $('[data-sum]', el);
+    if (!p || !text) return;
+    p.textContent = text;
+    p.hidden = false;
+  }
+
+  function reportSummaries(r) {
+    const out = {};
+    if (!r) return out;
+    const mt = r.marketTable && r.marketTable.rows && r.marketTable.rows[0];
+    if (mt) out[0] = 'TAM ' + mt[1] + ' · 점유율 ' + mt[4];
+    const seg = r.segments;
+    if (seg && seg.labels && seg.labels.length) {
+      const tot = (seg.values || []).reduce(function (a, b) { return a + (Number(b) || 0); }, 0) || 1;
+      out[1] = '부문 확정: ' + seg.labels.slice(0, 3).map(function (l, k) {
+        return l + ' ' + Math.round((Number(seg.values[k]) || 0) / tot * 100) + '%';
+      }).join(' / ');
+    }
+    const kt = r.keyTable;
+    if (kt && kt.rows && kt.rows[0]) out[5] = kt.rows[0][0] + ' ' + kt.rows[0][kt.rows[0].length - 2] + ' → ' + kt.rows[0][kt.rows[0].length - 1];
+    if (r.kpiStrip && r.kpiStrip[0]) out[6] = r.kpiStrip.map(function (k) { return k.label + ' ' + k.value; }).slice(0, 2).join(' · ');
+    if (r.valuation && r.valuation.rows) {
+      const t = r.valuation.rows.filter(function (x) { return /목표주가/.test(x[0]); })[0];
+      if (t) out[7] = '목표주가 ' + t[1];
+    }
+    if (r.peerTable && r.peerTable.rows && r.peerTable.rows.length) out[8] = '피어 ' + r.peerTable.rows.length + '곳 비교';
+    if (r.intel && r.intel.items) out[9] = '인텔리전스 ' + r.intel.items.length + '건 · 부록 정리';
+    if (r.flowTable && r.flowTable.rows && r.flowTable.rows.length) out[10] = r.flowTable.rows.length + '개 항목 정리';
+    return out;
   }
 
   function setStep(i, j, done) {
@@ -1540,6 +1695,8 @@
       }
     });
     updateProgress();
+    state.verify = null;
+    drawPipeline();
   }
 
   const AGENT_LINES = [
@@ -1652,20 +1809,36 @@
           const li = $('#agent-' + i + ' li[data-step="' + j + '"]');
           if (li) li.classList.add('active');
           logLine(SRS.AGENTS[i].no + ' ' + SRS.AGENTS[i].name, steps[j] + ' …', '');
-          await sleep(150 + Math.random() * 150);
+          await sleep(35 + Math.random() * 45);
           setStep(i, j, true);
           if (li) li.classList.remove('active');
           if (i === 2 && j === 0) {
             state.report = built.report;
             state.baseReport = JSON.parse(JSON.stringify(built.report));
             renderReport();
+            revealResearch(i);
           }
         }
+        let summary = '';
+        if (SRS.AGENTS[i].id === 'verify') {
+          const v = verifyReport(state.report);
+          state.verify = v;
+          summary = v.warn === 0
+            ? '검증 통과 ' + v.pass + '건 · 경고 0건 · 표 ' + v.tables + '개'
+            : '검증 통과 ' + v.pass + '건 · 경고 ' + v.warn + '건';
+          if (v.warn) logLine(SRS.AGENTS[i].no, '경고 ' + v.warn + '건 · ' + v.warnings.slice(0, 3).join(' / '), 'warn');
+          setAgent(i, v.warn ? 'done' : 'done');
+          const card = $('#agent-' + i);
+          if (card) card.classList.toggle('agent-warn', v.warn > 0);
+        } else {
+          summary = (reportSummaries(state.report) || {})[i] || '';
+        }
         setAgent(i, 'done');
+        setAgentSummary(i, summary);
         const el = $('#agent-' + i);
         if (el) $('[data-time]', el).textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's';
-        logLine(SRS.AGENTS[i].no, '산출물 ' + SRS.AGENTS[i].artifacts.length + '종 생성 완료', 'ok');
-        await sleep(120);
+        logLine(SRS.AGENTS[i].no, summary ? summary : '산출물 ' + SRS.AGENTS[i].artifacts.length + '종 생성 완료', 'ok');
+        await sleep(30);
       }
     } else {
       state.report = built.report;
@@ -1684,14 +1857,18 @@
     runBtn.disabled = false;
     runBtn.classList.remove('running');
     runBtn.querySelector('.run-label').textContent = '리포트 생성 실행';
-    pipeStatusEl.textContent = '완료';
+    pipeStatusEl.textContent = state.verify && state.verify.warn ? '완료 · 경고 ' + state.verify.warn : '완료';
     updateProgress();
+    if (!state.verify) { state.verify = verifyReport(report); }
     renderReport();
+    drawPipeline();
+    renderResearch();
+    playWrite();
     persistReport();
     const secs = ((Date.now() - state.startedAt) / 1000).toFixed(1);
     logLine('SYSTEM', '리포트 완성 · ' + report.company.name + ' (' + (report.company.ticker || report.company.code) + ') · ' +
       report.sections.length + '섹션 · 인텔 ' + (report.intel ? report.intel.items.length : 0) + '건 · ' + secs + 's', 'ok');
-    toast('리포트가 완성됐습니다. 섹션 순서·차트·그림을 편집하고 DOCX·PDF로 저장하세요.', 'ok', 4200);
+    toast('리포트가 완성됐습니다. 섹션 순서·차트·그림을 편집하고 Word 편집용 DOCX·PDF로 저장하세요.', 'ok', 4200);
     $('#btnEdit').disabled = false;
     $('#btnDocx').disabled = false;
     $('#btnPptx').disabled = false;
@@ -1701,6 +1878,240 @@
     if (stageScroll) stageScroll.scrollTop = 0;
   }
 
+  /* ================================================================ PIPELINE MAP */
+  const PIPE_STAGES = [
+    { key: 'input', label: 'INPUT', sub: '프롬프트 · 티커', agents: [] },
+    { key: 'collect', label: 'COLLECT', sub: '시장 · 믹스 · 제품', agents: [0, 1, 2, 3, 4] },
+    { key: 'model', label: 'MODEL', sub: '손익 · 재무 · 밸류', agents: [5, 6, 7, 8] },
+    { key: 'verify', label: 'VERIFY', sub: '검증 · 수급', agents: [10, 11] },
+    { key: 'output', label: 'OUTPUT', sub: '편집 · DOCX/PPTX/PDF', agents: [9] }
+  ];
+
+  function pipeStageState(stage) {
+    if (stage.key === 'input') return state.running || state.report ? 'done' : 'wait';
+    const sts = stage.agents.map((i) => (state.agentStatus && state.agentStatus[i]) || 'idle');
+    if (sts.some((s) => s === 'running')) return 'running';
+    if (sts.every((s) => s === 'done')) return 'done';
+    if (sts.some((s) => s === 'done')) return 'partial';
+    return 'wait';
+  }
+
+  function drawPipeline() {
+    const cv = $('#pipeCanvas');
+    if (!cv) return;
+    const dpr = 2;
+    const w = Math.max(240, cv.parentElement.clientWidth);
+    const h = 116;
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const n = PIPE_STAGES.length;
+    const gap = 7;
+    const bw = (w - gap * (n - 1)) / n;
+    const bh = 62;
+    const y = 6;
+    PIPE_STAGES.forEach((stage, i) => {
+      const x = i * (bw + gap);
+      const st = pipeStageState(stage);
+      const active = st === 'running';
+      const done = st === 'done';
+      ctx.fillStyle = active ? '#1F3350' : done ? '#F5F7F9' : '#FBFCFD';
+      ctx.strokeStyle = active ? '#D6336C' : (done ? '#C8D0DA' : '#E3E7EC');
+      ctx.lineWidth = active ? 1.6 : 1;
+      const r = 5;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + bw, y, x + bw, y + bh, r);
+      ctx.arcTo(x + bw, y + bh, x, y + bh, r);
+      ctx.arcTo(x, y + bh, x, y, r);
+      ctx.arcTo(x, y, x + bw, y, r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = active ? '#FFFFFF' : '#121721';
+      ctx.font = '700 8px Pretendard, "Noto Sans KR", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(stage.label, x + 7, y + 15);
+      ctx.fillStyle = active ? '#D7E0EC' : '#8B95A3';
+      ctx.font = '500 7px Pretendard, "Noto Sans KR", system-ui, sans-serif';
+      ctx.fillText(stage.sub, x + 7, y + 27);
+      // agent dots
+      const list = stage.agents;
+      if (list.length) {
+        const dw = Math.min(9, (bw - 14) / list.length - 1);
+        list.forEach((ai, k) => {
+          const s = (state.agentStatus && state.agentStatus[ai]) || 'idle';
+          const dx = x + 7 + k * (dw + 1);
+          const dy = y + 46;
+          ctx.beginPath();
+          ctx.arc(dx + dw / 2, dy, Math.min(3.4, dw / 2), 0, Math.PI * 2);
+          ctx.fillStyle = s === 'done' ? '#1F3350' : s === 'running' ? '#D6336C' : '#DCE2EA';
+          ctx.fill();
+        });
+      } else {
+        ctx.fillStyle = done ? '#8B95A3' : '#C7D0DC';
+        ctx.font = '500 7px Pretendard, "Noto Sans KR", system-ui, sans-serif';
+        ctx.fillText(stage.key === 'input' ? (state.running ? '분석 중' : (state.report ? '완료' : '입력 대기')) : '', x + 7, y + 48);
+      }
+      if (done) {
+        ctx.fillStyle = '#2F7D52';
+        ctx.font = '700 8px Pretendard, system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('✓', x + bw - 7, y + 15);
+        ctx.textAlign = 'left';
+      }
+      if (i < n - 1) {
+        ctx.strokeStyle = '#D8DEE9';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + bw + 1, y + bh / 2);
+        ctx.lineTo(x + bw + gap - 1, y + bh / 2);
+        ctx.stroke();
+      }
+    });
+    // 진행 문구
+    const now = $('#pipeNow');
+    if (now) {
+      const runIdx = (state.agentStatus || []).indexOf('running');
+      if (runIdx >= 0 && SRS.AGENTS[runIdx]) {
+        now.textContent = SRS.AGENTS[runIdx].no + ' ' + SRS.AGENTS[runIdx].name + ' 작업 중';
+      } else if (state.running) {
+        now.textContent = '파이프라인 실행 중';
+      } else if (state.verify) {
+        now.textContent = '검증 통과 ' + state.verify.pass + ' · 경고 ' + state.verify.warn;
+      } else if (state.report) {
+        now.textContent = '완료 · ' + (state.report.company ? state.report.company.name : '');
+      } else {
+        now.textContent = '대기 중';
+      }
+    }
+  }
+
+  function exportPipelinePng() {
+    const cv = $('#pipeCanvas');
+    if (!cv) return;
+    const big = document.createElement('canvas');
+    big.width = cv.width; big.height = cv.height;
+    const c = big.getContext('2d');
+    c.fillStyle = '#FFFFFF';
+    c.fillRect(0, 0, big.width, big.height);
+    c.drawImage(cv, 0, 0);
+    const url = big.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'agent-pipeline.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('파이프라인 도해를 PNG로 저장했습니다.', 'ok', 2600);
+  }
+
+  /* ================================================================ RESEARCH LOG */
+  function loadResearch() {
+    if (state.research) return Promise.resolve(state.research);
+    return fetch('data/collect-log.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { state.research = j; return j; })
+      .catch(function () { state.research = { entries: [] }; return state.research; });
+  }
+
+  function researchFor(ticker) {
+    const all = (state.research && state.research.entries) || [];
+    if (!ticker) return [];
+    const t = String(ticker).toUpperCase();
+    return all.filter(function (e) { return String(e.ticker).toUpperCase() === t; });
+  }
+
+  function renderResearch() {
+    const body = $('#researchBody');
+    const meta = $('#researchMeta');
+    if (!body) return;
+    const r = state.report;
+    const ticker = r && r.company ? (r.company.ticker || r.company.code) : null;
+    const list = researchFor(ticker);
+    const done = list.filter(function (e) { return e.status === 'ok'; });
+    if (meta) {
+      meta.textContent = !r ? '리포트 생성 후 표시'
+        : (done.length ? done.length + '건 방문 기록 · ' + (done[0].fetchedAt || '').slice(0, 10)
+          : '이 종목은 수집 기록이 없습니다(미확인)');
+    }
+    if (!list.length) {
+      body.innerHTML = '<div class="rb-empty">' + (r
+        ? '이 종목은 연결된 공개 수집 기록이 없습니다. 국내 종목은 DART 키가 없어 공시 원문을 열지 못했습니다(미확인).'
+        : '리포트를 생성하면 실제로 연 공개 페이지 기록이 여기에 표시됩니다.') + '</div>';
+      return;
+    }
+    body.innerHTML = list.map(function (e) {
+      const shot = e.screenshot ? '<img class="rb-shot" src="' + esc(e.screenshot) + '" alt="' + esc(e.title || '') + '" loading="lazy">' : '<div class="rb-shot"></div>';
+      return '<div class="rb-item">' + shot +
+        '<div class="rb-meta">' +
+        '<a class="rb-url" href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(String(e.url).replace(/^https?:\/\//, '').slice(0, 60)) + '</a>' +
+        '<span class="rb-title">' + esc(e.title || e.kind) + '</span>' +
+        '<span class="rb-note">' + (e.status === 'ok' ? esc(e.extract || e.note || '') : '수집 실패') +
+        (e.fetchedAt ? ' · ' + esc(String(e.fetchedAt).slice(11, 19)) + ' UTC' : '') + '</span>' +
+        '</div></div>';
+    }).join('');
+  }
+
+  function revealResearch(seq) {
+    const panel = $('#researchPanel');
+    if (panel) panel.classList.add('open');
+    const head = $('#researchHead');
+    if (head) head.setAttribute('aria-expanded', 'true');
+    renderResearch();
+    const items = $$('#researchBody .rb-item');
+    items.forEach(function (el, i) {
+      el.style.opacity = '0';
+      setTimeout(function () { el.style.transition = 'opacity .25s'; el.style.opacity = '1'; }, 120 * (i + 1));
+    });
+  }
+
+  /* ================================================================ VERIFY */
+  function verifyReport(r) {
+    const out = { checks: [], warnings: [], pass: 0, warn: 0 };
+    const push = (ok, name, detail) => {
+      out.checks.push({ ok: ok, name: name, detail: detail || '' });
+      if (ok) out.pass++; else { out.warn++; out.warnings.push(name + (detail ? ' · ' + detail : '')); }
+    };
+    if (!r) { push(false, '리포트 객체', '없음'); return out; }
+    const tables = [];
+    ['marketTable', 'segmentTrend', 'keyTable', 'quarterTable', 'costTable', 'balanceTable', 'returnTable', 'consensus',
+      'productTable', 'brandTable', 'peerTable', 'growthTable', 'riskMatrix', 'regionTable', 'matrix'].forEach((k) => {
+      if (r[k] && r[k].columns && r[k].rows) tables.push({ key: k, t: r[k] });
+    });
+    let countBad = 0, emptyBad = 0, trunc = 0, unitBad = 0, sumBad = 0;
+    tables.forEach(({ key, t }) => {
+      const cols = t.columns.length;
+      t.rows.forEach((row) => {
+        if (!Array.isArray(row)) return;
+        if (row.length !== cols) countBad++;
+        row.forEach((cell, ci) => {
+          const s = String(cell === null || cell === undefined ? '' : cell).trim();
+          if (s === '' || s === 'null' || s === 'undefined' || s === 'NaN') emptyBad++;
+          if (/…$|\.\.\.$/.test(s)) trunc++;
+          if (ci > 0 && /\$/.test(s) && /억원|조원/.test(String(row[1] || ''))) unitBad++;
+        });
+      });
+      if (key === 'segmentTrend') {
+        const ci = t.columns.findIndex((c) => /비중 변화|변화/.test(c));
+        if (ci >= 0) {
+          const sum = t.rows.reduce((a, row) => a + (parseFloat(String(row[ci] || '0').replace(/[^\d.+-]/g, '')) || 0), 0);
+          if (Math.abs(sum) > 0.6) sumBad++;
+        }
+      }
+    });
+    push(countBad === 0, '표 헤더/본문 칸수', countBad ? countBad + '건 불일치' : tables.length + '개 표 일치');
+    push(emptyBad === 0, '빈 값·null 검사', emptyBad ? emptyBad + '칸' : '0칸');
+    push(trunc === 0, '말줄임 문장', trunc ? trunc + '건' : '0건');
+    push(unitBad === 0, '단위 혼입', unitBad ? unitBad + '칸' : '0칸');
+    push(sumBad === 0, '비중 변화 합계', sumBad ? sumBad + '개 표' : '≈0%p');
+    const tableCount = tables.length;
+    if (r.verify) { r.verify.tables = tableCount; }
+    r.verify = { checks: out.checks, warnings: out.warnings.slice(0, 6), pass: out.pass, warn: out.warn, tables: tableCount };
+    return r.verify;
+  }
   /* ================================================================ LIVE AI */
   const LIVE_SYSTEM = {
     analyst:
@@ -2025,47 +2436,146 @@
     return bytes;
   }
 
+  /* ---------------------------------------------------------- downLoad UI */
+  function clearSaveBar() {
+    const old = $('#saveBar');
+    if (old) old.remove();
+  }
+
+  function showSaveBar(file, hint) {
+    clearSaveBar();
+    if (!file || !file.url) return;
+    const bar = document.createElement('div');
+    bar.id = 'saveBar';
+    bar.className = 'save-bar';
+    bar.innerHTML =
+      '<div class="sb-main"><b>' + esc(file.filename) + '</b><span>' + Math.round((file.size || 0) / 1024) + 'KB · ' + esc(hint || '') + '</span></div>' +
+      '<div class="sb-acts">' +
+        '<a class="sb-btn primary" href="' + file.url + '" download="' + esc(file.filename) + '">저장</a>' +
+        '<a class="sb-btn" href="' + file.url + '" target="_blank" rel="noopener">새 탭에서 열기</a>' +
+        '<button type="button" class="sb-btn ghost" data-sb-close>닫기</button>' +
+      '</div>';
+    document.body.appendChild(bar);
+    bar.querySelector('[data-sb-close]').addEventListener('click', clearSaveBar);
+    setTimeout(clearSaveBar, 60000);
+  }
+
+  /* 리포트에 editorial(지면 데이터)이 없으면 채워서 내보낸다 */
+  function readyReport() {
+    const r = state.report;
+    if (!r) return null;
+    if (!r.editorial || r.editorial.v !== 3) {
+      if (SRS.editorialFor) SRS.editorialFor(r);
+    }
+    return r;
+  }
+
   function exportDocx() {
     if (!state.report) { toast('먼저 리포트를 생성해 주세요.'); return; }
+    if (!SRS.docx || !SRS.docx.download) {
+      toast('Word 내보내기 스크립트를 불러오지 못했습니다. 새로고침(Ctrl/⌘+Shift+R) 후 다시 시도해 주세요.', 'error', 8000);
+      return;
+    }
+    const btn = $('#btnDocx');
     try {
+      btn.classList.add('busy');
       const images = collectImages();
-      const r = state.report;
+      const r = readyReport();
+      /* 목차 페이지 번호: 화면 지면에서 계산된 실제쪽을 Word 목차의 캐시값으로 넘긴다 */
+      (function syncTocPages() {
+        const rows = (r.editorial && r.editorial.contents && r.editorial.contents.rows) || [];
+        if (!rows.length) return;
+        const byKey = {};
+        $$('.rp-toc-pg').forEach(function (el) { byKey[el.getAttribute('data-toc')] = el.textContent.trim(); });
+        rows.forEach(function (row) {
+          const pg = byKey[row.key];
+          if (pg && pg !== '—') row.pageNo = pg;
+        });
+        const ap = byKey.appendix;
+        if (ap && ap !== '—') r.editorial.contents.appendixPage = ap;
+      })();
       const tag = (r.company.ticker || r.company.code || 'CUSTOM').replace(/[\\/:*?"<>|]/g, '');
       const name = (r.company.name + '_' + tag + '_기업분석리포트_' + fileStamp(new Date()) + '.docx').replace(/[\\/:*?"<>|]/g, '');
-      const btn = $('#btnDocx');
-      btn.classList.add('busy');
-      const size = SRS.docx.download(r, images, name);
+      const file = SRS.docx.download(r, images, name);
       setTimeout(() => btn.classList.remove('busy'), 1200);
-      logLine('SYSTEM', 'DOCX 내보내기 · ' + name + ' · ' + (size / 1024).toFixed(1) + 'KB · 네이티브 차트 3종 + 그림 ' + Object.keys(images).length + '종', 'ok');
-      toast('Word 문서를 저장했습니다 · ' + (size / 1024).toFixed(0) + 'KB · 차트는 Word에서 직접 편집할 수 있습니다.', 'ok', 4600);
+      logLine('SYSTEM', 'Word 편집용 DOCX 저장 · ' + file.filename + ' · ' + (file.size / 1024).toFixed(1) + 'KB · 네이티브 단락·표·차트(임베디드 xlsx) + 그림 ' + Object.keys(images).length + '종', 'ok');
+      toast('Word 문서를 준비했습니다 · ' + (file.size / 1024).toFixed(0) + 'KB · 저장이 안 되면 아래 [저장] 버튼을 한 번 더 눌러 주세요.', 'ok', 5200);
+      showSaveBar(file, 'Word에서 열면 문단·표·차트 데이터까지 바로 수정됩니다');
     } catch (e) {
       console.error(e);
-      toast('DOCX 생성에 실패했습니다: ' + e.message, 'error', 5000);
+      if (btn) btn.classList.remove('busy');
+      toast('Word(DOCX) 생성에 실패했습니다: ' + (e && e.message ? e.message : e) + ' · 새로고침 후 다시 시도해 주세요.', 'error', 8000);
+      logLine('SYSTEM', 'DOCX 생성 실패: ' + (e && e.message ? e.message : e), 'error');
     }
   }
 
   function exportPptx() {
     if (!state.report) { toast('먼저 리포트를 생성해 주세요.'); return; }
+    if (!window.PPTX || !PPTX.download) {
+      toast('PowerPoint 내보내기 스크립트를 불러오지 못했습니다. 새로고침(Ctrl/⌘+Shift+R) 후 다시 시도해 주세요.', 'error', 8000);
+      return;
+    }
+    const btn = $('#btnPptx');
     try {
-      const r = state.report;
+      if (btn) btn.classList.add('busy');
+      const r = readyReport();
       const tag = (r.company.ticker || r.company.code || 'CUSTOM').replace(/[\\/:*?"<>|]/g, '');
       const name = (r.company.name + '_' + tag + '_기업분석_' + fileStamp(new Date()) + '.pptx').replace(/[\\/:*?"<>|]/g, '');
-      const btn = $('#btnPptx');
-      if (btn) btn.classList.add('busy');
-      const out = PPTX.download(r, { charts: {} });
+      const out = PPTX.download(r, { charts: {} }, name);
       setTimeout(() => { if (btn) btn.classList.remove('busy'); }, 1200);
-      logLine('SYSTEM', 'PPTX 내보내기 · ' + name + ' · 슬라이드 ' + out.slides + '장 · 네이티브 차트 ' + out.charts + '개', 'ok');
-      toast('PowerPoint를 저장했습니다 · 슬라이드 ' + out.slides + '장 · 차트·표를 PPT에서 직접 편집할 수 있습니다.', 'ok', 4600);
+      logLine('SYSTEM', 'PPTX 저장 · ' + name + ' · 슬라이드 ' + out.slides + '장 · 네이티브 차트 ' + out.charts + '개', 'ok');
+      toast('PowerPoint를 준비했습니다 · 슬라이드 ' + out.slides + '장 · 저장이 안 되면 아래 [저장] 버튼을 한 번 더 눌러 주세요.', 'ok', 5200);
+      showSaveBar({ filename: out.filename, size: out.size, url: out.url }, 'PPT에서 표·차트를 직접 편집할 수 있습니다');
     } catch (e) {
       console.error(e);
-      toast('PPTX 생성에 실패했습니다: ' + e.message, 'error', 5000);
+      if (btn) btn.classList.remove('busy');
+      toast('PowerPoint(PPTX) 생성에 실패했습니다: ' + (e && e.message ? e.message : e) + ' · 새로고침 후 다시 시도해 주세요.', 'error', 8000);
+      logLine('SYSTEM', 'PPTX 생성 실패: ' + (e && e.message ? e.message : e), 'error');
     }
   }
 
+  /* PDF: 인쇄 대화상자 → PDF로 저장. 인쇄가 막힌 환경(앱 내 브라우저 등)은 안내문을 띄운다 */
   function exportPdf() {
     if (!state.report) { toast('먼저 리포트를 생성해 주세요.'); return; }
-    toast('인쇄 대화상자에서 “PDF로 저장”을 선택하세요.', '', 3800);
-    setTimeout(() => window.print(), 350);
+    if (SRS.editorialFor && (!state.report.editorial || state.report.editorial.v !== 3)) SRS.editorialFor(state.report);
+    const isSmall = window.innerWidth <= 980;
+    let printed = false;
+    const markPrint = () => { printed = true; };
+    window.addEventListener('beforeprint', markPrint);
+
+    const doPrint = () => {
+      try { drawAllCharts(); } catch (e) {}
+      toast('인쇄 대화상자에서 “PDF로 저장”을 선택하세요.', '', 4200);
+      try { window.print(); } catch (e) { console.error(e); }
+      setTimeout(function () {
+        window.removeEventListener('beforeprint', markPrint);
+        if (!printed) {
+          logLine('SYSTEM', 'PDF 저장: 인쇄 대화상자 호출을 확인하지 못했습니다.', 'sys');
+          toast('인쇄 창이 보이지 않으면 Chrome·Safari에서 사이트를 열어 “PDF로 저장”을 눌러 주세요.', 'warn', 8000);
+        }
+      }, 1800);
+    };
+
+    if (!isSmall) { doPrint(); return; }
+    /* 모바일: A4 지면 형태로 다시 조판한 뒤 인쇄해야 PDF가 잘리지 않는다 */
+    document.body.classList.add('pdf-mode');
+    renderReport(true);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        doPrint();
+        const restore = function () {
+          if (!document.body.classList.contains('pdf-mode')) return;
+          document.body.classList.remove('pdf-mode');
+          renderReport(true);
+          setMobileView('report');
+        };
+        window.addEventListener('afterprint', restore, { once: true });
+        document.addEventListener('visibilitychange', function onVis() {
+          if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', onVis); restore(); }
+        });
+        setTimeout(restore, 20000);
+      });
+    });
   }
 
   /* ================================================================ MODALS */
@@ -2543,6 +3053,11 @@
     document.body.classList.toggle('view-report', view === 'report');
     document.body.classList.toggle('view-panel', view !== 'report');
     $$('.mobile-tab').forEach((b) => b.classList.toggle('active', b.getAttribute('data-view') === view));
+    /* 지면이 숨겨진 동안(패널 보기) 조판됐다면, 리포트를 보여줄 때 A4 지면으로 다시 나눈다 */
+    if (view === 'report' && state.layoutHidden && state.report) {
+      state.layoutHidden = false;
+      requestAnimationFrame(function () { renderReport(true); });
+    }
   }
 
   function fitFactor() {
@@ -2589,6 +3104,22 @@
     emptyEl = $('#emptyState');
 
     buildAgentCards();
+    drawPipeline();
+    const pipeBtn = $('#btnPipePng');
+    if (pipeBtn) pipeBtn.addEventListener('click', exportPipelinePng);
+    const rHead = $('#researchHead');
+    if (rHead) {
+      const toggle = function () {
+        const panel = $('#researchPanel');
+        const open = panel.classList.toggle('open');
+        rHead.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) renderResearch();
+      };
+      rHead.addEventListener('click', toggle);
+      rHead.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+      loadResearch().then(function () { renderResearch(); });
+    }
+    window.addEventListener('resize', function () { drawPipeline(); });
 
     const savedState = load(LS.state, {});
     const savedApi = load(LS.api, null);
@@ -2614,11 +3145,13 @@
       logLine('SYSTEM', '마지막 리포트를 불러왔습니다 · ' + last.company.name + ' (' + (last.company.ticker || last.company.code) + ')', 'sys');
       $('#btnEdit').disabled = false;
       $('#btnDocx').disabled = false;
+      $('#btnPptx').disabled = false;
       $('#btnPdf').disabled = false;
       $('#btnStudio').disabled = false;
     } else {
       $('#btnEdit').disabled = true;
       $('#btnDocx').disabled = true;
+      $('#btnPptx').disabled = true;
       $('#btnPdf').disabled = true;
       $('#btnStudio').disabled = true;
     }
@@ -2662,6 +3195,7 @@
     $('#btnRestore').addEventListener('click', restoreOriginal);
     $('#btnAddSection').addEventListener('click', addSection);
     $('#btnStudio').addEventListener('click', openStudio);
+    $('#btnSkipWrite').addEventListener('click', skipWrite);
     $('#btnPdf').addEventListener('click', exportPdf);
     $('#btnDocx').addEventListener('click', exportDocx);
     $('#btnPptx').addEventListener('click', exportPptx);
@@ -2766,7 +3300,7 @@
     }
     window.addEventListener('beforeprint', () => { if (state.report) drawAllCharts(); });
 
-    logLine('SYSTEM', 'EQUITY RESEARCH STUDIO v4 준비 완료 · 10-AGENT · 4대 목차 + 인텔리전스 · SEC 실측 연동', 'sys');
+    logLine('SYSTEM', BRAND + ' v5 준비 완료 · 10-AGENT · 4대 목차 + 인텔리전스 · SEC 실측 연동', 'sys');
     /* SEC EDGAR 스냅샷(같은 오리진 data/us-financials.json) 로드 */
     fetch('data/us-financials.json', { cache: 'no-store' })
       .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })

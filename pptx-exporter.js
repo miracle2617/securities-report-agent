@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PICKLE SECURITIES · EQUITY RESEARCH STUDIO
+   기업분석 에이전트_박영준 · EQUITY RESEARCH STUDIO
    pptx-exporter.js — 편집 가능한 PowerPoint(.pptx) 내보내기
    · 표지 · 목차 · Executive Summary · 4대 목차 · 부록을 슬라이드로 구성
    · 차트는 PowerPoint 네이티브 차트(임베디드 xlsx로 데이터 편집 가능)
@@ -10,6 +10,7 @@
   const D = (global.SRS = global.SRS || {}).docx || {};
   if (!D.zip) console.warn('pptx: docx exporter not loaded');
   const P = (global.PPTX = {});
+  const BRAND = '기업분석 에이전트_박영준';
 
   const EMU = 914400;
   const SW = 12192000;   // 13.333in
@@ -86,13 +87,13 @@
         const val = r[ci] === undefined || r[ci] === null ? '' : String(r[ci]);
         const align = isHead ? (ci === 0 ? 'l' : 'r') : (o.align && o.align[ci] ? o.align[ci] : (ci === 0 ? 'l' : 'r'));
         const sz = isHead ? (o.headSize || 7.2) : (o.size || 7.6);
-        const color = isHead ? 'FFFFFF' : INK;
+        const color = isHead ? '3A4351' : INK;
         cells.push('<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>' +
           '<a:p><a:pPr algn="' + (align === 'r' ? 'r' : align === 'c' ? 'ctr' : 'l') + '"><a:buNone/></a:pPr>' +
           run(val, { size: sz, bold: isHead, color: color }) + '</a:p></a:txBody>' +
           '<a:tcPr marL="' + inch(0.05) + '" marR="' + inch(0.05) + '" marT="' + inch(0.02) + '" marB="' + inch(0.02) + '" anchor="ctr">' +
-          '<a:lnB w="6350"><a:solidFill><a:srgbClr val="' + (isHead ? INK : LINE) + '"/></a:solidFill></a:lnB>' +
-          '<a:solidFill><a:srgbClr val="' + (isHead ? INK : (ri % 2 === 0 ? MIST : 'FFFFFF')) + '"/></a:solidFill>' +
+          '<a:lnB w="6350"><a:solidFill><a:srgbClr val="' + (isHead ? 'C8D0DA' : LINE) + '"/></a:solidFill></a:lnB>' +
+          '<a:solidFill><a:srgbClr val="' + (isHead ? 'FAFBFC' : (ri % 2 === 0 ? 'FFFFFF' : 'FBFCFD')) + '"/></a:solidFill>' +
           '</a:tcPr></a:tc>');
       }
       return '<a:tr h="' + (isHead ? headH : rowH) + '">' + cells.join('') + '</a:tr>';
@@ -195,12 +196,12 @@
       }
     }
     function foot(sl, num) {
-      addText(sl, inch(0.55), inch(7.08), inch(9), inch(0.24), [para('PICKLE SECURITIES RESEARCH · ' + c.name + ' (' + (c.ticker || c.code) + ') · ' + (c.rating || '') + ' / 목표주가 ' + price(c.target), { size: 6.2, color: MUTED })]);
+      addText(sl, inch(0.55), inch(7.08), inch(9), inch(0.24), [para(BRAND + ' · ' + c.name + ' (' + (c.ticker || c.code) + ') · ' + (c.rating || '') + ' / 목표주가 ' + price(c.target), { size: 6.2, color: MUTED })]);
       addText(sl, inch(11.9), inch(7.04), inch(0.9), inch(0.28), [para(String(num), { size: 8, bold: true, color: INK, align: 'r' })]);
     }
     function title(sl, text, sub) {
-      addText(sl, inch(0.55), inch(0.72), inch(12.2), inch(0.7), [para(text, { size: 22, bold: true, color: INK, line: 1.05 })]);
-      if (sub) addText(sl, inch(0.55), inch(1.42), inch(12.2), inch(0.4), [para(sub, { size: 9.5, color: SLATE })]);
+      addText(sl, inch(0.55), inch(0.72), inch(12.2), inch(0.7), [para(text, { size: 20, bold: true, color: INK, line: 1.08 })]);
+      if (sub) addText(sl, inch(0.55), inch(1.42), inch(12.2), inch(0.4), [para(sub, { size: 9, color: SLATE })]);
     }
     function addChart(sl, key, x, y, w, h) {
       if (!D.chartFor || !D.chartFor[key] || (D.chartAvailable && !D.chartAvailable(key, report))) return false;
@@ -221,11 +222,11 @@
       addText(sl, inch(11.2), inch(0.5), inch(1.5), inch(0.3), [para(String(today.getFullYear()), { size: 8.5, color: '8E8B96', align: 'r' })]);
       addText(sl, inch(0.6), inch(1.55), inch(6.5), inch(0.3), [para((E.cover && E.cover.kicker) || ('기업분석 보고서 · ' + (c.market || '')), { size: 9, bold: true, color: ROSE })]);
       addText(sl, inch(0.6), inch(1.85), inch(6.5), inch(0.3), [para((E.cover && E.cover.dateLine) || dateLabel, { size: 8.5, color: '9C97A3' })]);
-      addText(sl, inch(0.6), inch(2.3), inch(10), inch(1.0), [para(c.name, { size: 46, bold: true, color: 'FFFFFF' })]);
+      addText(sl, inch(0.6), inch(2.3), inch(10), inch(1.0), [para(c.name, { size: 38, bold: true, color: 'FFFFFF' })]);
       addRect(sl, inch(0.62), inch(3.32), inch(0.75), inch(0.05), ROSE);
       const tl = (E.cover && E.cover.title) || [report.headline];
-      addText(sl, inch(0.6), inch(3.6), inch(11), inch(1.1), tl.map(function (t) { return para(t, { size: 24, bold: true, color: 'FFFFFF', line: 1.15 }); }));
-      addText(sl, inch(0.6), inch(4.85), inch(10.5), inch(0.9), [para((E.cover && E.cover.deck) || report.subhead || '', { size: 10, color: 'C6C1CC', line: 1.35 })]);
+      addText(sl, inch(0.6), inch(3.6), inch(11), inch(1.1), tl.map(function (t) { return para(t, { size: 20, bold: true, color: 'FFFFFF', line: 1.18 }); }));
+      addText(sl, inch(0.6), inch(4.85), inch(10.5), inch(0.9), [para((E.cover && E.cover.deck) || report.subhead || '', { size: 9.4, color: 'C6C1CC', line: 1.4 })]);
       const kpis = (E.cover && E.cover.kpis) || [];
       if (kpis.length) {
         addRect(sl, inch(0.6), inch(5.75), inch(12.1), inch(0.012), '3A3742');
@@ -300,7 +301,14 @@
       const sl = newSlide();
       header(sl, label);
       title(sl, headingText, o && o.sub);
-      const rows = [tbl.columns].concat(tbl.rows);
+      const maxCols = Math.max((tbl.columns || []).length, 1, (tbl.rows || []).reduce(function (a, r) { return Math.max(a, r.length); }, 0));
+      const cols = (tbl.columns || []).slice();
+      while (cols.length < maxCols) cols.push('');
+      const rows = [cols].concat((tbl.rows || []).map(function (r) {
+        const c = r.slice();
+        while (c.length < maxCols) c.push('');
+        return c;
+      }));
       addTable(sl, inch(0.55), inch(1.85), inch(12.2), rows, {
         widths: o && o.widths, align: o && o.align, size: o && o.size || 8,
         rowH: Math.min(0.42, 3.9 / Math.max(1, rows.length)), headSize: 7.2
@@ -351,6 +359,8 @@
           chartSlide(label, (report.segments.title || '사업부문별 매출 비중'), 'segments', report.segments.source || report.segments.note);
         } else if (b.segmentTrend && report.segmentTrend) {
           tableSlide(label, '사업부문별 매출 추이', report.segmentTrend, { widths: [3.6, 2.6, 2.6, 2.6, 2.6] });
+        } else if (b.flow && report.flowTable) {
+          tableSlide(label, '수급 · 주주구조 · 거버넌스', report.flowTable, { size: 7.6, align: ['l', 'l', 'l'] });
         } else if (b.region && report.regionTable) {
           tableSlide(label, '지역별 매출 구성', report.regionTable, { size: 7.6 });
         } else if (b.chain && (report.chain || sec.chain)) {
@@ -648,8 +658,8 @@
         '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
         'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
         '<dc:title>' + esc(c.name + ' 기업분석 프레젠테이션') + '</dc:title>' +
-        '<dc:creator>PICKLE SECURITIES EQUITY RESEARCH</dc:creator>' +
-        '<cp:lastModifiedBy>PICKLE SECURITIES</cp:lastModifiedBy>' +
+        '<dc:creator>' + esc(BRAND) + '</dc:creator>' +
+        '<cp:lastModifiedBy>' + esc(BRAND) + '</cp:lastModifiedBy>' +
         '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created>' +
         '<dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +
         '</cp:coreProperties>'
@@ -658,7 +668,7 @@
       name: 'docProps/app.xml',
       data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">' +
-        '<Application>PICKLE SECURITIES EQUITY RESEARCH STUDIO</Application><Slides>' + slides.length + '</Slides>' +
+        '<Application>' + esc(BRAND + ' EQUITY RESEARCH STUDIO') + '</Application><Slides>' + slides.length + '</Slides>' +
         '</Properties>'
     });
 
@@ -666,16 +676,12 @@
     return { bytes: bytes, slides: slides.length, charts: chartParts.length };
   };
 
-  P.download = function (report, opts) {
+  P.download = function (report, opts, filename) {
     const out = P.buildBlob(report, opts);
     const blob = new Blob([out.bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = report.company.name + '_' + (report.company.ticker || report.company.code) + '_기업분석.pptx';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
-    return out;
+    const name = filename || (report.company.name + '_' + (report.company.ticker || report.company.code) + '_기업분석.pptx');
+    const file = (D.saveBlob ? D.saveBlob(blob, name) : null);
+    return { bytes: out.bytes, slides: out.slides, charts: out.charts,
+             size: blob.size, url: file && file.url, filename: name };
   };
 })(window);

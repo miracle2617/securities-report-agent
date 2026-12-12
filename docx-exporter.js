@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PICKLE SECURITIES · EQUITY RESEARCH STUDIO
+   기업분석 에이전트_박영준 · EQUITY RESEARCH STUDIO
    docx-exporter.js — 의존성 없는 OpenXML(.docx) 빌더 + ZIP(store) 라이터
    · 표지(다크) → 목차 → Executive Summary → 본문 → 부록: 화면·PDF와 같은 지면
    · 차트 3종은 Word 네이티브 차트(DrawingML chart part + 임베디드 워크북)
@@ -10,6 +10,7 @@
   'use strict';
 
   const D = (global.SRS = global.SRS || {}).docx = {};
+  const BRAND = '기업분석 에이전트_박영준';
 
   /* ------------------------------------------------------------------ utils */
   const EMU_PER_CM = 360000;
@@ -192,7 +193,10 @@
 
   function table(rows, o) {
     o = o || {};
-    const widths = o.widths || [];
+    let widths = o.widths || [];
+    /* 본문 폭(17cm)을 넘는 표는 Word·A4에서 여백을 침범하므로 비율을 유지해 줄인다 */
+    const sumW = widths.reduce(function (a, b) { return a + b; }, 0);
+    if (sumW > 17.05) widths = widths.map(function (w) { return (w * 17) / sumW; });
     const grid = widths.map(function (w) { return '<w:gridCol w:w="' + Math.round(w * TWIP_PER_CM) + '"/>'; }).join('');
     const tblPr = [
       '<w:tblW w:w="' + Math.round(widths.reduce(function (a, b) { return a + b; }, 0) * TWIP_PER_CM) + '" w:type="dxa"/>',
@@ -203,9 +207,12 @@
       '<w:tblLayout w:type="fixed"/>',
       '<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar>'
     ].join('');
-    const body = rows.map(function (r) {
+    const body = rows.map(function (r, ri) {
       if (r.raw) return r.raw;
-      return '<w:tr>' + r.cells.map(function (c, i) {
+      const trPr = o.headerRow && ri === 0
+        ? '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'
+        : (o.noSplit ? '<w:trPr><w:cantSplit/></w:trPr>' : '');
+      return '<w:tr>' + trPr + r.cells.map(function (c, i) {
         return cell(c.content, Object.assign({ w: widths[i] || 3 }, c));
       }).join('') + '</w:tr>';
     }).join('');
@@ -253,7 +260,7 @@
   function heading(text, o) {
     o = o || {};
     if (o.h1) {
-      return '<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="' + Math.round((o.before || 10) * 20) + '" w:after="' + Math.round((o.after || 6) * 20) + '"/><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="121721"/></w:pBdr></w:pPr>' +
+      return '<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="' + Math.round((o.before || 10) * 20) + '" w:after="' + Math.round((o.after || 6) * 20) + '"/><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="C8D0DA"/></w:pBdr></w:pPr>' +
         run(text, { b: true, size: o.size || 14, color: '121721' }) + '</w:p>';
     }
     return '<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:spacing w:before="' + Math.round((o.before || 9) * 20) + '" w:after="' + Math.round((o.after || 3) * 20) + '"/><w:keepNext/></w:pPr>' +
@@ -687,17 +694,17 @@
     /* ======================================================= 1. 표지 */
     const cover = E.cover || {};
     const coverLines = [];
-    coverLines.push(para('■  INDUSTRY & EQUITY RESEARCH' + ' '.repeat(6) + String(new Date().getFullYear()), { size: 7.4, b: true, color: 'E7DCE1', after: 10, spacing: 20 }));
-    coverLines.push(para(cover.kicker || ('기업분석 보고서 · ' + (c.market || '') + ' ' + (c.ticker || c.code)), { size: 8.4, b: true, color: 'D6336C', after: 2 }));
-    coverLines.push(para(cover.dateLine || TODAY, { size: 8, color: '9C97A3', after: 18 }));
-    coverLines.push(para(c.name, { size: 40, b: true, color: 'FFFFFF', after: 6 }));
-    coverLines.push(table([{ cells: [{ content: ' ', shade: 'D6336C', borders: {}, padTop: 0, padBottom: 0, padLeft: 0, padRight: 0, size: 2 }] }], { widths: [2.4], border: null }));
+    coverLines.push(para('■  INDUSTRY & EQUITY RESEARCH' + ' '.repeat(6) + String(new Date().getFullYear()), { size: 7, b: true, color: 'E7DCE1', after: 9, spacing: 20 }));
+    coverLines.push(para(cover.kicker || ('기업분석 보고서 · ' + (c.market || '') + ' ' + (c.ticker || c.code)), { size: 8, b: true, color: 'D6336C', after: 2, spacing: 6 }));
+    coverLines.push(para(cover.dateLine || TODAY, { size: 7.6, color: '9C97A3', after: 16 }));
+    coverLines.push(para(c.name, { size: 34, b: true, color: 'FFFFFF', after: 6 }));
+    coverLines.push(table([{ cells: [{ content: ' ', shade: 'D6336C', borders: {}, padTop: 0, padBottom: 0, padLeft: 0, padRight: 0, size: 2 }] }], { widths: [2.2], border: null }));
     coverLines.push(spacer(6));
     (cover.title || [report.headline]).forEach(function (line) {
-      coverLines.push(para(line, { size: 17, b: true, color: 'FFFFFF', after: 2, line: 1.18 }));
+      coverLines.push(para(line, { size: 15.5, b: true, color: 'FFFFFF', after: 2, line: 1.2 }));
     });
     coverLines.push(spacer(4));
-    coverLines.push(para(cover.deck || report.subhead, { size: 9, color: 'C6C1CC', after: 12, line: 1.45 }));
+    coverLines.push(para(cover.deck || report.subhead, { size: 8.6, color: 'C6C1CC', after: 10, line: 1.5 }));
     R.push(table([{ cells: [{ content: coverLines, borders: {}, padTop: 420, padBottom: 300, padLeft: 380, padRight: 380, shade: '13141D' }] }],
       { widths: [W], border: null }));
     /* KPI 스트립 (다크) */
@@ -706,16 +713,16 @@
       R.push(table([{ cells: ck.map(function (k) {
         return {
           content: [
-            para(k.value, { size: 15, b: true, color: 'FFFFFF', after: 1 }),
-            para(k.label, { size: 6.8, color: 'A9A4B0', after: 2 }),
-            para(k.sub, { size: 6.6, color: 'D6336C', after: 0 })
+            para(k.value, { size: 14, b: true, color: 'FFFFFF', after: 1 }),
+            para(k.label, { size: 6.6, color: 'A9A4B0', after: 2 }),
+            para(k.sub, { size: 6.4, color: 'D6336C', after: 0 })
           ],
           shade: '13141D', borders: { top: '3A3742', left: '3A3742', bottom: '3A3742', right: '3A3742' },
           padTop: 140, padBottom: 120, valign: 'top', align: 'left'
         };
       }) }], { widths: [W / 4, W / 4, W / 4, W / 4], border: null }));
     }
-    R.push(para('작성 ' + (report.analyst || '박영준') + '   ·   데이터 기준 ' + (cover.dateLine || TODAY) + '   ·   ' + (cover.brand || 'EQUITY RESEARCH'),
+    R.push(para('작성 ' + (report.analyst || '박영준') + '   ·   데이터 기준 ' + (cover.dateLine || TODAY) + '   ·   ' + (cover.brand || BRAND),
       { size: 7.4, color: '8B95A3', after: 0, before: 4 }));
 
     /* ======================================================= 2. 목차 */
@@ -732,7 +739,7 @@
             w: 11.2, borders: { bottom: 'E3E7EC' }, valign: 'top'
           },
           {
-            content: '<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="0"/></w:pPr><w:fldSimple w:instr=" PAGEREF ' + bname + ' \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + (i + 1) + '</w:t></w:r></w:fldSimple></w:p>',
+            content: '<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="0"/></w:pPr><w:fldSimple w:instr=" PAGEREF ' + bname + ' \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + (row.pageNo || (i + 1)) + '</w:t></w:r></w:fldSimple></w:p>',
             w: 1.6, borders: { bottom: 'E3E7EC' }, valign: 'top'
           }
         ]
@@ -744,7 +751,7 @@
         { content: para('부록', { size: 7, b: true, color: '8B95A3', after: 0 }), w: 3.0, borders: { bottom: 'E3E7EC' } },
         { content: [para('데이터 노트와 출처', { size: 11, b: true, color: '121721', after: 1 }), para('기준·회계·인용 자료·용어', { size: 7.6, color: '4C5768', after: 0 })], w: 11.2, borders: { bottom: 'E3E7EC' } },
         {
-          content: '<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="0"/></w:pPr><w:fldSimple w:instr=" PAGEREF _Appendix \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + (tocRows.length + 2) + '</w:t></w:r></w:fldSimple></w:p>',
+          content: '<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="0"/></w:pPr><w:fldSimple w:instr=" PAGEREF _Appendix \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + ((E.contents && E.contents.appendixPage) || tocRows.length + 2) + '</w:t></w:r></w:fldSimple></w:p>',
           w: 1.6, borders: { bottom: 'E3E7EC' }
         }
       ]
@@ -772,9 +779,9 @@
     /* ================================================ 3. Executive Summary */
     R.push(pageBreak());
     const ex = E.exec || {};
-    R.push(para('EXECUTIVE SUMMARY', { size: 7.8, b: true, color: 'D6336C', after: 4, spacing: 30 }));
+    R.push(para('EXECUTIVE SUMMARY', { size: 7.2, b: true, color: 'D6336C', after: 4, spacing: 30 }));
     (ex.headline || [report.headline]).forEach(function (line) {
-      R.push(para(line, { size: 20, b: true, color: '121721', after: 1, line: 1.24 }));
+      R.push(para(line, { size: 18, b: true, color: '121721', after: 1, line: 1.24 }));
     });
     R.push(para(ex.lead || report.deck, { size: 9, color: '4C5768', after: 8, line: 1.5 }));
     /* 세 줄 요약 */
@@ -845,28 +852,53 @@
       if (!tbl) return;
       R.push(spacer(3));
       R.push(para(o.title || '표', { size: 8.4, b: true, color: '121721', after: 2, keepNext: true, border: 'C8D0DA' }));
-      const cols = (tbl.columns || []).length;
-      const widths = o.widths || [3.6].concat(new Array(cols - 1).fill((W - 3.6) / (cols - 1)));
+      /* 열 정의와 행 길이가 어긋나도 Word에서 어긋난 표가 나오지 않게 정규화한다 */
+      let dataRows = (tbl.rows || []).map(function (row) { return Array.isArray(row) ? row.slice() : [row]; });
+      let colNames = (tbl.columns || []).slice();
+      /* 값이 전부 빈 열은 내보내지 않는다 */
+      const drop = [];
+      colNames.forEach(function (_, ci) {
+        const allEmpty = dataRows.length > 0 && dataRows.every(function (r) {
+          const v = r[ci];
+          return v === undefined || String(v).trim() === '' || String(v).trim() === 'null';
+        });
+        if (allEmpty) drop.push(ci);
+      });
+      if (drop.length) {
+        colNames = colNames.filter(function (_, ci) { return drop.indexOf(ci) < 0; });
+        dataRows = dataRows.map(function (r) { return r.filter(function (_, ci) { return drop.indexOf(ci) < 0; }); });
+        if (o.widths) o.widths = o.widths.filter(function (_, ci) { return drop.indexOf(ci) < 0; });
+      }
+      const ncol = Math.max(colNames.length, 1, dataRows.reduce(function (a, r) { return Math.max(a, r.length); }, 0));
+      while (colNames.length < ncol) colNames.push('');
+      dataRows.forEach(function (r) { while (r.length < ncol) r.push(''); });
+      let widths = (o.widths || []).slice(0, ncol);
+      if (widths.length < ncol) {
+        while (widths.length < ncol) widths.push(2.4);
+      }
+      const sumW = widths.reduce(function (a, b) { return a + b; }, 0);
+      if (sumW > W + 0.05 && sumW > 0) widths = widths.map(function (w) { return (w * W) / sumW; });
       const alignAt = function (i) {
         if (o.align && o.align[i]) return o.align[i];
         return (o.allLeft ? 'left' : (i < (o.leftCols || 1) ? 'left' : 'right'));
       };
-      const head = tbl.columns.map(function (col, i) {
-        return { content: col, color: 'FFFFFF', b: true, shade: '121721', align: alignAt(i), size: 7 };
+      const head = colNames.map(function (col, i) {
+        return { content: col, color: '3A4351', b: true, shade: 'FAFBFC', align: alignAt(i), size: 6.8,
+          borders: { bottom: 'C8D0DA', top: 'FFFFFF', left: 'FFFFFF', right: 'FFFFFF' } };
       });
-      const rows = (tbl.rows || []).map(function (row, ri) {
+      const rows = dataRows.map(function (row, ri) {
         return {
           cells: row.map(function (v, i) {
             const left = alignAt(i) === 'left';
             return {
-              content: String(v), align: left ? 'left' : 'right', size: 7.2,
+              content: (String(v === null || v === undefined ? '' : v).trim() === '' ? '미확인' : String(v)), align: left ? 'left' : 'right', size: 7.1,
               b: ri === 0 && o.emphFirst, shade: ri === 0 && o.emphFirst ? 'F5F7F9' : null,
               borders: { bottom: 'E3E7EC', top: 'FFFFFF', left: 'FFFFFF', right: 'FFFFFF' }
             };
           })
         };
       });
-      R.push(table([{ cells: head }].concat(rows), { widths: widths, border: null }));
+      R.push(table([{ cells: head }].concat(rows), { widths: widths, border: null, headerRow: true }));
       if (tbl.note) R.push(caption(tbl.note));
     }
 
@@ -885,7 +917,7 @@
 
     function drawChart(key, title, source, wCm, hCm) {
       if (!charts[key]) return;
-      R.push(para('그림 ' + (figNo++) + '. ' + title, { size: 8.2, b: true, color: '121721', after: 1, before: 6, keepNext: true, border: '121721' }));
+      R.push(para('그림 ' + (figNo++) + '. ' + title, { size: 8, b: true, color: '121721', after: 1, before: 6, keepNext: true, border: 'C8D0DA' }));
       R.push(chartDrawing(charts[key], wCm || 16, hCm || 7.4, title));
       if (source) R.push(caption(source));
     }
@@ -894,11 +926,11 @@
       R.push(pageBreak());
       const bname = '_Sec' + String(si + 1).padStart(2, '0');
       R.push(para(sec.no + '   ' + (sec.tag || ''), { size: 7, b: true, color: 'D6336C', after: 3, spacing: 20 }));
-      R.push(heading(sec.headline || sec.title, { h1: true, before: 0, after: 6, size: 17 }));
+      R.push(heading(sec.headline || sec.title, { h1: true, before: 0, after: 6, size: 15.5 }));
       R.push('<w:p><w:pPr><w:spacing w:after="0"/></w:pPr>' + bm(bname) + bmEnd(bname) + '</w:p>');
       if (sec.lead) R.push(para(sec.lead, { size: 9, b: true, color: '1E293B', after: 6, line: 1.45 }));
       (sec.paragraphs || []).forEach(function (p) {
-        R.push(para(p, { size: 8.8, color: '334155', after: 5, line: 1.48 }));
+        R.push(para(p, { size: 8.4, color: '334155', after: 5, line: 1.52 }));
       });
       (sec.bullets || []).forEach(function (b) {
         R.push(para(b[0] + '   ', { size: 8.4, b: true, color: '121721', after: 0, before: 3 }));
@@ -953,7 +985,7 @@
           displayTable(report.brandTable, { title: '브랜드 · 카테고리 포트폴리오', align: ['left', 'left', 'left', 'right', 'right'], widths: [3.4, 3.4, 5.6, 2.0, 2.6] });
         } else if (b.lineage && report.lineage) {
           R.push(spacer(4));
-          R.push(para(report.lineage.title, { size: 8.4, b: true, color: '121721', after: 3, keepNext: true, border: '121721' }));
+          R.push(para(report.lineage.title, { size: 8.2, b: true, color: '121721', after: 3, keepNext: true, border: 'C8D0DA' }));
           const steps = report.lineage.steps || [];
           R.push(table([{
             cells: steps.map(function (st) {
@@ -989,13 +1021,16 @@
             note: kt.note
           }, { title: '손익 요약', emphFirst: true, align: ['left'].concat(kt.columns.map(function () { return 'right'; })), widths: [4.2].concat(new Array(kt.columns.length).fill((W - 4.2) / kt.columns.length)) });
         } else if (b.table === 'product' && report.productTable) {
-          displayTable(report.productTable, { title: '제품·사업 포트폴리오', leftCols: 2, widths: [3.4, 5.4, 3.4, 4.8] });
+          displayTable(report.productTable, { title: '제품·사업 포트폴리오', leftCols: 2, widths: [2.6, 4.2, 2.4, 2.6, 2.8, 2.4] });
         } else if (b.table === 'peers' && report.peerTable) {
           displayTable({
             columns: report.peerTable.columns, rows: report.peerTable.rows, note: report.peerTable.note
           }, { title: '동종업계 비교', emphFirst: true, align: ['left', 'right', 'right', 'right', 'right', 'left'], widths: [2.8, 3.0, 2.2, 2.0, 2.2, 4.8] });
         } else if (b.table === 'region' && report.regionTable) {
-          displayTable(report.regionTable, { title: '지역별 매출 구성', widths: [5.4, 3.4, 3.4, 4.8] });
+          displayTable(report.regionTable, { title: '지역별 매출 구성', widths: [3.8, 2.4, 4.2, 2.4, 4.2] });
+        } else if (b.region && report.regionTable) {
+          displayTable(report.regionTable, { title: '지역별 매출 구성', widths: [3.8, 2.4, 4.2, 2.4, 4.2] });
+          if (charts.region) drawChart('region', report.region.title || '지역별 매출 비중', report.region.source || report.region.note || '', 15.5, 6.2);
         } else if (b.table === 'growth') {
           const gt = report.growthTable || { columns: ['성장 동력', '근거', '시점', '기여도'], rows: (report.growthDrivers || []).map(function (g) { return [g[0], g[1], g[2], g[3]]; }), note: '자료: 사업보고서·실적발표, 내장 추정.' };
           displayTable(gt, { title: '성장 동력', leftCols: 2, widths: [3.4, 7.2, 2.8, 3.6] });
@@ -1018,6 +1053,8 @@
           });
           R.push(table(vRows, { widths: [8.4, 8.6], border: null }));
           if (v.note) R.push(caption(v.note));
+        } else if (b.flow && report.flowTable) {
+          displayTable(report.flowTable, { title: '수급 · 주주구조 · 거버넌스', leftCols: 3, widths: [4.4, 8.2, 4.4] });
         } else if (b.chain && sec.chain) {
           R.push(spacer(4));
           R.push(para(sec.chain.title, { size: 8.4, b: true, color: '121721', after: 3, keepNext: true, border: '121721' }));
@@ -1043,7 +1080,7 @@
           R.push(table([{ cells: cards }], { widths: [W / 3, W / 3, W / 3], border: null }));
         } else if (b.scenarios && sec.scenarios) {
           R.push(spacer(4));
-          R.push(para('시나리오', { size: 8.4, b: true, color: '121721', after: 3, border: '121721' }));
+          R.push(para('시나리오', { size: 8.2, b: true, color: '121721', after: 3, border: 'C8D0DA' }));
           R.push(table([{
             cells: sec.scenarios.map(function (s) {
               return {
@@ -1151,8 +1188,17 @@
       ], shade: 'F5F7F9', borders: {}, padTop: 100, padBottom: 100, padLeft: 160
     }] }], { widths: [W], border: null }));
 
+    /* 검증 에이전트 결과 */
+    const vr = report.verify || { checks: [], pass: 0, warn: 0, tables: 0 };
+    R.push(spacer(6));
+    R.push(para('5. 데이터 검증 결과', { size: 9, b: true, color: '121721', after: 2, border: 'C8D0DA' }));
+    R.push(para('검증 에이전트 · 표 ' + (vr.tables || 0) + '개 · 통과 ' + (vr.pass || 0) + ' · 경고 ' + (vr.warn || 0), { size: 7.4, b: true, color: '334155', after: 3 }));
+    (vr.checks || []).forEach(function (c) {
+      R.push(para((c.ok ? '✓ ' : '! ') + c.name + (c.detail ? ' · ' + c.detail : ''), { size: 6.8, color: c.ok ? '4C5768' : '9A3412', after: 1 }));
+    });
+
     R.push(spacer(4));
-    R.push(para('© 2026 PICKLE SECURITIES RESEARCH. 본 자료는 참고용이며 투자 권유가 아닙니다.', { size: 6.4, color: 'AEB6C1', after: 0 }));
+    R.push(para('© 2026 ' + BRAND + '. 본 자료는 참고용이며 투자 권유가 아닙니다.', { size: 6.4, color: 'AEB6C1', after: 0 }));
 
     const body = R.join('');
     const sectPr = '<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/>' +
@@ -1193,6 +1239,18 @@
       '</w:styles>';
   }
 
+  function buildSettings() {
+    /* Word에서 목차(PAGEREF)·페이지 필드를 열 때 새로고침하도록 updateFields를 켠다 */
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:zoom w:percent="100"/>' +
+      '<w:defaultTabStop w:val="720"/>' +
+      '<w:characterSpacingControl w:val="doNotCompress"/>' +
+      '<w:updateFields w:val="true"/>' +
+      '<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat>' +
+      '</w:settings>';
+  }
+
   function buildFooter(report) {
     const H = (global.SRS && global.SRS.helpers) || {};
     const ccy = (report.company && report.company.currency) || 'KRW';
@@ -1201,7 +1259,7 @@
       '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
       'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="E3E7EC"/></w:pBdr><w:jc w:val="center"/></w:pPr>' +
-      run('PICKLE SECURITIES RESEARCH  ·  ' + report.company.name + ' (' + (report.company.ticker || report.company.code) + ')  ·  ' +
+      run(BRAND + '  ·  ' + report.company.name + ' (' + (report.company.ticker || report.company.code) + ')  ·  ' +
         report.company.rating + ' / 목표주가 ' + price + '  ·  ', { size: 7, color: '8B95A3' }) +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="8B95A3"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>' +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="8B95A3"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
@@ -1224,6 +1282,7 @@
     const overrides = [
       '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>',
       '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>',
+      '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>',
       '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>',
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
       '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
@@ -1258,6 +1317,7 @@
 
     const rels = [
       '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>',
+      '<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>',
       '<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'
     ];
     const chartFiles = [];
@@ -1287,6 +1347,7 @@
 
     files.push({ name: 'word/document.xml', data: docXml });
     files.push({ name: 'word/styles.xml', data: buildStyles() });
+    files.push({ name: 'word/settings.xml', data: buildSettings() });
     files.push({ name: 'word/footer1.xml', data: buildFooter(report) });
     chartFiles.forEach(function (f) { files.push(f); });
     chartRelFiles.forEach(function (f) { files.push(f); });
@@ -1304,8 +1365,8 @@
         'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
         '<dc:title>' + esc(report.company.name + ' 기업분석 리포트') + '</dc:title>' +
-        '<dc:creator>PICKLE SECURITIES EQUITY RESEARCH</dc:creator>' +
-        '<cp:lastModifiedBy>PICKLE SECURITIES</cp:lastModifiedBy>' +
+        '<dc:creator>' + esc(BRAND) + '</dc:creator>' +
+        '<cp:lastModifiedBy>' + esc(BRAND) + '</cp:lastModifiedBy>' +
         '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created>' +
         '<dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +
         '<cp:keywords>equity research, ' + esc(report.company.name) + ', ' + esc(report.company.ticker || report.company.code) + '</cp:keywords>' +
@@ -1315,8 +1376,8 @@
       name: 'docProps/app.xml',
       data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">' +
-        '<Application>PICKLE SECURITIES EQUITY RESEARCH STUDIO</Application>' +
-        '<Company>PICKLE SECURITIES</Company></Properties>'
+        '<Application>' + esc(BRAND + ' EQUITY RESEARCH STUDIO') + '</Application>' +
+        '<Company>' + esc(BRAND) + '</Company></Properties>'
     });
 
     const bytes = zip(files);
@@ -1333,16 +1394,35 @@
     return { bytes: bytes, dataUrl: dataUrl, width: canvas.width, height: canvas.height, ratio: canvas.height / canvas.width };
   };
 
-  D.download = function (report, images, filename) {
-    const blob = D.buildBlob(report, images);
+  /* 파일 저장: 블롭 URL은 다운로드가 끝날 때까지 살려 둔다.
+     (모바일·느린 기기에서 1.5초 뒤 revoke로 다운로드가 중단되는 문제를 막는다) */
+  function saveBlob(blob, filename) {
+    const nav = global.navigator || {};
+    if (nav.msSaveOrOpenBlob) {
+      try { nav.msSaveOrOpenBlob(blob, filename); return { url: null, filename: filename, size: blob.size }; } catch (e) { /* fall through */ }
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename || (report.company.name + '_' + (report.company.ticker || report.company.code) + '_기업분석_리포트.docx');
+    a.download = filename;
+    a.rel = 'noopener';
+    a.style.position = 'fixed';
+    a.style.left = '-9999px';
+    a.style.top = '0';
+    a.textContent = filename;
     document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
-    return blob.size;
+    try { a.click(); } catch (e) { if (global.console) console.error('download click failed', e); }
+    setTimeout(function () { try { a.remove(); } catch (e) {} }, 8000);
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 180000);
+    return { url: url, filename: filename, size: blob.size };
+  }
+  D.saveBlob = saveBlob;
+  global.SRS.saveBlob = saveBlob;
+
+  D.download = function (report, images, filename) {
+    const blob = D.buildBlob(report, images);
+    const name = filename || (report.company.name + '_' + (report.company.ticker || report.company.code) + '_기업분석_리포트.docx');
+    return saveBlob(blob, name);
   };
 
   D.zip = zip;
