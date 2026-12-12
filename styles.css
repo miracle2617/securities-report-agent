@@ -2694,6 +2694,7 @@ html[data-theme="dark"] .toast { background: #0F1826; }
 
 @media (prefers-reduced-motion: reduce) {
   .agent[data-state="running"], .agent[data-state="done"] .agent-state,
-  .research.open .research-body, .rb-ring.pulse::after, .rb-page.is-scrolling img { animation: none !important; }
+  .research.open .research-body, .rb-ring.pulse::after, .rb-page.is-scrolling img,
+  .report.reveal, .rb-ring.pulse, .rb-hit.flash { animation: none !important; }
   .rp-table tbody tr { transition: none; }
 }
