@@ -11,6 +11,7 @@
 | `06-live-mobile-modal.jpg` | 모바일 390×844 · 큰 창(첫 프레임) |
 | `08-live-mobile-modal-2.jpg` | 모바일 390×844 · 두 번째 창까지 수신된 상태 |
 | `07-fallback-panel.jpg` | `?live=` 없이 열었을 때 · 기록 프레임 재생 폴백 |
+| `09-live-frames-strip.jpg` | 한 에이전트의 **연속 12프레임**(scrollY 0→295) — 정지 화면이 아니라 실제로 스크롤되는 증거 |
 
 측정(같은 실행, `RESEARCH_FPS=6`, `RESEARCH_STEPS=40`, 창 4개):
 
