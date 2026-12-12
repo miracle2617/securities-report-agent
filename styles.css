@@ -896,11 +896,12 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .chart-form { display: flex; flex-direction: column; gap: 14px; }
 .chart-group h4 { margin: 0 0 7px; font-size: 10.5px; color: #0F172A; letter-spacing: .02em; }
 .chart-group h4 small { font-weight: 500; color: #94A3B8; }
-.chart-fields { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-.chart-field { display: flex; flex-direction: column; gap: 4px; }
-.chart-field.wide { grid-column: span 1; }
-.chart-field span { font-size: 8.5px; color: #94A3B8; text-align: center; font-family: var(--mono); }
-.chart-field input { height: 32px; border: 1px solid #DCE4EE; border-radius: 6px; padding: 0 8px; font-family: var(--mono); font-size: 10px; color: #0F172A; text-align: right; outline: none; }
+.chart-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.chart-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.chart-field.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 130px; align-items: center; gap: 10px; }
+.chart-field span { font-size: 8.5px; color: #94A3B8; text-align: center; font-family: var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chart-field.wide span { text-align: left; font-family: var(--sans); font-size: 9.5px; color: #475569; }
+.chart-field input { width: 100%; min-width: 0; height: 32px; border: 1px solid #DCE4EE; border-radius: 6px; padding: 0 8px; font-family: var(--mono); font-size: 10px; color: #0F172A; text-align: right; outline: none; }
 .chart-field input:focus { border-color: #2563EB; box-shadow: 0 0 0 2px rgba(37,99,235,.12); }
 .chart-hint { margin: 2px 0 0; font-size: 9.5px; color: #94A3B8; line-height: 1.6; }
 
