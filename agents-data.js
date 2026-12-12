@@ -3055,10 +3055,20 @@
     const yoy = function (a, b) { return (isFinite(a) && isFinite(b) && b !== 0) ? (a / b - 1) * 100 : NaN; };
     const fps = function (v) { return isFinite(v) ? (v > 0 ? '+' : '') + H.fmt(v, 1) + '%' : '—'; };
     const opmNow = Number(opmRow[actI]);
+    /* 확장 데이터의 기간 축은 기업마다 다르다 — 연도로 맞춰 값을 고른다 */
+    const years = ((rec && rec.p) || []).map(function (t) { return String(t).slice(0, 4); });
+    const actYear = String(cols[actI] || '').replace('E', '').slice(0, 4);
+    let xi = years.indexOf(actYear);
+    if (xi < 0) xi = years.length - 1;
+    const at = function (row) {
+      if (!row || !row[1]) return null;
+      const v = row[1][xi];
+      return (v === undefined) ? null : v;
+    };
     const fcfRow = ((rec && rec.cf) || []).find(function (row) { return row[0] === 'FCF'; });
     const cfoRow = ((rec && rec.cf) || []).find(function (row) { return row[0] === '영업활동현금흐름'; });
-    const fcfNow = fcfRow ? fcfRow[1][actI] : null;
-    const cfoNow = cfoRow ? cfoRow[1][actI] : null;
+    const fcfNow = at(fcfRow);
+    const cfoNow = at(cfoRow);
     const kpis = [
       { v: moneyV(revNow), l: String(cols[actI] || '') + ' 매출', s: 'YoY ' + fps(yoy(revNow, revPrev)), src: '공시·집계' },
       { v: moneyV(opNow), l: String(cols[actI] || '') + ' 영업이익', s: 'OPM ' + (isFinite(opmNow) ? H.fmt(opmNow, 1) + '%' : '—'), src: '공시·집계' },
@@ -3069,7 +3079,10 @@
       })(), src: '공시·집계' },
       { v: cfoNow !== null && cfoNow !== undefined ? moneyV(cfoNow) : '—', l: '영업현금흐름', s: 'FCF ' + (fcfNow !== null && fcfNow !== undefined ? moneyV(fcfNow) : '—'), src: (rec ? 'XBRL·집계' : '미확인') },
       { v: isFinite(Number(c.per)) ? H.fmt(c.per, 1) + '배' : '—', l: 'PER · PBR', s: 'PBR ' + (isFinite(Number(c.pbr)) ? H.fmt(c.pbr, 2) + '배' : '—'), src: '시세' },
-      { v: (rec && rec.cap && rec.cap.dy !== null && rec.cap.dy !== undefined) ? H.fmt(rec.cap.dy, 2) + '%' : '—', l: '배당수익률', s: (rec && rec.cap && rec.cap.dps && rec.cap.dps[actI] !== null && rec.cap.dps[actI] !== undefined) ? 'DPS ' + fnum(rec.cap.dps[actI]) + (usd ? '$' : '원') : '배당 없음 또는 미확인', src: '공시·집계' },
+      { v: (rec && rec.cap && rec.cap.dy !== null && rec.cap.dy !== undefined) ? H.fmt(rec.cap.dy, 2) + '%' : '—', l: '배당수익률', s: (function () {
+        const d = rec && rec.cap && rec.cap.dps ? rec.cap.dps[xi] : null;
+        return (d !== null && d !== undefined) ? 'DPS ' + fnum(d) + (usd ? '$' : '원') : '배당 없음 또는 미확인';
+      })(), src: '공시·집계' },
       { v: String(c.marketCap || '—').replace(/원$/, ''), l: '시가총액', s: H.price(c.price, ccy), src: '시세' }
     ].slice(0, 8);
 
@@ -3095,19 +3108,20 @@
     };
 
     /* ---------- 2) 부록 — 재무제표 3종 ---------- */
+    const nP = ((rec && rec.p) || []).length;
     const fs2 = function (rows, title) {
       const list = (rows || []).slice();
       const out = list.map(function (row) {
-        const vals = (row[1] || []).slice();
-        const q = row[2];
-        return [row[0]].concat(vals.map(function (v) { return dashIfNil(v); })).concat([dashIfNil(q)]);
+        let vals = (row[1] || []).slice(0, nP);
+        while (vals.length < nP) vals.push(null);
+        return [row[0]].concat(vals.map(function (v) { return dashIfNil(v); })).concat([dashIfNil(row[2])]);
       });
       return { title: title, rows: out };
     };
     const fsBlock = rec ? {
       unit: unit,
       periods: (rec.p || []).slice(),
-      qlabel: rec.q || '최근 분기',
+      qlabel: rec.q ? ('최근 분기 ' + rec.q) : '최근 분기',
       is: fs2(rec.is, '손익계산서'),
       bs: fs2(rec.bs, '재무상태표'),
       cf: fs2(rec.cf, '현금흐름표'),

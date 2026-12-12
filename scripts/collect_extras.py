@@ -130,10 +130,10 @@ def kr_statement(code):
                 if any(v is not None for v in vals):
                     got[key] = vals
             if got:
-                out[kind] = {'cols': [re.sub(r'\s*\(.*\)$', '', cols[i]) for i in keep], 'rows': got,
+                out[kind] = {'cols': [re.sub(r'\s*\((?:IFRS|K-GAAP)[^)]*\)\s*$', '', cols[i]) for i in keep], 'rows': got,
                              'fin': d.get('FIN'), 'frq': d.get('FRQ')}
                 break
-            out[kind] = {'cols': [re.sub(r'\s*\(.*\)$', '', cols[i]) for i in keep], 'rows': {}, 'fin': d.get('FIN')}
+            out[kind] = {'cols': [re.sub(r'\s*\((?:IFRS|K-GAAP)[^)]*\)\s*$', '', cols[i]) for i in keep], 'rows': {}, 'fin': d.get('FIN')}
         time.sleep(0.1)
     return out
 
@@ -142,6 +142,11 @@ def kr_one(code, base):
     e = base.get(code) or {}
     fin = e.get('fin') or {}
     q = e.get('quarterly') or {}
+    if not q:
+        cj = jload(os.path.join(ROOT, '.cache', 'kr', '%s.json' % code), {}) or {}
+        q = cj.get('quarterly') or {}
+        if not fin:
+            fin = cj.get('fin') or {}
     key = os.path.join(CACHE, 'kr_%s.json' % code)
     if os.path.exists(key):
         st = jload(key)
@@ -163,13 +168,26 @@ def kr_build_record(rec):
     if not cols_a or not (cols_a and rows_a.get('rev')):
         return None
     # 연간: 값이 있는 마지막 3개년 + (있으면) 컨센서스 1개년
+    fin_cols0 = [str(c) for c in (fin.get('cols') or [])]
+    fin_cns = fin.get('consensus') or []
+    est_years = set()
+    for i, c in enumerate(fin_cols0):
+        if 'E' in str(c) or (i < len(fin_cns) and fin_cns[i]):
+            est_years.add(str(c)[:4])
+
     def has_vals(i):
         return any((rows_a.get(k) or [None] * len(cols_a))[i] is not None for k, _ in KR_IS)
-    actual = [i for i, c in enumerate(cols_a) if '(E)' not in c and has_vals(i)]
-    est = [i for i, c in enumerate(cols_a) if ('(E)' in c or not has_vals(i)) and i > (actual[-1] if actual else -1)]
+    def is_est(i):
+        c = str(cols_a[i])
+        return ('(E)' in c) or (c[:4] in est_years) or (not has_vals(i))
+    actual = [i for i, c in enumerate(cols_a) if not is_est(i) and has_vals(i)]
+    est = [i for i, c in enumerate(cols_a) if is_est(i) and has_vals(i) and i > (actual[-1] if actual else -1)]
     pick = actual[-3:] + est[:1] if est else actual[-3:]
-    clean_lab = lambda c: re.sub(r'\s*\(.*?\)\s*$', '', str(c)).replace('/', '.')
-    labels = [clean_lab(cols_a[i]) for i in pick]
+
+    def clean_lab(c):
+        c = re.sub(r'\s*\((?:IFRS|K-GAAP)[^)]*\)\s*$', '', str(c)).replace('/', '.')
+        return c
+    labels = [clean_lab(cols_a[i]) + ('E' if is_est(i) and 'E' not in clean_lab(cols_a[i]) and cols_a[i][:4] in est_years else '') for i in pick]
     is_rows = []
     NAME = [('rev', '매출액'), ('cogs', '매출원가'), ('gp', '매출총이익'), ('sga', '판매비와관리비'),
             ('op', '영업이익'), ('pretax', '세전이익'), ('tax', '법인세'), ('net', '당기순이익'),
@@ -182,15 +200,22 @@ def kr_build_record(rec):
     # 분기: 마지막 실제 분기
     q_cols = qq.get('cols') or []
     q_rows = qq.get('rows') or {}
-    q_actual = [i for i, c in enumerate(q_cols) if '(E)' not in c and any((q_rows.get(k) or [None] * len(q_cols))[i] is not None for k, _ in KR_IS)]
+    def q_is_est(i):
+        c = str(q_cols[i])
+        if '(E)' in c:
+            return True
+        # 연간 컨센서스 연도의 12월 열만 추정으로 본다 (3·6·9월은 이미 발표된 실적)
+        return c[:4] in est_years and c[5:7] == '12'
+    q_actual = [i for i, c in enumerate(q_cols) if (not q_is_est(i)) and any((q_rows.get(k) or [None] * len(q_cols))[i] is not None for k, _ in KR_IS)]
     q_last = q_actual[-1] if q_actual else (len(q_cols) - 1 if q_cols else None)
     q_label = clean_lab(q_cols[q_last]) if q_last is not None else None
     qv = {}
     if q_last is not None:
+        # cF3002 분기 열은 3개월 실적이다 (주요재무정보 cF1001 분기와 같은 값으로 대조됨)
         for key, _ in NAME:
             vals = q_rows.get(key)
             if vals and q_last < len(vals):
-                qv[key] = vals[q_last]
+                qv[key] = r1(vals[q_last])
 
     # 대조: A(주요재무정보) ↔ B(재무분석) 연간
     checks = []
@@ -257,17 +282,19 @@ def kr_build_record(rec):
     # 최근 분기 재무상태
     q_cols2 = [str(c) for c in (q.get('cols') or [])]
     q_idx = None
-    if q_cols2:
-        q_idx = len(q_cols2) - 1
-        if (q.get('revenue') or [None])[q_idx] is None and q_idx > 0:
-            q_idx -= 1
+    for i in range(len(q_cols2) - 1, -1, -1):
+        if 'E' in q_cols2[i]:
+            continue
+        if ((q.get('revenue') or [None] * len(q_cols2))[i]) is not None:
+            q_idx = i
+            break
     if q_idx is not None and q_label:
         for nm, arr in (('자산총계', q.get('assets')), ('부채총계', q.get('liab')), ('자본총계', q.get('equity'))):
             v = arr[q_idx] if arr and q_idx < len(arr) else None
             row = next((r for r in bs_rows if r['k'] == nm), None)
             if row is None:
                 continue
-            row['q'] = v
+            row['q'] = r1(v)
 
     # 자본배분 — DPS·배당성향·주주환원
     dps = pick_fin(fin.get('dps'))
@@ -782,6 +809,7 @@ if __name__ == '__main__':
     ap.add_argument('--kr', action='store_true')
     ap.add_argument('--us', action='store_true')
     ap.add_argument('--build', action='store_true')
+    ap.add_argument('--rebuild-kr', action='store_true', help='수집 캐시만으로 국내 레코드를 다시 만든다')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--limit', type=int, default=20)
     ap.add_argument('--offset', type=int, default=0)
@@ -789,6 +817,26 @@ if __name__ == '__main__':
     a = ap.parse_args()
     if a.kr:
         run_kr(a.limit, a.offset, a.all, a.workers)
+    if a.rebuild_kr:
+        base = jload(os.path.join(ROOT, 'data', 'companies-kr.json'), {}) or {}
+        out = {}
+        skipped = []
+        for code in [c for c in base if str(c).isdigit()]:
+            if not os.path.exists(os.path.join(CACHE, 'kr_%s.json' % code)):
+                skipped.append(code)
+                continue
+            try:
+                rec = kr_build_record(kr_one(code, base))
+            except Exception as exc:
+                skipped.append(code)
+                continue
+            if rec:
+                out[str(code)] = rec
+            else:
+                skipped.append(code)
+        out['_skipped'] = skipped
+        jdump(os.path.join(ROOT, 'data', 'company-extras-kr.json'), out)
+        log('KR 재빌드', len(out) - 1, '건 · 건너뜀', len(skipped))
     if a.us:
         run_us_frames()
     if a.build:

@@ -1015,7 +1015,7 @@
         '<div class="rp-dash-top">' +
           '<div><span class="rp-eyebrow">EXECUTIVE DASHBOARD</span>' +
           '<h1 class="rp-dash-h">' + esc(c.name) + ', 한눈 브리핑</h1>' +
-          '<p class="rp-dash-sub">' + esc((c.market || '') + ' ' + (c.ticker || c.code || '')) + ' · ' + esc(d.asOf || '') + ' 기준 · 12-에이전트 검증</p></div>' +
+          '<p class="rp-dash-sub">' + esc((c.market || '') + ' ' + (c.ticker || c.code || '')) + ' · ' + esc((E.cover && E.cover.dateLine) || d.asOf || '') + ' · 12-에이전트 검증</p></div>' +
           '<div class="rp-dash-rate"><span class="rp-dr-r">' + esc(v.rating || '—') + '</span>' +
             '<b class="rp-dr-t">' + esc(String(v.target || '—')) + '</b>' +
             '<i>' + (up === null ? '목표주가' : '상승여력 ' + (up > 0 ? '+' : '') + H.fmt(up, 1) + '%') + '</i></div>' +
@@ -1026,7 +1026,7 @@
         '<div class="rp-tier">' +
           '<div class="rp-tier-i now"><span>01</span><b>한눈 요약</b><i>핵심 KPI · 판단 · 코멘트</i><em>이 장</em></div>' +
           '<div class="rp-tier-i"><span>02</span><b>핵심 분석</b><i>사업 · 재무 · 제품 · 동종업계</i><em data-toc="company">—</em></div>' +
-          '<div class="rp-tier-i"><span>03</span><b>디테일 부록</b><i>재무제표 3종 · 선행지표 · 자본배분</i><em data-toc="appendix">—</em></div>' +
+          '<div class="rp-tier-i"><span>03</span><b>디테일 부록</b><i>재무제표 3종 · 선행지표 · 자본배분</i><em data-toc="fsx">—</em></div>' +
         '</div>', 'rp-dash-chunk');
     })();
 
@@ -1356,13 +1356,17 @@
           chunks.push(fig('peers', r.peers.title, r.peers.source, 'peers.title', 'peers.source'));
         } else if (b.table === 'key' && r.keyTable) {
           const kt = r.keyTable;
+          /* 본문은 핵심 지표만 — 전체 3종은 부록 A로 접는다 (지면 밀도 규칙) */
+          const KEEP = /^(매출|영업이익|영업이익률|순이익|당기순이익|영업활동현금흐름|FCF|자산|자본)/;
+          const keyRows = kt.rows.filter(function (row) { return KEEP.test(String(row.label || '')); });
           chunks.push(table({
-            columns: ['구분'].concat(kt.columns), rows: kt.rows.map(function (row) {
+            columns: ['구분'].concat(kt.columns), rows: (keyRows.length >= 5 ? keyRows : kt.rows).map(function (row) {
               return [row.label].concat(row.values.map(function (v) {
                 return typeof v === 'number' ? H.fmt(v, decimalsFor(row.label)) : String(v);
               }));
             }),
-            title: '손익 요약', unit: (ccy === 'USD' ? 'USD $M · ' : 'KRW 억원 · ') + (r.company.fiscal || '연결 기준'),
+            title: '핵심 지표 요약', unit: (ccy === 'USD' ? 'USD $M · ' : 'KRW 억원 · ') + (r.company.fiscal || '연결 기준'),
+            note: '항목별 재무제표 3종(손익·재무상태·현금흐름)은 부록 A에 있습니다.' + (kt.note ? ' ' + kt.note : ''),
             src: finSrc.src, srcKind: finSrc.srcKind,
             note: kt.note, cls: 'key', emphRow: 0,
             pathFn: function (ri, ci) { return ci === 0 ? 'keyTable.rows.' + ri + '.label' : 'keyTable.rows.' + ri + '.values.' + (ci - 1); },
@@ -1370,20 +1374,42 @@
           }));
         } else if (b.table === 'product') {
           const D = E.deep || null;
-          const prods = (D && D.prod) || [];
-          if (prods.length) {
-            const top = prods.slice(0, 8);
-            const rows = top.map(function (p) {
-              return [p.n, p.d || '—', (p.share === null || p.share === undefined) ? '—' : H.fmt(p.share, p.share < 1 ? 2 : 1) + '%',
-                D && D.fs ? (String(r.company.currency) === 'USD' ? '10-K Item 1' : '주요제품 매출구성') : '공시'];
+          const rich = (c.products || []).filter(function (x) { return x && x.n; });
+          const agg = (D && D.prod) || [];
+          const shareOf = function (nm) {
+            const hit = agg.filter(function (a) { return String(a.n).replace(/\s/g, '') === String(nm).replace(/\s/g, ''); })[0];
+            return hit && hit.share !== null && hit.share !== undefined ? hit.share : null;
+          };
+          let rows = [];
+          let srcLabel = '';
+          if (rich.length) {
+            srcLabel = (ccy === 'USD' ? '10-K Item 1 Business' : '사업보고서 주요제품');
+            rows = rich.slice(0, 8).map(function (x) {
+              return [x.n, (x.d || x.u || ''), shareOf(x.n), srcLabel];
             });
+          } else if (agg.length) {
+            srcLabel = (ccy === 'USD' ? '10-K Item 1' : '주요제품 매출구성');
+            rows = agg.slice(0, 8).map(function (a) { return [a.n, a.d || '', a.share, srcLabel]; });
+          }
+          const withDesc = rows.filter(function (x) { return x[1]; }).length >= 2;
+          const withShare = rows.some(function (x) { return x[2] !== null && x[2] !== undefined; });
+          if (rows.length) {
+            const cols = ['제품 · 품목'].concat(withDesc ? ['용도 · 설명'] : []).concat(withShare ? ['매출 비중'] : []).concat(['출처']);
+            const body = rows.map(function (x) {
+              return [x[0]].concat(withDesc ? [x[1] || '—'] : [])
+                .concat(withShare ? [(x[2] === null || x[2] === undefined) ? '—' : H.fmt(x[2], x[2] < 1 ? 2 : 1) + '%'] : [])
+                .concat([x[3]]);
+            });
+            const align = ['name'].concat(withDesc ? ['name'] : []).concat(withShare ? ['num'] : []).concat(['name']);
             chunks.push(table({
-              columns: ['제품 · 품목', '용도 · 설명', '매출 비중', '출처'], rows: rows,
-              title: '대표 제품 · 품목', unit: '비중 ' + (String(r.company.currency) === 'USD' ? '매출 기준' : '매출 기준'),
-              note: (prods.length > 8 ? '상위 8개만 표시(전체 ' + prods.length + '개) · ' : '') + '비중이 공시되지 않은 종목은 —로 두었습니다.',
+              columns: cols, rows: body,
+              title: ccy === 'USD' ? '판매 제품 · 품목' : '판매 품목 · 사업부문',
+              unit: '매출 비중 기준 · 비중 미공시는 —',
+              note: (agg.length > 8 || rich.length > 8 ? '대표 8개만 표시 · ' : '') +
+                (withDesc ? '설명은 공시 원문 요약. ' : '') +
+                (withShare ? '' : '품목별 매출 비중은 공시에 없어 표시하지 않았습니다.') ,
               path: 'deep.prod.rows', cls: 'product',
-              src: String(r.company.currency) === 'USD' ? 'SEC 10-K Item 1 · 제품 설명' : '네이버금융 주요제품 매출구성', srcKind: 'est',
-              align: ['name', 'name', 'num', 'name']
+              src: srcLabel, srcKind: 'est', align: align
             }));
           } else if (r.productTable) {
             chunks.push(table({
@@ -1762,6 +1788,12 @@
       drawAllCharts();
       fixTableOverflow();
       if (preserveScroll && stageScroll) stageScroll.scrollTop = scrollTop;
+      /* 쓰기 연출 중 재조판이면 커서가 일하던 자리로 돌아간다 */
+      if (document.body.classList.contains('writing') && state.revealCount) {
+        const cl = $$('.rp-chunk', reportEl);
+        const t = cl[Math.min(cl.length - 1, Math.max(0, (state.revealCount || 1) - 1))];
+        if (t) { const r = t.getBoundingClientRect(); if (r.width) ensureVisible(r, 140); }
+      }
     });
     const ds = SRS.dataStatusFor ? SRS.dataStatusFor(r) : null;
     const chip = $('#dataChip');
@@ -2017,6 +2049,7 @@
     }
 
     function scrollTo(v) {
+      if (v === null) { scrollWant = null; return; }
       if (!blocked() && visible) scrollWant = v;
     }
 
@@ -2052,7 +2085,7 @@
     if (relBottom <= sb.height - m && relTop >= 40) return;      /* 이미 보인다 */
     /* 요소가 뷰포트 위쪽 34%에 오도록 절대 위치로 계산(반복 호출해도 수렴) */
     const want = Math.max(0, cur + relTop - Math.max(40, sb.height * 0.34));
-    if (Math.abs(want - cur) > 420) stageScroll.scrollTop = want;
+    if (Math.abs(want - cur) > 420) { Cursor.scrollTo(null); stageScroll.scrollTop = want; }
     else Cursor.scrollTo(want);
   }
 
@@ -2495,6 +2528,7 @@
   /* ============================================================ WRITER LOOP
      큐에 쌓인 블록을 한 번에 하나씩, 커서를 앞세워 채운다. */
   const Writer = { running: false };
+  let writeStarted = false;
 
   function revealNew() {
     if (!reportEl) return;
@@ -2513,7 +2547,7 @@
     const btn = $('#btnSkipWrite');
     if (btn) btn.hidden = false;
     Cursor.show();
-    if (!Writer.running) runWriter(writeGen);
+    if (!Writer.running) { writeStarted = true; runWriter(writeGen); }
   }
 
   async function runWriter(gen) {
@@ -2890,7 +2924,9 @@
         logLine(SRS.AGENTS[i].no, summary ? summary : '산출물 ' + SRS.AGENTS[i].artifacts.length + '종 생성 완료', 'ok');
         /* 에이전트가 산출물을 내는 시점에 지면이 채워진다 */
         if (!QA_FAST && state.report) {
-          renderReport(true);
+          /* 쓰기 연출 중에는 지면을 다시 조판하지 않는다 — 타이핑·커서가 끊기고 스크롤이 튄다.
+             지면 내용은 첫 렌더에 이미 완성돼 있고, finalize 에서 한 번 더 조판한다. */
+          if (!(writeStarted && document.body.classList.contains('writing'))) renderReport(true);
           revealNew();
         }
         if (!QA_FAST) await sleep(30);
@@ -2932,7 +2968,8 @@
     $('#btnStudio').disabled = false;
     if (QA_FAST) { window.__qaDone = true; window.__qaReport = report; }
     if (window.innerWidth < 900) setMobileView('report');
-    if (stageScroll) stageScroll.scrollTop = 0;
+    /* 쓰기 연출 중에는 스크롤을 처음으로 되돌리지 않는다(커서가 일하던 자리 유지) */
+    if (stageScroll && !document.body.classList.contains('writing')) stageScroll.scrollTop = 0;
   }
 
   /* ================================================================ PIPELINE MAP */
