@@ -891,6 +891,53 @@
     })();
 
     /* ----------------------------------------------------------- TABLES */
+    /* 수치 교차검증: 같은 표 안에서 산술 재계산이 가능한 값은 2경로로 확인한다.
+       - 비중/구성 열 합 = 100±1, 합계·계 행 = 열 합, 비중 변화 합 ≈ 0
+       검증 경로가 없는 표는 '단일 출처'로 정직하게 표시한다. */
+    function auditTable(cols, rows, title) {
+      const num = function (v) {
+        if (v === null || v === undefined) return null;
+        const t = String(v).replace(/[,₩$%\s]/g, '').replace(/[−–]/g, '-');
+        if (!/^[+-]?\d+(\.\d+)?$/.test(t)) return null;
+        return parseFloat(t);
+      };
+      let checked = 0, ok = 0;
+      cols.forEach(function (h, ci) {
+        if (ci === 0) return;
+        if (/비중 변화/.test(h)) {
+          const vals = rows.map(function (r) { return num(String(r[ci] || '').replace(/[^0-9.+-]/g, '')); }).filter(function (v) { return v !== null; });
+          if (vals.length >= 2) {
+            checked++;
+            if (Math.abs(vals.reduce(function (a, b) { return a + b; }, 0)) <= 0.6) ok++;
+          }
+          return;
+        }
+        if (/비중|구성|%/.test(h) && !/브랜드|포트폴리오/.test(title || '')) {
+          const vals = rows.map(function (r) { return num(String(r[ci] || '').replace('%', '')); }).filter(function (v) { return v !== null; });
+          if (vals.length >= 2 && vals.every(function (v) { return v >= 0 && v <= 100; })) {
+            checked++;
+            if (Math.abs(vals.reduce(function (a, b) { return a + b; }, 0) - 100) <= 1.2) ok++;
+          }
+        }
+      });
+      rows.forEach(function (row, ri) {
+        if (!/합계|^계$|총계/.test(String(row[0] || ''))) return;
+        cols.forEach(function (h, ci) {
+          if (ci === 0) return;
+          const total = num(row[ci]);
+          if (total === null) return;
+          let sum = 0, seen = 0;
+          rows.forEach(function (r2, rj) {
+            if (rj === ri) return;
+            const v = num(r2[ci]);
+            if (v !== null) { sum += v; seen++; }
+          });
+          if (seen >= 2) { checked++; if (Math.abs(sum - total) / Math.max(1, Math.abs(total)) <= 0.01) ok++; }
+        });
+      });
+      return { checked: checked, ok: ok };
+    }
+
     function table(opts) {
       const rawCols = opts.columns || [];
       const rawRows = opts.rows || [];
@@ -942,7 +989,12 @@
         }).join('') + '</tr>';
       }).join('');
       const srcBadge = opts.src ? '<span class="rp-dsrc ' + esc(opts.srcKind || 'est') + '">' + esc(opts.src) + '</span>' : '';
-      return chunk('<div class="rp-tcap"><span>' + esc(opts.title) + '</span><span>' + srcBadge + esc(opts.unit || '') + '</span></div>' +
+      const aud = auditTable(cols, rows, opts.title);
+      const vBadge = aud.checked
+        ? '<span class="rp-vsrc ' + (aud.ok === aud.checked ? 'ok' : 'bad') + '" title="표 안 산술 재계산으로 다시 확인한 수치">' +
+          (aud.ok === aud.checked ? '검증 ' + aud.ok + '/' + aud.checked : '교차검증 불일치 ' + (aud.checked - aud.ok) + '건') + '</span>'
+        : '<span class="rp-vsrc single" title="원본 소스가 하나여서 2경로 확인이 불가능한 수치">단일 출처</span>';
+      return chunk('<div class="rp-tcap"><span>' + esc(opts.title) + '</span><span>' + vBadge + srcBadge + esc(opts.unit || '') + '</span></div>' +
         '<div class="rp-tw"><table class="rp-table ' + (opts.cls || '') + (cols.length >= 8 ? ' dense' : '') + '" data-cols="' + cols.length + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
         (opts.note ? '<div class="rp-note">' + esc(opts.note) + '</div>' : ''), 'rp-table-chunk' + (opts.chunkCls ? ' ' + opts.chunkCls : ''));
     }
@@ -1998,7 +2050,7 @@
     $('#btnPptx').disabled = false;
     $('#btnPdf').disabled = false;
     $('#btnStudio').disabled = false;
-    if (QA_FAST) window.__qaDone = true;
+    if (QA_FAST) { window.__qaDone = true; window.__qaReport = report; }
     if (window.innerWidth < 900) setMobileView('report');
     if (stageScroll) stageScroll.scrollTop = 0;
   }

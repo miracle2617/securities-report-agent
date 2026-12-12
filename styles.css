@@ -2123,6 +2123,11 @@ body.pdf-mode .rp-page { width: 210mm !important; height: 297mm !important; min-
   .rp-chunk.is-fading, .rp-chunk.is-drawing .rp-table thead th { animation: none; }
 }
 
+/* 수치 교차검증 배지 */
+.rp-vsrc { display: inline-block; margin-right: 4pt; padding: 0 3pt; border-radius: 2pt; font-size: 6pt; font-weight: 700; letter-spacing: .02em; border: .5pt solid #CFE3D6; color: #2F7D52; background: #F2F8F4; }
+.rp-vsrc.single { border-color: #E2E6EC; color: #6F7A8A; background: #F7F9FB; }
+.rp-vsrc.bad { border-color: #F3C7B4; color: #9A3412; background: #FFF6EE; }
+
 /* ============================================================ RESEARCH REPLAY */
 .rb-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .rb-win { position: relative; border: 1px solid #26313F; border-radius: 8px; overflow: hidden; background: #0C1420; }
