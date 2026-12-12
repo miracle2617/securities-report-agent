@@ -3162,7 +3162,8 @@
 
     /* ---------- 3) 부록 — 선행지표·자본배분·지배구조·촉매·고객 ---------- */
     const mk = function (title, rows, note, src) {
-      return { title: title, columns: ['항목', '값'], rows: rows, note: note || '', src: src || '' };
+      const empty = (rows || []).every(function (r) { return r[1] === '—'; });
+      return { title: title, columns: ['항목', '값'], rows: rows, note: note || '', src: src || '', empty: empty };
     };
     const lastN = function (arr) {
       if (!Array.isArray(arr)) return null;

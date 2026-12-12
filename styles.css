@@ -3052,3 +3052,8 @@ html[data-theme="light"] .nnm-d-sum { background: #FBF1DC; border-left-color: #C
 
 /* 신경망 창이 열려 있으면 지면 위 가상 커서는 보이지 않는다 */
 body.nnm-lock #acCursor { display: none !important; }
+
+/* 부록 B — 값이 모두 미확인인 카드는 한 줄로 접는다 */
+.rp-card--empty { border-top-color: var(--rp-line2); background: #FCFCFD; }
+.rp-card--empty .rp-card-n { margin-top: 3pt; }
+.rp-card-un { font-size: 5.8pt; font-weight: 700; color: var(--rp-muted); border: .5pt solid var(--rp-line2); border-radius: 2pt; padding: 0 3pt; }

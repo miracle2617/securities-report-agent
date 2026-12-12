@@ -1682,6 +1682,12 @@
       const D = E.deep || (SRS.deepFor ? SRS.deepFor(r, SRS.extrasFor ? SRS.extrasFor(r) : null) : null);
       if (!D || !(D.detail || []).length) return;
       const cards = D.detail.map(function (t, ti) {
+        /* 값이 모두 미확인이면 표로 늘어놓지 않고 한 줄로 접는다 — 빈 칸이 많아 보이지 않게 */
+        if (t.empty) {
+          return '<div class="rp-card rp-card--empty"><div class="rp-card-h"><b>' + esc(t.title) + '</b>' +
+            '<span class="rp-card-un">미확인</span></div>' +
+            '<p class="rp-card-n">' + esc(t.note || '공개 자료에서 확인되지 않았습니다.') + '</p></div>';
+        }
         const rows = (t.rows || []).map(function (row) {
           return '<tr><th scope="row">' + ed('deep.detail.' + ti + '.' + t.rows.indexOf(row) + '.0', row[0]) + '</th>' +
             '<td>' + ed('deep.detail.' + ti + '.' + t.rows.indexOf(row) + '.1', row[1]) + '</td></tr>';
