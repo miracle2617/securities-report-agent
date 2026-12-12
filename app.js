@@ -17,13 +17,13 @@
   /* ============================================================ ANIMATION SPEED
      ★ 보고서 생성 애니메이션 전체 배율 — "조금 더 느리게/빠르게"는 이 숫자 하나만 고친다.
         1    = v13 기준 속도
-        1.25 = 1.25배 느리게 (현재, 2026-12-13)
+        1.5  = 1.5배 느리게 (현재, 2026-12-13 — 커서가 표·차트를 직접 그리는 연출)
      이 값을 바꾸면 타이핑 간격·문장부호 멈춤·표 스태거·차트 draw-on·KPI 카운트업·
      블록 사이 간격이 anim(ms) 를 통해 함께 늘어나고,
      커서 이동·링 파동·에이전트 노드 파동·청크 페이드는 아래에서 넣는 CSS 변수
      --anim-k (styles.css 의 calc(... * var(--anim-k))) 를 통해 함께 늘어난다.
      개별 시간값은 건드리지 말고 이 상수만 조정할 것. */
-  const ANIM_SPEED = 1.25;
+  const ANIM_SPEED = 1.5;
   function anim(ms) { return ms * ANIM_SPEED; }
   document.documentElement.style.setProperty('--anim-k', String(ANIM_SPEED));
 
@@ -102,15 +102,104 @@
 
   /* ================================================================ CHARTS */
   const COL = {
-    navy: '#1F3350', ink: '#121721', cobalt: '#1F3350', gold: '#D6336C',
+    navy: '#1F3350', ink: '#121721', cobalt: '#1F3350', gold: '#A9812F',
     slate: '#4C5768', muted: '#8B95A3', grid: '#EFF2F6', light: '#F5F7F9',
-    mid: '#8FA0B8', pale: '#C7D0DC', red: '#D6336C', rose: '#D6336C',
+    mid: '#8FA0B8', pale: '#C7D0DC', red: '#A9812F', rose: '#A9812F',
     steel: '#C7D0DC', soft: '#EEF1F5'
+  };
+
+  /* ======================================================== CHART DRAW FX
+     차트를 커서가 직접 그리는 것처럼 단계적으로 그리기 위한 상태.
+     on=false(기본)이면 헬퍼가 원래의 ctx 호출을 그대로 실행하므로,
+     최종 픽셀은 애니메이션 없이 그린 결과와 완전히 같다. */
+  const CFX = {
+    on: false,
+    probe: false,
+    p: [],
+    k: 0,
+    marks: [],
+    begin: function () { this.k = 0; },
+    reset: function () {
+      this.on = false; this.probe = false; this.p = []; this.k = 0; this.marks = [];
+    },
+    /* 마크 등록 + 이번 마크의 진행도. probe 패스에서는 좌표만 모은다. */
+    step: function (kind, geom) {
+      const i = this.k++;
+      if (this.probe) { geom.kind = kind; this.marks[i] = geom; return 0; }
+      if (!this.on) return 1;
+      const v = this.p[i];
+      return v === undefined ? 0 : v;
+    },
+    /* 세로 막대: 기준선(base)에서 위/아래로 자란다(살짝 오버슈트) */
+    vbar: function (x, y, w, h, base) {
+      if (!this.on) return { x: x, y: y, w: w, h: h, p: 1 };
+      const p = this.step('vbar', { x: x, y: y, w: w, h: h, base: base });
+      const hh = h * (p >= 1 ? 1 : easeOutBack(p));
+      if (y + h <= base + 0.6) return { x: x, y: base - hh, w: w, h: hh, p: p };
+      if (y >= base - 0.6) return { x: x, y: base, w: w, h: hh, p: p };
+      return { x: x, y: y, w: w, h: hh, p: p };
+    },
+    /* 가로 막대: 왼쪽에서 오른쪽으로 차오른다 */
+    hbar: function (x, y, w, h) {
+      if (!this.on) return { x: x, y: y, w: w, h: h, p: 1 };
+      const p = this.step('hbar', { x: x, y: y, w: w, h: h });
+      const e = p >= 1 ? 1 : easeOutCubic(p);
+      return { x: x, y: y, w: Math.max(0.5, w * e), h: h, p: p };
+    },
+    /* 값 라벨: 막대가 자란 뒤에 떠오른다 */
+    a: function (p) {
+      if (!this.on) return 1;
+      return clamp01((p - 0.58) / 0.42);
+    },
+    /* 꺾은선: 커서가 선 끝을 끌고 가듯 부분만 그린다 */
+    poly: function (ctx, pts) {
+      if (!pts || !pts.length) return 1;
+      if (!this.on) {
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) { if (i) ctx.lineTo(pts[i][0], pts[i][1]); else ctx.moveTo(pts[i][0], pts[i][1]); }
+        ctx.stroke();
+        return 1;
+      }
+      const p = this.step('line', { pts: pts });
+      if (p <= 0) return 0;
+      const seg = [];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        seg.push(d); total += d;
+      }
+      let want = total * clamp01(p);
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) {
+        if (want >= seg[i - 1]) { ctx.lineTo(pts[i][0], pts[i][1]); want -= seg[i - 1]; }
+        else {
+          const f = seg[i - 1] ? want / seg[i - 1] : 0;
+          ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f);
+          break;
+        }
+      }
+      ctx.stroke();
+      return p;
+    },
+    /* 점: 선이 지나간 뒤 톡 튀어나온다 */
+    pt: function (x, y, r) {
+      if (!this.on) return { x: x, y: y, r: r, p: 1 };
+      const p = this.step('pt', { x: x, y: y, r: r });
+      const e = p >= 1 ? 1 : easeOutBack(p);
+      return { x: x, y: y, r: r * (0.25 + 0.75 * e), p: p };
+    },
+    /* 도넛 조각: 커서 진행에 맞춰 부채꼴이 열린다 */
+    wedge: function (cx, cy, r, a0, a1) {
+      if (!this.on) return { a1: a1, p: 1 };
+      const p = this.step('arc', { cx: cx, cy: cy, r: r, a0: a0, a1: a1 });
+      return { a1: a0 + (a1 - a0) * (p >= 1 ? 1 : easeOutCubic(p)), p: p };
+    }
   };
 
   const Charts = {
     dpr: 2,
-    palette: ['#1F3350', '#D6336C', '#8FA0B8', '#C7D0DC', '#5C7796', '#E7C6D2', '#B9C4D2'],
+    palette: ['#1F3350', '#A9812F', '#8FA0B8', '#C7D0DC', '#5C7796', '#E7C6D2', '#B9C4D2'],
 
     setup(canvas) {
       const holder = canvas.parentElement;
@@ -154,6 +243,7 @@
 
     draw(canvas, type, data) {
       if (!canvas || !data) return;
+      CFX.begin();
       const { ctx, w, h } = Charts.setup(canvas);
       const st = data.style || {};
       if (type === 'annual') Charts.annual(ctx, w, h, data, st);
@@ -194,38 +284,44 @@
 
       if (type !== 'line') {
         rev.forEach((v, i) => {
-          const bh = Math.max(1, (v / max) * ph);
+          const bhF = Math.max(1, (v / max) * ph);
           const x = pad.l + band * i + band / 2 - bw / 2;
-          const y = pad.t + ph - bh;
+          const yF = pad.t + ph - bhF;
+          const g = CFX.vbar(x, yF, bw, bhF, pad.t + ph);
+          const bh = g.h, y = g.y;
           const forecast = i >= n - 2;
           if (forecast) {
             ctx.fillStyle = '#fff';
             ctx.fillRect(x, y, bw, bh);
             Charts.hatch(ctx, x, y, bw, bh, '#E7A8BE');
             ctx.strokeStyle = COL.rose; ctx.lineWidth = 0.9;
-            ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+            ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, Math.max(0, bh - 1));
           } else {
             ctx.fillStyle = i === n - 3 ? barColor2 : barColor;
             ctx.fillRect(x, y, bw, bh);
           }
-          if (st.showValues !== false) {
+          const ap = CFX.a(g.p);
+          if (st.showValues !== false && ap > 0) {
             const txt = H.chartMoney(v, d.unit);
+            ctx.save();
+            ctx.globalAlpha = ap;
             ctx.font = Charts.font(9.2, 700); ctx.textAlign = 'center';
             if (forecast) {
               /* 추정 막대: 값 라벨을 막대 아래쪽에 두어 이익률 라벨과 겹치지 않게 한다 */
               const tw = ctx.measureText(txt).width;
-              const ty = bh > 34 ? y + bh - 11 : y - 9;
-              if (bh > 34) {
+              const ty = bhF > 34 ? yF + bhF - 11 : yF - 9;
+              if (bhF > 34) {
                 ctx.fillStyle = 'rgba(255,255,255,.94)';
                 ctx.fillRect(x + bw / 2 - tw / 2 - 3, ty - 7, tw + 6, 14);
               }
               ctx.fillStyle = COL.rose;
               ctx.fillText(txt, x + bw / 2, ty);
             } else {
-              const inside = bh > 34;
+              const inside = bhF > 34;
               ctx.fillStyle = inside ? '#fff' : COL.ink;
-              ctx.fillText(txt, x + bw / 2, inside ? y + bh - 11 : y - 9);
+              ctx.fillText(txt, x + bw / 2, inside ? yF + bhF - 11 : yF - 9);
             }
+            ctx.restore();
           }
         });
       }
@@ -240,38 +336,45 @@
 
       if (type === 'line') {
         ctx.strokeStyle = barColor2; ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        rev.forEach((v, i) => { i ? ctx.lineTo(xAt(i), pad.t + ph - (v / max) * ph) : ctx.moveTo(xAt(i), pad.t + ph - (v / max) * ph); });
-        ctx.stroke();
+        CFX.poly(ctx, rev.map((v, i) => [xAt(i), pad.t + ph - (v / max) * ph]));
         rev.forEach((v, i) => {
           const x = xAt(i), y = pad.t + ph - (v / max) * ph;
-          ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+          const q = CFX.pt(x, y, 3.2);
+          if (q.p <= 0) return;
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
           ctx.fillStyle = '#fff'; ctx.fill();
           ctx.strokeStyle = barColor2; ctx.lineWidth = 2; ctx.stroke();
-          if (st.showValues !== false) {
+          const ap = CFX.a(q.p);
+          if (st.showValues !== false && ap > 0) {
+            ctx.save(); ctx.globalAlpha = ap;
             ctx.fillStyle = barColor2; ctx.font = Charts.font(8.8, 700); ctx.textAlign = 'center';
             ctx.fillText(H.chartMoney(v, d.unit), x, y - 10);
+            ctx.restore();
           }
         });
       }
 
       if (type !== 'bar' && opm.length) {
         ctx.strokeStyle = lineColor; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
-        ctx.beginPath();
-        opm.forEach((v, i) => { i ? ctx.lineTo(xAt(i), yAt(v)) : ctx.moveTo(xAt(i), yAt(v)); });
-        ctx.stroke();
+        CFX.poly(ctx, opm.map((v, i) => [xAt(i), yAt(v)]));
         opm.forEach((v, i) => {
-          ctx.beginPath(); ctx.arc(xAt(i), yAt(v), 3.6, 0, Math.PI * 2);
+          const q = CFX.pt(xAt(i), yAt(v), 3.6);
+          if (q.p <= 0) return;
+          const k = q.r / 3.6;
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
           ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = lineColor; ctx.lineWidth = 1.6; ctx.stroke();
-          ctx.beginPath(); ctx.arc(xAt(i), yAt(v), 1.5, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(q.x, q.y, 1.5 * k, 0, Math.PI * 2);
           ctx.fillStyle = lineColor; ctx.fill();
-          if (st.showValues !== false) {
+          const ap = CFX.a(q.p);
+          if (st.showValues !== false && ap > 0) {
             const pct = H.fmt(v, 1) + '%';
+            ctx.save(); ctx.globalAlpha = ap;
             ctx.font = Charts.font(8.4, 700); ctx.textAlign = 'center';
             const barTop = pad.t + ph - (rev[i] / max) * ph;
             const above = yAt(v) - 13 > pad.t + 4 && Math.abs(yAt(v) - 12 - barTop) > 12;
             ctx.fillStyle = lineColor;
             ctx.fillText(pct, xAt(i), above ? yAt(v) - 12 : yAt(v) + 13);
+            ctx.restore();
           }
         });
       }
@@ -321,16 +424,22 @@
           const y = pad.t + rowH * i + (rowH - bh) / 2;
           ctx.fillStyle = COL.soft;
           ctx.fillRect(pad.l, y, pw, bh);
-          const bw = Math.max(2, (values[i] / max) * pw);
+          const bwF = Math.max(2, (values[i] / max) * pw);
+          const g = CFX.hbar(pad.l, y, bwF, bh);
           ctx.fillStyle = pal[i % pal.length];
-          ctx.fillRect(pad.l, y, bw, bh);
+          ctx.fillRect(pad.l, y, g.w, bh);
           ctx.fillStyle = COL.ink; ctx.font = Charts.font(8.6, 600); ctx.textAlign = 'right';
           const label = l.length > 13 ? l.slice(0, 13) + '…' : l;
           ctx.fillText(label, pad.l - 8, y + bh / 2);
-          const pct = ((values[i] / total) * 100).toFixed(1) + '%';
-          ctx.font = Charts.font(8.8, 700); ctx.textAlign = 'left';
-          ctx.fillStyle = i === 0 ? COL.rose : COL.slate;
-          ctx.fillText(pct, pad.l + bw + 6, y + bh / 2);
+          const ap = CFX.a(g.p);
+          if (ap > 0) {
+            const pct = ((values[i] / total) * 100).toFixed(1) + '%';
+            ctx.save(); ctx.globalAlpha = ap;
+            ctx.font = Charts.font(8.8, 700); ctx.textAlign = 'left';
+            ctx.fillStyle = i === 0 ? COL.rose : COL.slate;
+            ctx.fillText(pct, pad.l + bwF + 6, y + bh / 2);
+            ctx.restore();
+          }
         });
         return;
       }
@@ -342,15 +451,20 @@
       const inner = type === 'pie' ? 0 : r * 0.64;
 
       let angle = -Math.PI / 2;
+      let lastP = 0;
       values.forEach((v, i) => {
         const a = (v / total) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, r, angle, angle + a);
-        ctx.closePath();
-        ctx.fillStyle = pal[i % pal.length];
-        ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+        const w = CFX.wedge(cx, cy, r, angle, angle + a);
+        lastP = w.p;
+        if (w.p > 0) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, angle, w.a1);
+          ctx.closePath();
+          ctx.fillStyle = pal[i % pal.length];
+          ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+        }
         angle += a;
       });
       if (inner > 0) {
@@ -358,10 +472,13 @@
         ctx.arc(cx, cy, inner, 0, Math.PI * 2);
         ctx.fillStyle = '#fff'; ctx.fill();
         ctx.textAlign = 'center';
+        const ap = CFX.a(lastP);
+        ctx.save(); ctx.globalAlpha = ap;
         ctx.fillStyle = COL.ink; ctx.font = Charts.font(wide ? 13 : 12, 800);
         ctx.fillText(d.total || '', cx, cy - 6);
         ctx.fillStyle = COL.muted; ctx.font = Charts.font(7.6, 500);
         ctx.fillText(d.totalLabel || '', cx, cy + 8);
+        ctx.restore();
       }
 
       const items = labels.map((l, i) => ({ label: l, value: values[i], pct: (values[i] / total) * 100, color: pal[i % pal.length] }));
@@ -429,15 +546,19 @@
           const y = pad.t + rowH * i + (rowH - bh) / 2;
           ctx.fillStyle = COL.soft;
           ctx.fillRect(x0, y, pw, bh);
-          const bw = Math.max(2, (v / max) * pw);
+          const bwF = Math.max(2, (v / max) * pw);
+          const g = CFX.hbar(x0, y, bwF, bh);
           ctx.fillStyle = i === highlight ? hiColor : barColor;
-          ctx.fillRect(x0, y, bw, bh);
-          if (st.showValues !== false) {
+          ctx.fillRect(x0, y, g.w, bh);
+          const ap = CFX.a(g.p);
+          if (st.showValues !== false && ap > 0) {
+            ctx.save(); ctx.globalAlpha = ap;
             ctx.fillStyle = i === highlight ? hiColor : COL.slate;
             ctx.font = Charts.font(8.2, i === highlight ? 800 : 600);
             ctx.textAlign = 'left';
             const txt = both ? (p === 0 ? Number(v).toFixed(1) : Number(v).toFixed(2)) : (type === 'pbr' ? Number(v).toFixed(2) : Number(v).toFixed(1));
-            ctx.fillText(txt, Math.min(x0 + bw + 4, x0 + pw - 20), y + bh / 2);
+            ctx.fillText(txt, Math.min(x0 + bwF + 4, x0 + pw - 20), y + bh / 2);
+            ctx.restore();
           }
         });
       });
@@ -477,29 +598,38 @@
     const bw = Math.min(46, band * 0.46);
     years.forEach(function (yr, i) {
       const cx = pad.l + band * i + band / 2;
-      const bh = Math.max(1, (series[i] / max) * ph);
-      const y = pad.t + ph - bh;
+      const bhF = Math.max(1, (series[i] / max) * ph);
+      const yF = pad.t + ph - bhF;
+      const g = CFX.vbar(cx - bw / 2, yF, bw, bhF, pad.t + ph);
       ctx.fillStyle = '#C7D0DC';
-      ctx.fillRect(cx - bw / 2, y, bw, bh);
-      ctx.fillStyle = COL.slate; ctx.font = Charts.font(8.4, 700); ctx.textAlign = 'center';
-      const txt = H.chartLabel(series[i], unit);
-      const tw = ctx.measureText(txt).width;
-      ctx.fillStyle = bh > 22 ? '#FFFFFF' : COL.slate;
-      ctx.fillText(txt, cx, bh > 22 ? y + 12 : y - 8);
+      ctx.fillRect(cx - bw / 2, g.y, bw, g.h);
+      const ap = CFX.a(g.p);
+      if (ap > 0) {
+        ctx.save(); ctx.globalAlpha = ap;
+        ctx.fillStyle = COL.slate; ctx.font = Charts.font(8.4, 700); ctx.textAlign = 'center';
+        const txt = H.chartLabel(series[i], unit);
+        ctx.fillStyle = bhF > 22 ? '#FFFFFF' : COL.slate;
+        ctx.fillText(txt, cx, bhF > 22 ? yF + 12 : yF - 8);
+        ctx.restore();
+      }
       ctx.fillStyle = COL.slate; ctx.font = Charts.font(8.4, 600);
       ctx.fillText(yr, cx, pad.t + ph + 13);
     });
     const xAt = function (i) { return pad.l + band * i + band / 2; };
     const yAt = function (v) { return pad.t + ph - (v / maxC) * ph; };
     ctx.strokeStyle = COL.rose; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    company.forEach(function (v, i) { i ? ctx.lineTo(xAt(i), yAt(v)) : ctx.moveTo(xAt(i), yAt(v)); });
-    ctx.stroke();
+    CFX.poly(ctx, company.map(function (v, i) { return [xAt(i), yAt(v)]; }));
     company.forEach(function (v, i) {
-      ctx.beginPath(); ctx.arc(xAt(i), yAt(v), 3.4, 0, Math.PI * 2);
+      const q = CFX.pt(xAt(i), yAt(v), 3.4);
+      if (q.p <= 0) return;
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
       ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = COL.rose; ctx.lineWidth = 1.7; ctx.stroke();
+      const ap = CFX.a(q.p);
+      if (ap <= 0) return;
+      ctx.save(); ctx.globalAlpha = ap;
       ctx.fillStyle = COL.rose; ctx.font = Charts.font(8, 700); ctx.textAlign = 'center';
       ctx.fillText(H.chartLabel(v, unit), xAt(i), yAt(v) - 11);
+      ctx.restore();
     });
     ctx.textAlign = 'left';
     ctx.fillStyle = '#C7D0DC'; ctx.fillRect(pad.l, 9, 9, 8);
@@ -546,8 +676,10 @@
       [[op[i], COL.navy], [ocf[i], '#8FA0B8'], [fcf[i], COL.rose]].forEach(function (pair, k) {
         const v = Number(pair[0]) || 0;
         const x = cx + (k - 1) * (bw + 3) - bw / 2;
-        const bh = Math.abs(v / span) * ph;
-        const y = v >= 0 ? zero - bh : zero;
+        const bhF = Math.abs(v / span) * ph;
+        const yF = v >= 0 ? zero - bhF : zero;
+        const g = CFX.vbar(x, yF, bw, bhF, zero);
+        const y = g.y, bh = g.h;
         if (k === 2) {
           ctx.fillStyle = '#fff'; ctx.fillRect(x, y, bw, bh);
           Charts.hatch(ctx, x, y, bw, bh, '#E7A8BE');
@@ -555,10 +687,13 @@
         } else {
           ctx.fillStyle = pair[1]; ctx.fillRect(x, y, bw, bh);
         }
-        if (n <= 4) {
+        const ap = CFX.a(g.p);
+        if (n <= 4 && ap > 0) {
+          ctx.save(); ctx.globalAlpha = ap;
           ctx.fillStyle = k === 2 ? COL.rose : COL.slate;
           ctx.font = Charts.font(7.4, 700); ctx.textAlign = 'center';
-          ctx.fillText(H.chartLabel(v, unit), x + bw / 2, v >= 0 ? y - 7 : y + bh + 9);
+          ctx.fillText(H.chartLabel(v, unit), x + bw / 2, v >= 0 ? yF - 7 : yF + bhF + 9);
+          ctx.restore();
         }
       });
       ctx.fillStyle = COL.slate; ctx.font = Charts.font(8.4, 600); ctx.textAlign = 'center';
@@ -594,23 +729,29 @@
       ctx.fillText(name, pad.l - 8, y);
       ctx.fillStyle = COL.soft; ctx.fillRect(pad.l, y - bh * 1.5, pw, bh);
       ctx.fillStyle = COL.soft; ctx.fillRect(pad.l, y + bh * 0.5, pw, bh);
-      const ow = Math.max(1, (ours[i] / max) * pw);
-      const rw = Math.max(1, (rivals[i] / max) * pw);
-      ctx.fillStyle = COL.navy; ctx.fillRect(pad.l, y - bh * 1.5, ow, bh);
-      ctx.fillStyle = '#C7D0DC'; ctx.fillRect(pad.l, y + bh * 0.5, rw, bh);
+      const owF = Math.max(1, (ours[i] / max) * pw);
+      const rwF = Math.max(1, (rivals[i] / max) * pw);
+      const go = CFX.hbar(pad.l, y - bh * 1.5, owF, bh);
+      const gr = CFX.hbar(pad.l, y + bh * 0.5, rwF, bh);
+      ctx.fillStyle = COL.navy; ctx.fillRect(pad.l, y - bh * 1.5, go.w, bh);
+      ctx.fillStyle = '#C7D0DC'; ctx.fillRect(pad.l, y + bh * 0.5, gr.w, bh);
+      const ap = CFX.a(Math.min(go.p, gr.p));
+      if (ap <= 0) return;
+      ctx.save(); ctx.globalAlpha = ap;
       ctx.font = Charts.font(8, 700);
       const labO = H.chartMoney(ours[i], d.unit);
       const labR = H.chartMoney(rivals[i], d.unit);
       const twO = ctx.measureText(labO).width;
       const twR = ctx.measureText(labR).width;
-      const insideO = pad.l + ow + 5 + twO > pad.l + pw;
-      const insideR = pad.l + rw + 5 + twR > pad.l + pw;
+      const insideO = pad.l + owF + 5 + twO > pad.l + pw;
+      const insideR = pad.l + rwF + 5 + twR > pad.l + pw;
       ctx.textAlign = insideO ? 'right' : 'left';
       ctx.fillStyle = COL.navy;
-      ctx.fillText(labO, insideO ? pad.l + ow - 5 : pad.l + ow + 5, y - bh);
+      ctx.fillText(labO, insideO ? pad.l + owF - 5 : pad.l + owF + 5, y - bh);
       ctx.textAlign = insideR ? 'right' : 'left';
       ctx.fillStyle = COL.muted;
-      ctx.fillText(labR, insideR ? pad.l + rw - 5 : pad.l + rw + 5, y + bh);
+      ctx.fillText(labR, insideR ? pad.l + rwF - 5 : pad.l + rwF + 5, y + bh);
+      ctx.restore();
     });
     ctx.textAlign = 'left';
     ctx.fillStyle = COL.navy; ctx.fillRect(pad.l, 7, 9, 7);
@@ -655,9 +796,14 @@
     }
     pts.forEach(function (p, i) {
       const x = px(p.x), y = py(p.y);
-      ctx.beginPath(); ctx.arc(x, y, p.hi ? 5.2 : 4, 0, Math.PI * 2);
+      const g = CFX.pt(x, y, p.hi ? 5.2 : 4);
+      if (g.p <= 0) return;
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
       ctx.fillStyle = p.hi ? COL.rose : COL.navy; ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.stroke();
+      const ap = CFX.a(g.p);
+      if (ap <= 0) return;
+      ctx.save(); ctx.globalAlpha = ap;
       ctx.fillStyle = p.hi ? COL.rose : COL.ink;
       ctx.font = Charts.font(p.hi ? 8.4 : 8, p.hi ? 800 : 600);
       let above = false;
@@ -666,6 +812,7 @@
       }
       ctx.textAlign = 'left';
       ctx.fillText(p.label, x + 7, above ? y - 9 : y - 2);
+      ctx.restore();
     });
     ctx.fillStyle = COL.muted; ctx.font = Charts.font(7.6, 600); ctx.textAlign = 'center';
     ctx.fillText(d.xLabel || '', pad.l + pw / 2, pad.t + ph + 31);
@@ -834,6 +981,53 @@
         '<span class="rp-badge-cover">' + badgeFor(r) + '</span>';
       reportEl.appendChild(el);
       pages.push({ el: el, body: null, label: 'COVER' });
+    })();
+
+    /* ------------------------------------------------- EXECUTIVE DASHBOARD
+       1단 — 첫 장에서 6~8개 KPI와 한 줄 코멘트만 보고 판단이 서게 한다.
+       나머지 항목은 본문이 아니라 부록 표로 접어 둔다. */
+    (function dashboard() {
+      const D = E.deep || (SRS.deepFor ? SRS.deepFor(r, SRS.extrasFor ? SRS.extrasFor(r) : null) : null);
+      if (!D || !D.dash) return;
+      const d = D.dash;
+      const v = d.verdict || {};
+      const kp = (d.kpis || []).slice(0, 6).map(function (k, i) {
+        const big = String(k.v || '').length > 11;
+        return '<div class="rp-dk">' +
+          '<span class="rp-dk-l">' + esc(k.l) + '</span>' +
+          '<b class="rp-dk-v' + (big ? ' sm' : '') + '">' + esc(k.v) + '</b>' +
+          '<i class="rp-dk-s">' + esc(k.s) + '</i>' +
+          '<u class="rp-dk-src">' + esc(k.src || '') + '</u>' +
+          '</div>';
+      }).join('');
+      const notes = (d.notes || []).slice(0, 4).map(function (t) {
+        return '<li>' + esc(t) + '</li>';
+      }).join('');
+      const up = (function () {
+        const p = Number(c.price), t = Number(v.target);
+        if (!isFinite(p) || !isFinite(t) || !p) return null;
+        return (t / p - 1) * 100;
+      })();
+      const page = addPage('EXECUTIVE DASHBOARD');
+      page.el.setAttribute('data-key', 'dash');
+      page.el.classList.add('rp-dash-page');
+      page.body.innerHTML = chunk(
+        '<div class="rp-dash-top">' +
+          '<div><span class="rp-eyebrow">EXECUTIVE DASHBOARD</span>' +
+          '<h1 class="rp-dash-h">' + esc(c.name) + ', 한눈 브리핑</h1>' +
+          '<p class="rp-dash-sub">' + esc((c.market || '') + ' ' + (c.ticker || c.code || '')) + ' · ' + esc(d.asOf || '') + ' 기준 · 12-에이전트 검증</p></div>' +
+          '<div class="rp-dash-rate"><span class="rp-dr-r">' + esc(v.rating || '—') + '</span>' +
+            '<b class="rp-dr-t">' + esc(String(v.target || '—')) + '</b>' +
+            '<i>' + (up === null ? '목표주가' : '상승여력 ' + (up > 0 ? '+' : '') + H.fmt(up, 1) + '%') + '</i></div>' +
+        '</div>' +
+        '<div class="rp-dash-kpis">' + kp + '</div>' +
+        '<div class="rp-dash-verdict"><span>종합 판단</span><p>' + esc(v.thesis || '') + '</p></div>' +
+        '<div class="rp-dash-notes"><div class="rp-dn-h">한 줄 코멘트</div><ul>' + notes + '</ul></div>' +
+        '<div class="rp-tier">' +
+          '<div class="rp-tier-i now"><span>01</span><b>한눈 요약</b><i>핵심 KPI · 판단 · 코멘트</i><em>이 장</em></div>' +
+          '<div class="rp-tier-i"><span>02</span><b>핵심 분석</b><i>사업 · 재무 · 제품 · 동종업계</i><em data-toc="company">—</em></div>' +
+          '<div class="rp-tier-i"><span>03</span><b>디테일 부록</b><i>재무제표 3종 · 선행지표 · 자본배분</i><em data-toc="appendix">—</em></div>' +
+        '</div>', 'rp-dash-chunk');
     })();
 
     /* --------------------------------------------------------- CONTENTS */
@@ -1174,13 +1368,31 @@
             pathFn: function (ri, ci) { return ci === 0 ? 'keyTable.rows.' + ri + '.label' : 'keyTable.rows.' + ri + '.values.' + (ci - 1); },
             align: ['name'].concat(kt.columns.map(function () { return 'num'; }))
           }));
-        } else if (b.table === 'product' && r.productTable) {
-          chunks.push(table({
-            columns: r.productTable.columns, rows: r.productTable.rows,
-            title: '제품·사업 포트폴리오', unit: (ccy === 'USD' ? '단위: USD' : '단위: 원'),
-            note: r.productTable.note, path: 'productTable.rows', cls: 'product',
-            align: ['name', 'name', 'num', 'name']
-          }));
+        } else if (b.table === 'product') {
+          const D = E.deep || null;
+          const prods = (D && D.prod) || [];
+          if (prods.length) {
+            const top = prods.slice(0, 8);
+            const rows = top.map(function (p) {
+              return [p.n, p.d || '—', (p.share === null || p.share === undefined) ? '—' : H.fmt(p.share, p.share < 1 ? 2 : 1) + '%',
+                D && D.fs ? (String(r.company.currency) === 'USD' ? '10-K Item 1' : '주요제품 매출구성') : '공시'];
+            });
+            chunks.push(table({
+              columns: ['제품 · 품목', '용도 · 설명', '매출 비중', '출처'], rows: rows,
+              title: '대표 제품 · 품목', unit: '비중 ' + (String(r.company.currency) === 'USD' ? '매출 기준' : '매출 기준'),
+              note: (prods.length > 8 ? '상위 8개만 표시(전체 ' + prods.length + '개) · ' : '') + '비중이 공시되지 않은 종목은 —로 두었습니다.',
+              path: 'deep.prod.rows', cls: 'product',
+              src: String(r.company.currency) === 'USD' ? 'SEC 10-K Item 1 · 제품 설명' : '네이버금융 주요제품 매출구성', srcKind: 'est',
+              align: ['name', 'name', 'num', 'name']
+            }));
+          } else if (r.productTable) {
+            chunks.push(table({
+              columns: r.productTable.columns, rows: (r.productTable.rows || []).slice(0, 8),
+              title: '제품·사업 포트폴리오', unit: (ccy === 'USD' ? '단위: USD' : '단위: 원'),
+              note: r.productTable.note, path: 'productTable.rows', cls: 'product',
+              align: ['name', 'name', 'num', 'name']
+            }));
+          }
         } else if (b.table === 'peers' && r.peerTable) {
           chunks.push(table({
             columns: r.peerTable.columns, rows: r.peerTable.rows,
@@ -1399,6 +1611,62 @@
     })();
 
     /* ---------------------------------------------------------- APPENDIX */
+    /* 3단 — 디테일 부록 A: 재무제표 3종(항목별 · 2경로 대조) */
+    (function deepFs() {
+      const D = E.deep || (SRS.deepFor ? SRS.deepFor(r, SRS.extrasFor ? SRS.extrasFor(r) : null) : null);
+      if (!D || !D.fs) return;
+      const F = D.fs;
+      const cols = ['항목'].concat(F.periods || []).concat([F.qlabel || '최근 분기']);
+      const chk = F.chk || [0, 0];
+      const okAll = chk[0] > 0 && chk[1] === chk[0];
+      const vBadge = chk[0]
+        ? '<span class="rp-vsrc ' + (okAll ? 'ok' : 'bad') + '">2경로 대조 ' + chk[1] + '/' + chk[0] + '</span>'
+        : '<span class="rp-vsrc single">단일 출처</span>';
+      const box = function (t, label) {
+        if (!t || !(t.rows || []).length) return '';
+        const head = cols.map(function (v, i) { return '<th class="' + (i ? 'num' : 'name') + '">' + esc(v) + '</th>'; }).join('');
+        const body = t.rows.map(function (row) {
+          return '<tr>' + row.map(function (cell, ci) {
+            return '<td class="' + (ci ? 'num' : 'name') + '">' + (ci ? ed('deep.fs.' + label + '.' + t.rows.indexOf(row) + '.' + ci, cell) : ed('deep.fs.' + label + '.' + t.rows.indexOf(row) + '.0', cell)) + '</td>';
+          }).join('') + '</tr>';
+        }).join('');
+        return '<div class="rp-appx-block"><div class="rp-tcap"><span>' + esc(t.title) + '</span><span>' + esc(F.unit) + '</span></div>' +
+          '<table class="rp-table is-small"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+      };
+      const gap = [F.why && F.why.fs ? '' : '',
+        '빈 칸(—)은 소스에 값이 없는 항목입니다. 표시된 값은 두 경로로 대조해 일치한 것만 남겼고, 어긋난 값은 사유 없이 싣지 않았습니다.'].filter(Boolean).join(' ');
+      const chunks = [
+        chunk('<div class="rp-eyebrow">부록 A&nbsp;&nbsp;FINANCIAL STATEMENTS</div>' +
+          '<div class="rp-appx-head"><h1 class="rp-h1">재무제표 3종 — ' + (F.periods || []).length + '개년 + 최근 분기</h1>' + vBadge + '</div>' +
+          '<p class="rp-lead">손익계산서·재무상태표·현금흐름표를 항목별로 싣었습니다. 단위 ' + esc(F.unit) + ' · ' +
+          (String(r.company.currency) === 'USD' ? 'SEC XBRL(10-K·10-Q)' : 'K-IFRS 연결(네이버금융 재무분석·주요재무정보)') + '.</p>'),
+        chunk(box(F.is, 'is')), chunk(box(F.bs, 'bs')), chunk(box(F.cf, 'cf')),
+        chunk('<div class="rp-note rp-appx-note">' + esc(gap) + '</div>')
+      ];
+      flow('부록 A  재무제표', chunks, 'fsx', 'rp-app');
+    })();
+
+    /* 3단 — 디테일 부록 B: 선행지표·자본배분·지배구조·촉매·고객 집중도 */
+    (function deepDetail() {
+      const D = E.deep || (SRS.deepFor ? SRS.deepFor(r, SRS.extrasFor ? SRS.extrasFor(r) : null) : null);
+      if (!D || !(D.detail || []).length) return;
+      const cards = D.detail.map(function (t, ti) {
+        const rows = (t.rows || []).map(function (row) {
+          return '<tr><th scope="row">' + ed('deep.detail.' + ti + '.' + t.rows.indexOf(row) + '.0', row[0]) + '</th>' +
+            '<td>' + ed('deep.detail.' + ti + '.' + t.rows.indexOf(row) + '.1', row[1]) + '</td></tr>';
+        }).join('');
+        return '<div class="rp-card"><div class="rp-card-h"><b>' + esc(t.title) + '</b><span>' + esc(t.src || '') + '</span></div>' +
+          '<table class="rp-ktable"><tbody>' + rows + '</tbody></table>' +
+          (t.note ? '<p class="rp-card-n">' + esc(t.note) + '</p>' : '') + '</div>';
+      }).join('');
+      const chunks = [
+        chunk('<div class="rp-eyebrow">부록 B&nbsp;&nbsp;FUNDAMENTALS &#38; GOVERNANCE</div>' +
+          '<h1 class="rp-h1">선행지표 · 자본배분 · 지배구조 · 촉매 · 고객</h1>' +
+          '<p class="rp-lead">본문에서 접어 둔 디테일입니다. 확인되지 않은 항목은 숫자를 만들지 않고 사유를 남겼습니다.</p>'),
+        chunk('<div class="rp-card-grid">' + cards + '</div>', 'rp-cards-chunk')
+      ];
+      flow('부록 B  디테일', chunks, 'deepx', 'rp-app');
+    })();
     (function appendix() {
       const A = E.appendix || {};
       const std = (A.standards || []).map(function (row, i) {
@@ -1523,17 +1791,23 @@
 
   /* ============================================================ WRITE-ON
      실제 파이프라인 단계가 끝날 때마다 그 단계의 블록을 지면에 채운다.
-     - 문단: 단어/문장 단위로 타이핑(문장부호에서 짧게 멈춤), 최종 텍스트와 100% 동일
-     - 표: 선 → 헤더 → 행 순서로 드러남(값은 처음부터 최종값)
-     - 차트: 축·막대가 그려진 최종 캔버스를 좌→우로 드러냄(값 동일)
+     모든 채우기는 '에이전트 커서' 한 개가 지면을 직접 조작하는 것처럼 보이게 한다.
+     - 문단: 사람 손의 리듬으로 타이핑(가끔 오타 → 지움 → 다시), 캐럿 옆으로 커서가 따라 내려감
+     - 표: 커서가 행을 훑고 지나가며 셀이 차오르고, 지나간 셀이 짧게 빛난다
+     - 차트: 커서가 축을 훑어 축·눈금을 남기고, 막대·선을 직접 끌어 그린다
+     - 스킵·reduced-motion·인쇄에서는 즉시 최종 상태(=애니메이션 없는 조판과 100% 동일)
      ============================================================ */
   let writeTimers = [];
+  let writeWaiters = [];
   let writeGen = 0;
-  let writeActive = 0;
+  let typoBudget = 4;            /* 한 번의 생성에서 보여 줄 오타→수정 횟수 */
 
   function clearWrite() {
     writeTimers.forEach(function (t) { clearTimeout(t); cancelAnimationFrame(t); });
     writeTimers = [];
+    const w = writeWaiters;
+    writeWaiters = [];
+    w.forEach(function (fn) { try { fn(false); } catch (e) {} });
     writeGen++;
   }
 
@@ -1541,24 +1815,299 @@
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function easeOutBack(t) { const c1 = 1.12, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  /* 취소 가능한 대기 — 스킵하면 false 로 깨어난다 */
+  function nap(ms, gen) {
+    return new Promise(function (res) {
+      if (gen !== writeGen) { res(false); return; }
+      let done = false;
+      const id = setTimeout(function () {
+        if (done) return; done = true;
+        res(gen === writeGen);
+      }, Math.max(0, ms));
+      writeTimers.push(id);
+      writeWaiters.push(function () { if (!done) { done = true; res(false); } });
+    });
+  }
+
+  /* 취소 가능한 rAF 트윈 */
+  function tween(gen, dur, step) {
+    return new Promise(function (res) {
+      if (gen !== writeGen) { res(false); return; }
+      const t0 = performance.now();
+      const tick = function (now) {
+        if (gen !== writeGen) { res(false); return; }
+        const t = Math.min(1, (now - t0) / Math.max(1, dur));
+        const keep = step(t, now);
+        if (t < 1 && keep !== false) {
+          const id = requestAnimationFrame(tick); writeTimers.push(id);
+        } else res(true);
+      };
+      const id = requestAnimationFrame(tick); writeTimers.push(id);
+    });
+  }
+
+  /* ====================================================== AGENT CURSOR
+     지면 위를 직접 조작하는 마우스 포인터. position:fixed + transform 만 써서
+     레이아웃을 밀지 않는다. reduced-motion·인쇄·PDF 모드에서는 만들지 않는다. */
+  const Cursor = (function () {
+    let host = null, halo = null, ring = null;
+    let x = -80, y = -80;
+    let mode = 'idle';
+    let t0 = 0, dur = 1, res = null;
+    let from = { x: 0, y: 0 }, to = { x: 0, y: 0 }, ctrl = { x: 0, y: 0 };
+    let raf = 0, hx = -80, hy = -80, visible = false;
+    let scrollWant = null;
+
+    function blocked() {
+      return prefersReduced() || document.body.classList.contains('pdf-mode');
+    }
+
+    function build() {
+      if (host) return;
+      host = document.createElement('div');
+      host.id = 'acCursor';
+      host.className = 'ac-cursor';
+      host.setAttribute('aria-hidden', 'true');
+      host.innerHTML =
+        '<span class="ac-glow"></span><span class="ac-ring"></span>' +
+        '<svg class="ac-arrow" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M5.4 2.2 L20.1 12.6 L13.1 13.7 L10.2 20.9 Z"/></svg>';
+      document.body.appendChild(host);
+      ring = host.querySelector('.ac-ring');
+      halo = document.createElement('div');
+      halo.id = 'acHalo';
+      halo.className = 'ac-halo-out';
+      halo.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(halo);
+    }
+
+    function paint() {
+      if (!host) return;
+      host.style.transform = 'translate3d(' + (x - 2).toFixed(2) + 'px,' + (y - 1).toFixed(2) + 'px,0)';
+      hx += (x - hx) * 0.16;
+      hy += (y - hy) * 0.16;
+      if (halo) halo.style.transform = 'translate3d(' + (hx - 15).toFixed(2) + 'px,' + (hy - 15).toFixed(2) + 'px,0)';
+    }
+
+    function loop(now) {
+      raf = 0;
+      if (!host || !visible) return;
+      if (mode === 'move') {
+        const t = Math.min(1, (now - t0) / dur);
+        /* 사람 손: 가속 → 감속, 도착 직전 아주 짧은 망설임 */
+        const e = easeInOutCubic(t) * 0.965 + easeOutCubic(t) * 0.035;
+        const mt = 1 - e;
+        x = mt * mt * from.x + 2 * mt * e * ctrl.x + e * e * to.x;
+        y = mt * mt * from.y + 2 * mt * e * ctrl.y + e * e * to.y;
+        if (t >= 1) {
+          x = to.x; y = to.y; mode = 'idle';
+          const r = res; res = null;
+          if (r) r(true);
+        }
+      } else if (mode === 'follow') {
+        const dx = to.x - x, dy = to.y - y;
+        if (Math.abs(dx) + Math.abs(dy) < 0.35) { x = to.x; y = to.y; }
+        else { x += dx * 0.34; y += dy * 0.34; }
+      }
+      /* 지면 스크롤도 커서와 같은 리듬으로 따라간다(스크롤 애니메이션 경합 방지) */
+      if (scrollWant !== null && stageScroll) {
+        const cur = stageScroll.scrollTop;
+        const d = scrollWant - cur;
+        if (Math.abs(d) < 0.8) scrollWant = null;
+        else stageScroll.scrollTop = cur + d * 0.26;
+      }
+      paint();
+      raf = requestAnimationFrame(loop);
+    }
+
+    function start() { if (!raf && visible) raf = requestAnimationFrame(loop); }
+
+    function show() {
+      if (blocked()) return;
+      build();
+      if (!visible) {
+        visible = true;
+        x = -70; y = -70; hx = x; hy = y;
+        host.style.display = 'block';
+        if (halo) halo.style.display = 'block';
+        paint();
+        requestAnimationFrame(function () {
+          if (!visible) return;
+          host.classList.add('ac-on');
+          if (halo) halo.classList.add('ac-on');
+        });
+      }
+      start();
+    }
+
+    function hide(fast) {
+      visible = false;
+      mode = 'idle';
+      scrollWant = null;
+      if (res) { const r = res; res = null; r(false); }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (!host) return;
+      host.classList.remove('ac-on');
+      if (halo) halo.classList.remove('ac-on');
+      const h = host, hh = halo;
+      writeTimers.push(setTimeout(function () {
+        if (visible) return;
+        h.style.display = 'none';
+        if (hh) hh.style.display = 'none';
+      }, fast ? 0 : 200));
+    }
+
+    /* 지정 좌표로 이동(사람처럼 굽은 경로). 완료되면 resolve */
+    function moveTo(px, py, opt) {
+      if (blocked()) return Promise.resolve(false);
+      build(); show();
+      opt = opt || {};
+      if (!isFinite(px) || !isFinite(py)) return Promise.resolve(false);
+      const d = Math.hypot(px - x, py - y);
+      if (d < 1.2) { to = { x: px, y: py }; mode = 'idle'; return Promise.resolve(true); }
+      const durMs = Math.max(80, Math.min(opt.dur || 460, 60 + d * 0.5));
+      from = { x: x, y: y };
+      to = { x: px, y: py };
+      const nx = -(py - y) / (d || 1), ny = (px - x) / (d || 1);
+      const dir = opt.bend === undefined ? (Math.random() < 0.5 ? -1 : 1) : (opt.bend < 0 ? -1 : 1);
+      const bend = Math.min(28, d * 0.1) * Math.abs(opt.bend === undefined ? 1 : opt.bend) * dir;
+      ctrl = { x: (x + px) / 2 + nx * bend, y: (y + py) / 2 + ny * bend };
+      t0 = performance.now(); dur = durMs; mode = 'move';
+      if (res) { const r = res; res = null; r(false); }
+      start();
+      return new Promise(function (r) { res = r; });
+    }
+
+    /* 목표만 갱신 — 캐럿을 부드럽게 따라간다 */
+    function follow(px, py) {
+      if (blocked() || !visible) return;
+      if (!isFinite(px) || !isFinite(py)) return;
+      to = { x: px, y: py };
+      if (mode !== 'move') mode = 'follow';
+      start();
+    }
+
+    /* 경로 위 좌표를 그대로 찍는다(차트 드로잉용) */
+    function place(px, py) {
+      if (!visible) return;
+      to = { x: px, y: py };
+      if (mode === 'move') { mode = 'idle'; if (res) { const r = res; res = null; r(false); } }
+      x = px; y = py;
+      paint();
+    }
+
+    function click() {
+      if (!visible || !host) return Promise.resolve();
+      host.classList.remove('ac-click');
+      if (ring) ring.classList.remove('ac-rip');
+      void host.offsetWidth;
+      host.classList.add('ac-click');
+      if (ring) ring.classList.add('ac-rip');
+      writeTimers.push(setTimeout(function () {
+        if (!host) return;
+        host.classList.remove('ac-click');
+        if (ring) ring.classList.remove('ac-rip');
+      }, 300));
+      return new Promise(function (r) { writeTimers.push(setTimeout(r, 110)); });
+    }
+
+    function scrollTo(v) {
+      if (!blocked() && visible) scrollWant = v;
+    }
+
+    function visibleNow() { return visible; }
+
+    return { show: show, hide: hide, moveTo: moveTo, follow: follow, place: place, click: click, scrollTo: scrollTo, visible: visibleNow };
+  })();
+
+  /* --------------------------------------------------------------- helpers */
+  /* 커서가 찍히는 지점(캐럿)의 화면 좌표 */
+  function caretRect(sp) {
+    try {
+      const tn = sp.firstChild;
+      if (tn && tn.nodeType === 3) {
+        const r = document.createRange();
+        r.setStart(tn, tn.length); r.setEnd(tn, tn.length);
+        const list = r.getClientRects();
+        if (list.length) return list[list.length - 1];
+      }
+    } catch (e) {}
+    return sp.getBoundingClientRect();
+  }
+
+  /* 지면 스크롤을 커서/캐럿 쪽으로 따라 내린다 */
+  function ensureVisible(rect, margin) {
+    if (!stageScroll || !rect || !rect.width) return;
+    const sb = stageScroll.getBoundingClientRect();
+    if (!sb.height) return;
+    const cur = stageScroll.scrollTop;
+    const relTop = rect.top - sb.top;               /* 스크롤 뷰포트 기준 위치 */
+    const relBottom = relTop + Math.min(rect.height, sb.height * 0.5);
+    const m = margin || 120;
+    if (relBottom <= sb.height - m && relTop >= 40) return;      /* 이미 보인다 */
+    /* 요소가 뷰포트 위쪽 34%에 오도록 절대 위치로 계산(반복 호출해도 수렴) */
+    const want = Math.max(0, cur + relTop - Math.max(40, sb.height * 0.34));
+    if (Math.abs(want - cur) > 420) stageScroll.scrollTop = want;
+    else Cursor.scrollTo(want);
+  }
+
+  function chartData(key) {
+    const r = state.report;
+    if (!r) return null;
+    const map = {
+      annual: r.chart1, segments: r.segments, peers: r.peers, region: r.region,
+      market: r.market, cash: r.cashflow, price: r.priceMap, scatter: r.scatter
+    };
+    return map[key] || null;
+  }
+
+  function drawAllCharts() {
+    if (!state.report) return;
+    $$('canvas[data-chart]', reportEl).forEach(function (cv) {
+      const key = cv.getAttribute('data-chart');
+      const data = chartData(key);
+      if (!data) return;
+      try { Charts.draw(cv, key, data); } catch (e) { console.warn('chart failed', key, e); }
+    });
+  }
+
+  /* ------------------------------------------------------------- finish */
   function finishChunk(el) {
     $$('.editable', el).forEach(function (sp) {
       if (sp.dataset && sp.dataset.full !== undefined) { sp.textContent = sp.dataset.full; delete sp.dataset.full; }
+      sp.style.removeProperty('opacity');
+      sp.style.removeProperty('transform');
+      sp.style.removeProperty('transition');
     });
-    el.classList.remove('is-typing', 'is-fading', 'is-drawing');
+    $$('th, td', el).forEach(function (c) {
+      c.classList.remove('ac-lit');
+      c.style.removeProperty('opacity');
+      c.style.removeProperty('transition');
+    });
+    $$('tr', el).forEach(function (tr) { tr.classList.remove('ac-row'); });
+    el.classList.remove('is-typing', 'is-fading', 'is-drawing', 'is-pending');
     el.style.removeProperty('--draw');
     const cv = el.querySelector('canvas[data-chart]');
-    if (cv) { cv.style.clipPath = ''; cv.style.opacity = ''; }
+    if (cv) {
+      cv.style.clipPath = ''; cv.style.opacity = ''; cv.style.transition = ''; cv.style.willChange = '';
+    }
   }
 
   function skipWrite() {
     clearWrite();
-    writeActive = 0;
+    if (CFX.on || CFX.marks.length) CFX.reset();
     document.body.classList.remove('writing');
     $$('.rp-chunk', reportEl).forEach(finishChunk);
     state.revealCount = $$('.rp-chunk', reportEl).length;
     const btn = $('#btnSkipWrite');
     if (btn) btn.hidden = true;
+    Cursor.hide(true);
+    try { if (state.report) drawAllCharts(); } catch (e) {}
   }
 
   /* KPI 숫자 카운트업 — 표시되는 값은 항상 최종값으로 끝난다(중간값은 숫자만 변한다).
@@ -1596,165 +2145,421 @@
     return D;
   }
 
-  /* 한 블록을 '쓰는' 애니메이션. 반환값 = 대략적인 소요(ms) */
-  function animateChunk(el) {
-    if (!el) return 0;
-    /* KPI 숫자 카드 — 카운트업(최종값 고정) */
-    const kpi = $$('.rp-kpi-v .editable, .rp-ckpi-v .editable', el);
-    if (kpi.length) {
-      el.classList.add('is-fading');
-      kpi.forEach(function (sp, i) {
-        writeTimers.push(setTimeout(function () { countUp(sp, anim(520)); }, anim(40) + i * anim(70)));
-      });
-      return anim(520) + kpi.length * anim(70);
-    }
-    /* 표 */
-    if (el.querySelector('table.rp-table')) {
-      el.classList.add('is-drawing');
-      const rows = $$('tbody tr', el);
-      rows.forEach(function (tr, i) {
-        tr.style.opacity = '0';
-        tr.style.transform = 'translateY(3px)';
-        writeTimers.push(setTimeout(function () {
-          tr.style.transition = 'opacity ' + anim(220) + 'ms var(--mo-ease-out, ease), transform ' + anim(220) + 'ms var(--mo-ease-out, ease)';
-          tr.style.opacity = '1';
-          tr.style.transform = 'none';
-        }, anim(80) + i * anim(34)));
-      });
-      return anim(140) + rows.length * anim(34);
-    }
-    /* 그림(차트) */
-    const cv = el.querySelector('canvas[data-chart]');
-    if (cv) {
-      try { drawAllCharts(); } catch (e) {}
-      cv.style.clipPath = 'inset(0 100% 0 0)';
-      cv.style.opacity = '1';
-      writeTimers.push(setTimeout(function () {
-        cv.style.transition = 'clip-path ' + (anim(800) / 1000) + 's cubic-bezier(.4,0,.2,1)';
-        cv.style.clipPath = 'inset(0 0 0 0)';
-      }, anim(30)));
-      return anim(820);
-    }
-    /* 문단 */
-    const spans = $$('.editable', el).filter(function (sp) {
-      return !sp.children.length && sp.textContent.trim().length > 0 &&
-        !sp.closest('.rp-kpi-v, .rp-ckpi-v');
-    });
-    if (spans.length) {
-      let budget = 0;
-      const total = spans.reduce(function (a, sp) { return a + sp.textContent.length; }, 0);
-      /* 글자당 8~20ms(×배율) 범위. 460은 긴 블록용 자동 가속 기준값.
-         그래도 한 블록이 10초(×배율)를 넘으면 간격을 더 줄여 상한을 지킨다. */
-      let perChar = Math.max(anim(8), Math.min(anim(20), anim(460) / Math.max(1, total)));
-      perChar = Math.min(perChar, anim(10000) / Math.max(1, total));
-      let wait = 0;
-      spans.forEach(function (sp) {
-        const full = sp.textContent;
-        sp.dataset.full = full;
-        sp.textContent = '';
-        el.classList.add('is-typing');
-        let i = 0;
-        const step = function () {
-          if (sp.dataset.full === undefined) return;
-          i++;
-          sp.textContent = full.slice(0, i);
-          let d = perChar;
-          const ch = full.charAt(i - 1);
-          if (/[.!?。]/.test(ch)) d += anim(90);
-          else if (/[,·]/.test(ch)) d += anim(40);
-          /* 지면이 화면 아래로 넘어가면 부드럽게 따라 내린다 */
-          if (i % 8 === 0 && stageScroll && !prefersReduced()) {
-            const rb = sp.getBoundingClientRect();
-            const sb = stageScroll.getBoundingClientRect();
-            if (rb.bottom > sb.bottom - 100) {
-              const by = Math.min(140, Math.round(rb.bottom - (sb.bottom - 160)));
-              if (by > 0) stageScroll.scrollBy({ top: by, behavior: 'smooth' });
-            }
-          }
-          if (i < full.length) writeTimers.push(setTimeout(step, d));
-          else { sp.textContent = full; el.classList.remove('is-typing'); }
-        };
-        writeTimers.push(setTimeout(step, wait));
-        wait += full.length * perChar;
-        budget = Math.max(budget, wait);
-      });
-      return budget;
-    }
-    /* 그 밖(카드·도해) */
+  /* ============================================================ CHUNK KNITS */
+  /* ① KPI 카드 */
+  async function animKpi(el, kpi, gen) {
     el.classList.add('is-fading');
-    return 120;
+    Cursor.show();
+    ensureVisible(kpi[0].getBoundingClientRect(), 150);
+    const r0 = kpi[0].getBoundingClientRect();
+    Cursor.moveTo(r0.left + r0.width * 0.55, r0.top + r0.height * 0.55, { dur: 240 });
+    kpi.forEach(function (sp, i) {
+      writeTimers.push(setTimeout(function () { countUp(sp, anim(300)); }, anim(25) + i * anim(45)));
+      writeTimers.push(setTimeout(function () {
+        const r = sp.getBoundingClientRect();
+        Cursor.follow(r.left + r.width * 0.5, r.top + r.height * 0.55);
+      }, anim(25) + i * anim(45)));
+    });
+    await nap(anim(70) + kpi.length * anim(45), gen);
   }
 
-  /* 아직 드러나지 않은 블록을 순서대로 채운다 (파이프라인 단계 종료 시마다 호출) */
+  /* ② 문단 — 사람 손의 리듬으로 타이핑 */
+  function buildOps(full, per) {
+    const ops = [];
+    let typoAt = -1, typoCh = '';
+    if (full.length > 140 && typoBudget > 0 && Math.random() < 0.4) {
+      typoBudget--;
+      typoAt = Math.floor(full.length * (0.28 + Math.random() * 0.45));
+      typoCh = full.charAt(Math.min(full.length - 1, typoAt + 3)) || 'ㅁ';
+    }
+    for (let i = 0; i < full.length; i++) {
+      if (i === typoAt) {
+        /* 사람처럼: 옆 글자를 잘못 찍고 → 지우고 → 다시 */
+        ops.push({ k: 'txt', s: full.slice(0, i) + typoCh });
+        ops.push({ k: 'wait', ms: anim(70) + Math.random() * anim(30) });
+        ops.push({ k: 'txt', s: full.slice(0, i) });
+        ops.push({ k: 'wait', ms: anim(35) });
+      }
+      const c = full.charAt(i);
+      let mul = 0.72 + Math.random() * 0.62;
+      if (c === ' ') mul *= 1.1;
+      ops.push({ k: 'ch', i: i + 1, cost: per * mul });
+      if (/[.!?。]/.test(c)) ops.push({ k: 'wait', ms: anim(8) + Math.random() * anim(8) });
+      else if (/[,·]/.test(c)) ops.push({ k: 'wait', ms: anim(3) });
+    }
+    return ops;
+  }
+
+  function typeSpans(spans, per, gen) {
+    return new Promise(function (done) {
+      if (gen !== writeGen) { done(false); return; }
+      let si = -1, ops = null, full = '', sp = null;
+      let k = 0, acc = 0, last = performance.now(), typed = -1, fr = 0;
+
+      const openSpan = function () {
+        si++;
+        if (si >= spans.length) return false;
+        sp = spans[si];
+        full = sp.textContent;
+        sp.textContent = '';
+        ops = buildOps(full, per);
+        k = 0; acc = 0; typed = 0;
+        const r = sp.getBoundingClientRect();
+        if (r.width) Cursor.moveTo(r.left + 9, r.top + Math.min(12, r.height * 0.5), { dur: 200, bend: 0.4 });
+        return true;
+      };
+
+      if (!openSpan()) { done(true); return; }
+
+      const tick = function (now) {
+        if (gen !== writeGen) { done(false); return; }
+        try {
+        acc += Math.min(70, now - last); last = now;
+        while (k < ops.length) {
+          const op = ops[k];
+          const cost = op.k === 'ch' ? op.cost : op.k === 'wait' ? op.ms : 0;
+          if (acc < cost) break;
+          acc -= cost; k++;
+          if (op.k === 'ch') { sp.textContent = full.slice(0, op.i); typed = op.i; }
+          else if (op.k === 'txt') { sp.textContent = op.s; typed = op.s.length; }
+        }
+        if (typed >= 0) {
+          const r = caretRect(sp);
+          if (r.width) Cursor.follow(r.left + 9, r.top + r.height * 0.52);
+          if ((fr++ & 3) === 0) ensureVisible(r, 150);
+        }
+        if (k >= ops.length) {
+          sp.textContent = full;
+          if (!openSpan()) { done(true); return; }
+        }
+        } catch (e) { console.warn('type', e); finishChunk(sp.closest('.rp-chunk')); done(false); return; }
+        writeTimers.push(requestAnimationFrame(tick));
+      };
+      writeTimers.push(requestAnimationFrame(tick));
+    });
+  }
+
+  async function animText(el, spans, gen) {
+    const total = spans.reduce(function (a, sp) { return a + sp.textContent.length; }, 0);
+    if (!total) return animStamp(el, spans, gen);
+    /* 글자당 간격(×배율) — 짧은 블록은 손 속도, 긴 블록은 빠른 타자 */
+    let per = Math.max(anim(0.4), Math.min(anim(2.6), anim(95) / total));
+    const cap = anim(680);
+    if (total * per > cap) per = cap / total;
+
+    el.classList.add('is-typing');
+    spans.forEach(function (sp) { sp.dataset.full = sp.textContent; });
+    Cursor.show();
+    ensureVisible(spans[0].getBoundingClientRect(), 170);
+    const r0 = spans[0].getBoundingClientRect();
+    if (r0.width) Cursor.moveTo(r0.left + 9, r0.top + Math.min(12, r0.height * 0.5), { dur: 220 });
+    const ok = await typeSpans(spans, per, gen);
+    if (!ok) return;
+    el.classList.remove('is-typing');
+  }
+
+  /* ③ 표 — 커서가 행을 훑고 지나가며 셀이 차오른다 */
+  async function animTable(el, gen) {
+    const table = el.querySelector('table.rp-table');
+    if (!table) return animBlock(el, gen);
+    const items = [];
+    $$('thead th', table).forEach(function (th) { items.push({ node: th, txt: th }); });
+    $$('tbody tr', table).forEach(function (tr) {
+      $$('td', tr).forEach(function (td) {
+        items.push({ node: td, txt: td.querySelector('.editable') || td, tr: tr });
+      });
+    });
+    if (!items.length) return animBlock(el, gen);
+
+    items.forEach(function (it) {
+      it.txt.style.transition = 'none';
+      it.txt.style.opacity = '0';
+    });
+    void table.offsetWidth;
+
+    const n = items.length;
+    const step = Math.max(1.6, Math.min(anim(8), anim(95) / n));
+    const D = Math.max(anim(40), n * step);
+    Cursor.show();
+    ensureVisible(items[0].node.getBoundingClientRect(), 160);
+    const rect0 = items[0].node.getBoundingClientRect();
+    if (rect0.width) Cursor.moveTo(rect0.left + rect0.width * 0.5, rect0.top + rect0.height * 0.5, { dur: 220 });
+
+    let shown = 0;
+    let lastRow = null;
+    const reveal = function (it, i) {
+      it.txt.style.transition = 'opacity ' + (anim(70) / 1000) + 's ease-out';
+      it.txt.style.opacity = '1';
+      it.node.classList.add('ac-lit');
+      writeTimers.push(setTimeout(function () { it.node.classList.remove('ac-lit'); }, anim(480)));
+      if (i % 3 === 2) Cursor.click();
+      if (it.tr && it.tr !== lastRow) {
+        const prev = lastRow;
+        if (prev) {
+          prev.classList.add('ac-row');
+          writeTimers.push(setTimeout(function () { prev.classList.remove('ac-row'); }, anim(340)));
+        }
+        lastRow = it.tr;
+      }
+    };
+
+    await tween(gen, D, function (t) {
+      const target = Math.round(t * n);
+      while (shown < target && shown < n) { reveal(items[shown], shown); shown++; }
+      if (shown) {
+        const r = items[shown - 1].node.getBoundingClientRect();
+        if (r.width) Cursor.follow(r.left + r.width * 0.62, r.top + r.height * 0.52);
+      }
+      return true;
+    });
+    if (gen !== writeGen) return;
+    while (shown < n) { reveal(items[shown], shown); shown++; }
+    el.classList.remove('is-drawing');
+  }
+
+  /* ④ 차트 — 커서가 축을 훑고, 막대·선을 직접 끌어 그린다 */
+  function buildPen(marks) {
+    const pts = [];
+    const spans = [];
+    marks.forEach(function (m, i) {
+      if (!m) return;
+      const a = pts.length;
+      if (m.kind === 'vbar') pts.push([m.x + m.w / 2, Math.max(1, m.y)]);
+      else if (m.kind === 'hbar') pts.push([m.x + m.w, m.y + m.h / 2]);
+      else if (m.kind === 'pt') pts.push([m.x, m.y]);
+      else if (m.kind === 'line') (m.pts || []).forEach(function (p) { pts.push([p[0], p[1]]); });
+      else if (m.kind === 'arc') {
+        for (let s = 0; s <= 5; s++) {
+          const a2 = m.a0 + (m.a1 - m.a0) * (s / 5);
+          pts.push([m.cx + Math.cos(a2) * m.r * 0.84, m.cy + Math.sin(a2) * m.r * 0.84]);
+        }
+      }
+      spans.push({ i: i, a: a, b: Math.max(a, pts.length - 1) });
+    });
+    const cum = [0];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      cum.push(total);
+    }
+    return { pts: pts, cum: cum, total: total || 1, spans: spans };
+  }
+
+  function penAt(pen, dist) {
+    const cum = pen.cum, pts = pen.pts;
+    if (!pts.length) return [0, 0];
+    let i = 1;
+    while (i < cum.length && cum[i] < dist) i++;
+    if (i >= cum.length) return pts[pts.length - 1];
+    const seg = cum[i] - cum[i - 1] || 1;
+    const f = (dist - cum[i - 1]) / seg;
+    return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
+  }
+
+  async function animChart(el, cv, gen) {
+    const key = cv.getAttribute('data-chart');
+    const data = chartData(key);
+    if (!data) return animBlock(el, gen);
+    el.classList.add('is-drawing');
+
+    /* 1) 마크 수집(그리지 않음) */
+    CFX.reset();
+    CFX.on = true; CFX.probe = true; CFX.p = [];
+    try { Charts.draw(cv, key, data); } catch (e) { console.warn('chart probe', e); }
+    const marks = CFX.marks.filter(Boolean).slice();
+    CFX.probe = false;
+    CFX.p = marks.map(function () { return 0; });
+    const paint = function () { try { Charts.draw(cv, key, data); } catch (e) {} };
+    paint();
+
+    Cursor.show();
+    ensureVisible(cv.getBoundingClientRect(), 140);
+    const rect = cv.getBoundingClientRect();
+    if (rect.width) {
+      const baseY = rect.top + rect.height * 0.84;
+      Cursor.moveTo(rect.left + 8, baseY, { dur: 260 });
+      /* 2) 축·눈금을 좌→우로 남긴다 */
+      cv.style.clipPath = 'inset(0 100% 0 0)';
+      cv.style.willChange = 'clip-path';
+      void cv.offsetWidth;
+      cv.style.transition = 'clip-path ' + (anim(100) / 1000) + 's cubic-bezier(.33,.72,.28,1)';
+      cv.style.clipPath = 'inset(0 0 0 0)';
+      Cursor.moveTo(rect.left + rect.width - 12, baseY, { dur: anim(135), bend: 0.14 });
+      await nap(anim(105), gen);
+      if (gen !== writeGen) { CFX.reset(); cv.style.clipPath = ''; cv.style.transition = ''; return; }
+      cv.style.clipPath = ''; cv.style.transition = ''; cv.style.willChange = '';
+    }
+
+    /* 3) 데이터 — 커서가 막대·선을 끌어 그린다 */
+    const pen = buildPen(marks);
+    const cw = cv.clientWidth || rect.width || 1;
+    const chh = cv.clientHeight || rect.height || 1;
+    const sx = rect.width ? rect.width / cw : 1;
+    const sy = rect.height ? rect.height / chh : 1;
+    if (pen.pts.length && rect.width) {
+      await tween(gen, anim(150), function (t) {
+        const e = easeInOutCubic(t) * 0.92 + t * 0.08;
+        const pos = penAt(pen, e * pen.total);
+        Cursor.place(rect.left + pos[0] * sx, rect.top + pos[1] * sy);
+        for (let s = 0; s < pen.spans.length; s++) {
+          const sp = pen.spans[s];
+          const a = pen.cum[sp.a] / pen.total;
+          const b = pen.cum[sp.b] / pen.total;
+          const d = Math.max(0.11, b - a);
+          CFX.p[sp.i] = clamp01((e - a + 0.02) / d);
+        }
+        paint();
+        return true;
+      });
+      if (gen !== writeGen) { CFX.reset(); return; }
+    }
+
+    /* 4) 최종 상태로 고정 */
+    CFX.p = marks.map(function () { return 1; });
+    CFX.on = false;
+    paint();
+    el.classList.remove('is-drawing');
+  }
+
+  /* ⑤ 그 밖(카드·도해·목차·부록) — 커서가 지나가며 짧게 채운다 */
+  async function animStamp(el, spans, gen) {
+    const list = spans && spans.length ? spans : [];
+    if (!list.length) {
+      el.classList.add('is-fading');
+      Cursor.show();
+      ensureVisible(el.getBoundingClientRect(), 140);
+      const r0 = el.getBoundingClientRect();
+      if (r0.width) {
+        Cursor.moveTo(r0.left + Math.min(40, r0.width * 0.3), r0.top + Math.min(r0.height * 0.4, 46), { dur: 200 });
+      }
+      await nap(anim(55), gen);
+      return;
+    }
+    const n = list.length;
+    list.forEach(function (sp) { sp.style.transition = 'none'; sp.style.opacity = '0'; });
+    void el.offsetWidth;
+    Cursor.show();
+    ensureVisible(el.getBoundingClientRect(), 140);
+    const r0 = el.getBoundingClientRect();
+    if (r0.width) {
+      Cursor.moveTo(r0.left + Math.min(60, r0.width * 0.35), r0.top + Math.min(30, r0.height * 0.3), { dur: 210 });
+    }
+    const step = Math.max(4, Math.min(anim(11), anim(100) / n));
+    let shown = 0;
+    await tween(gen, Math.max(anim(45), n * step), function (t) {
+      const target = Math.round(t * n);
+      while (shown < target && shown < n) {
+        const sp = list[shown];
+        sp.style.transition = 'opacity ' + (anim(110) / 1000) + 's ease-out';
+        sp.style.opacity = '1';
+        shown++;
+      }
+      if (shown) {
+        const r = list[shown - 1].getBoundingClientRect();
+        if (r.width) Cursor.follow(r.left + Math.min(40, r.width * 0.5), r.top + r.height * 0.5);
+      }
+      return true;
+    });
+    if (gen !== writeGen) return;
+    list.forEach(function (sp) { sp.style.opacity = '1'; });
+    el.classList.add('is-fading');
+  }
+
+  async function animBlock(el, gen) { return animStamp(el, [], gen); }
+
+  /* 본문 분석 문단은 타이핑, 목차·카드·부록 목록은 빠르게 채운다 */
+  function isBodyText(el) {
+    if (el.classList.contains('rp-cols-chunk')) return true;
+    if (el.classList.contains('rp-sechead')) return true;
+    if (el.querySelector('.rp-es-lead')) return true;
+    return false;
+  }
+
+  async function animateChunk(el, gen) {
+    if (!el) return;
+    const kpi = $$('.rp-kpi-v .editable, .rp-ckpi-v .editable', el);
+    if (kpi.length) return animKpi(el, kpi, gen);
+    if (el.querySelector('table.rp-table')) return animTable(el, gen);
+    const cv = el.querySelector('canvas[data-chart]');
+    if (cv) return animChart(el, cv, gen);
+    const spans = $$('.editable', el).filter(function (sp) {
+      return !sp.children.length && sp.textContent.trim().length > 0 && !sp.closest('.rp-kpi-v, .rp-ckpi-v');
+    });
+    if (spans.length) {
+      if (isBodyText(el)) return animText(el, spans, gen);
+      return animStamp(el, spans, gen);
+    }
+    return animBlock(el, gen);
+  }
+
+  /* ============================================================ WRITER LOOP
+     큐에 쌓인 블록을 한 번에 하나씩, 커서를 앞세워 채운다. */
+  const Writer = { running: false };
+
   function revealNew() {
     if (!reportEl) return;
     const chunks = $$('.rp-chunk', reportEl);
-    const from = Math.min(state.revealCount || 0, chunks.length);
-    const btn = $('#btnSkipWrite');
     if (prefersReduced() || !document.body.classList.contains('writing')) {
-      for (let k = from; k < chunks.length; k++) finishChunk(chunks[k]);
+      chunks.forEach(finishChunk);
       state.revealCount = chunks.length;
+      const btn = $('#btnSkipWrite');
       if (btn) btn.hidden = true;
+      Cursor.hide(true);
+      if (prefersReduced()) document.body.classList.remove('writing');
       return;
     }
+    const from = Math.min(state.revealCount || 0, chunks.length);
+    for (let k = from; k < chunks.length; k++) chunks[k].classList.add('is-pending');
+    const btn = $('#btnSkipWrite');
     if (btn) btn.hidden = false;
-    const gen = writeGen;
-    let i = from;
-    const next = function () {
-      if (gen !== writeGen) return;
-      if (i >= chunks.length) {
-        state.revealCount = chunks.length;
-        /* 아직 찍히는 중인 글자를 최종값으로 확정한 뒤 '쓰기' 상태를 끝낸다 */
-        writeTimers.push(setTimeout(function () {
-          $$('.rp-chunk', reportEl).forEach(finishChunk);
-          document.body.classList.remove('writing');
-          const b = $('#btnSkipWrite');
-          if (b) b.hidden = true;
-        }, anim(700)));
-        return;
+    Cursor.show();
+    if (!Writer.running) runWriter(writeGen);
+  }
+
+  async function runWriter(gen) {
+    Writer.running = true;
+    let idle = 0;
+    try {
+      while (gen === writeGen) {
+        const chunks = $$('.rp-chunk', reportEl);
+        const i = state.revealCount || 0;
+        if (i >= chunks.length) {
+          /* 파이프라인이 끝났으면 마무리, 아니면 다음 단계가 만들 블록을 잠깐 기다린다 */
+          if (!state.running) break;
+          idle += 50;
+          if (idle > 6000) break;
+          if (!(await nap(50, gen))) break;
+          continue;
+        }
+        idle = 0;
+        const el = chunks[i];
+        state.revealCount = i + 1;
+        el.classList.remove('is-pending');
+        try { await animateChunk(el, gen); } catch (e) { console.warn('write chunk', e); finishChunk(el); }
       }
-      const el = chunks[i++];
-      state.revealCount = i;
-      const dur = animateChunk(el);
-      writeTimers.push(setTimeout(next, Math.min(anim(160), anim(55) + dur * 0.14)));
-    };
-    next();
+    } finally {
+      Writer.running = false;
+    }
+    if (gen !== writeGen) return;
+    const rest = $$('.rp-chunk', reportEl);
+    const left = Math.min(state.revealCount || 0, rest.length);
+    if (left < rest.length) { revealNew(); return; }
+    rest.forEach(finishChunk);
+    state.revealCount = rest.length;
+    const b = $('#btnSkipWrite');
+    if (b) b.hidden = true;
+    /* 마지막 지면을 잠깐 보여 준 뒤 '쓰기' 상태를 끝낸다 */
+    writeTimers.push(setTimeout(function () {
+      if (gen !== writeGen) return;
+      document.body.classList.remove('writing');
+      Cursor.hide();
+    }, 300));
   }
 
   function playWrite() {
     if (!reportEl) return;
     state.revealCount = 0;
     revealNew();
-  }
-
-  function drawAllCharts() {
-    if (!state.report) return;
-    const r = state.report;
-    $$('canvas[data-chart]', reportEl).forEach((cv) => {
-      const key = cv.getAttribute('data-chart');
-      const map = {
-        annual: r.chart1, segments: r.segments, peers: r.peers, region: r.region,
-        market: r.market, cash: r.cashflow, price: r.priceMap, scatter: r.scatter
-      };
-      const data = map[key];
-      if (!data) return;
-      try { Charts.draw(cv, key, data); } catch (e) { console.warn('chart failed', key, e); }
-    });
-  }
-
-  function drawAllCharts() {
-    if (!state.report) return;
-    const r = state.report;
-    $$('canvas[data-chart]', reportEl).forEach((cv) => {
-      const key = cv.getAttribute('data-chart');
-      const map = {
-        annual: r.chart1, segments: r.segments, peers: r.peers, region: r.region,
-        market: r.market, cash: r.cashflow, price: r.priceMap, scatter: r.scatter
-      };
-      const data = map[key];
-      if (!data) return;
-      try { Charts.draw(cv, key, data); } catch (e) { console.warn('chart failed', key, e); }
-    });
   }
 
   const redrawCharts = debounce(drawAllCharts, 160);
@@ -2172,7 +2977,7 @@
       const active = st === 'running';
       const done = st === 'done';
       ctx.fillStyle = active ? '#1F3350' : done ? '#F5F7F9' : '#FBFCFD';
-      ctx.strokeStyle = active ? '#D6336C' : (done ? '#C8D0DA' : '#E3E7EC');
+      ctx.strokeStyle = active ? '#A9812F' : (done ? '#C8D0DA' : '#E3E7EC');
       ctx.lineWidth = active ? 1.6 : 1;
       const r = 5;
       ctx.beginPath();
@@ -2201,7 +3006,7 @@
           const dy = y + 46;
           ctx.beginPath();
           ctx.arc(dx + dw / 2, dy, Math.min(3.4, dw / 2), 0, Math.PI * 2);
-          ctx.fillStyle = s === 'done' ? '#1F3350' : s === 'running' ? '#D6336C' : '#DCE2EA';
+          ctx.fillStyle = s === 'done' ? '#1F3350' : s === 'running' ? '#A9812F' : '#DCE2EA';
           ctx.fill();
         });
       } else {
@@ -4261,7 +5066,11 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => { if (state.report) drawAllCharts(); });
     }
-    window.addEventListener('beforeprint', () => { if (state.report) drawAllCharts(); });
+    window.addEventListener('beforeprint', () => {
+    /* 인쇄/PDF는 항상 완성본 — 애니메이션 중이면 즉시 최종 상태로 마무리하고 커서를 지운다 */
+    if (document.body.classList.contains('writing')) { try { skipWrite(); } catch (e) {} }
+    if (state.report) drawAllCharts();
+  });
 
     logLine('SYSTEM', BRAND + ' v5 준비 완료 · 10-AGENT · 4대 목차 + 인텔리전스 · SEC 실측 연동', 'sys');
     /* SEC EDGAR 스냅샷(같은 오리진 data/us-financials.json) 로드 */
@@ -4286,7 +5095,8 @@
 
   /* 테스트/디버그 핸들 */
   window.__ERS = {
-    state, runPipeline, renderReport, drawAllCharts, exportDocx, exportPptx, setByPath,
+    state, runPipeline, renderReport, drawAllCharts, exportDocx, exportPptx, setByPath, verifyReport,
+    agentSummary: (i) => reportSummaries(state.report)[i],
     setEditing: toggleEdit, openStudio, applyStudio, setStudioTab, openSettings, closeSettings,
     studioDraft: () => studioDraft
   };
