@@ -3133,7 +3133,10 @@
     const mk = function (title, rows, note, src) {
       return { title: title, columns: ['항목', '값'], rows: rows, note: note || '', src: src || '' };
     };
-    const pctOr = function (v, d) { return (v === null || v === undefined || !isFinite(Number(v))) ? '—' : H.fmt(Number(v), d === undefined ? 1 : d) + '%'; };
+    const pctOr = function (v, d) {
+      if (Array.isArray(v)) v = v.length ? v[v.length - 1] : null;
+      return (v === null || v === undefined || !isFinite(Number(v))) ? '—' : H.fmt(Number(v), d === undefined ? 1 : d) + '%';
+    };
     const detail = [];
     if (rec) {
       /* 자본배분 — DPS·배당성향·연속 증배·자사주·총주주환원 */

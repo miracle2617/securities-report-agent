@@ -145,8 +145,10 @@ def kr_one(code, base):
     if not q:
         cj = jload(os.path.join(ROOT, '.cache', 'kr', '%s.json' % code), {}) or {}
         q = cj.get('quarterly') or {}
-        if not fin:
-            fin = cj.get('fin') or {}
+        cf = cj.get('fin') or {}
+        if cf:
+            # 주요재무정보 캐시가 더 많은 항목(배당·현금흐름·CAPEX)을 갖고 있다 — 빈 칸만 채운다
+            fin = dict(cf, **{k: v for k, v in (fin or {}).items() if v})
     key = os.path.join(CACHE, 'kr_%s.json' % code)
     if os.path.exists(key):
         st = jload(key)
@@ -186,8 +188,9 @@ def kr_build_record(rec):
 
     def clean_lab(c):
         c = re.sub(r'\s*\((?:IFRS|K-GAAP)[^)]*\)\s*$', '', str(c)).replace('/', '.')
+        c = re.sub(r'\s*\(E\)\s*$', '', c)
         return c
-    labels = [clean_lab(cols_a[i]) + ('E' if is_est(i) and 'E' not in clean_lab(cols_a[i]) and cols_a[i][:4] in est_years else '') for i in pick]
+    labels = [clean_lab(cols_a[i]) + ('E' if is_est(i) and cols_a[i][:4] in est_years else '') for i in pick]
     is_rows = []
     NAME = [('rev', '매출액'), ('cogs', '매출원가'), ('gp', '매출총이익'), ('sga', '판매비와관리비'),
             ('op', '영업이익'), ('pretax', '세전이익'), ('tax', '법인세'), ('net', '당기순이익'),
@@ -659,6 +662,17 @@ def build_js():
     값이 없는 항목의 사유는 meta.why 에 한 번만 적고 레코드에서는 값만 비운다.
     """
     kr = jload(os.path.join(ROOT, 'data', 'company-extras-kr.json'), {}) or {}
+    # 화면이 이미 쓰는 정제 제품 목록(company-data.js companies[*].products) — 품목 이름·설명
+    rich = {}
+    try:
+        raw = open(os.path.join(ROOT, 'data', 'company-data.js'), encoding='utf-8').read()
+        cd = json.loads(raw[raw.index('{'):raw.rindex(';')])
+        for code, ent in (cd.get('companies') or {}).items():
+            ps = ent.get('products') or []
+            if ps and ps[0].get('n'):
+                rich[code] = [[p.get('n'), None, (p.get('d') or p.get('u') or None)] for p in ps]
+    except Exception as exc:
+        log('제품 병합 건너뜀', exc)
     us = jload(os.path.join(ROOT, 'data', 'company-extras-us.json'), {}) or {}
     kr = {k: v for k, v in kr.items() if not k.startswith('_')}
     usc = us.get('companies') or {}
@@ -731,7 +745,7 @@ def build_js():
             'gov': {'fo': (r.get('gov') or {}).get('foreign'), 'lg': None, 'in': None, 'bd': None},
             'cat': {'ne': None},
             'cu': {'top': None, 'sh': None},
-            'pr': compact_prod(r.get('prod')),
+            'pr': rich.get(code) or compact_prod(r.get('prod')),
         }
         # 분기 손익은 is 행에 이어 붙인다 (isq → 별도 표에 5번째 열로)
         qv = {row['k']: row['v'][0] for row in (r.get('isq') or []) if row.get('v')}

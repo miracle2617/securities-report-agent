@@ -1650,9 +1650,14 @@
         : '<span class="rp-vsrc single">단일 출처</span>';
       const box = function (t, label) {
         if (!t || !(t.rows || []).length) return '';
-        const head = cols.map(function (v, i) { return '<th class="' + (i ? 'num' : 'name') + '">' + esc(v) + '</th>'; }).join('');
+        /* 값이 하나도 없는 열은 그리지 않는다 — 빈 칸이 많은 표로 보이지 않게 */
+        const keep = cols.map(function (_, ci) {
+          return ci === 0 || t.rows.some(function (r) { return r[ci] !== undefined && r[ci] !== '—'; });
+        });
+        const head = cols.map(function (v, i) { return keep[i] ? '<th class="' + (i ? 'num' : 'name') + '">' + esc(v) + '</th>' : ''; }).join('');
         const body = t.rows.map(function (row) {
           return '<tr>' + row.map(function (cell, ci) {
+            if (!keep[ci]) return '';
             return '<td class="' + (ci ? 'num' : 'name') + '">' + (ci ? ed('deep.fs.' + label + '.' + t.rows.indexOf(row) + '.' + ci, cell) : ed('deep.fs.' + label + '.' + t.rows.indexOf(row) + '.0', cell)) + '</td>';
           }).join('') + '</tr>';
         }).join('');
@@ -1718,9 +1723,7 @@
         chunk('<div class="rp-eyebrow">부록</div><h1 class="rp-h1">데이터 노트와 출처</h1>'),
         chunk('<div class="rp-app-h">1. 기준과 회계</div><div class="rp-stdlist">' + std + '</div>'),
         chunk('<div class="rp-app-h">2. 인용 자료</div><div class="rp-sources">' + srcCols + '</div>'),
-        chunk('<div class="rp-app-h">3. 주요 지표 요약</div>' +
-          '<table class="rp-table key ms"><thead><tr>' + ms.columns.map(function (col, ci) { return '<th class="' + (ci ? 'num' : 'name') + '">' + esc(col) + '</th>'; }).join('') + '</tr></thead>' +
-          '<tbody>' + msBody + '</tbody></table>' + (ms.note ? '<div class="rp-note">' + esc(ms.note) + '</div>' : '')),
+        /* 3. 주요 지표 요약은 본문 핵심 지표 표와 부록 A가 같은 값을 담당하므로 부록에서는 생략한다 */
         chunk('<div class="rp-app-h">4. 용어</div><div class="rp-glossary">' + gl + '</div>'),
         chunk('<div class="rp-app-h">5. 데이터 검증 결과</div><div class="rp-verify">' +
           '<b>검증 에이전트 · 표 ' + ((r.verify && r.verify.tables) || 0) + '개 · 통과 ' + ((r.verify && r.verify.pass) || 0) + ' · 경고 ' + ((r.verify && r.verify.warn) || 0) + '</b>' +
@@ -5107,6 +5110,8 @@
     /* 인쇄/PDF는 항상 완성본 — 애니메이션 중이면 즉시 최종 상태로 마무리하고 커서를 지운다 */
     if (document.body.classList.contains('writing')) { try { skipWrite(); } catch (e) {} }
     if (state.report) drawAllCharts();
+    /* 인쇄 레이아웃을 계산하기 전에 최종 조판을 확정한다 */
+    try { void reportEl.offsetHeight; } catch (e) {}
   });
 
     logLine('SYSTEM', BRAND + ' v5 준비 완료 · 10-AGENT · 4대 목차 + 인텔리전스 · SEC 실측 연동', 'sys');
