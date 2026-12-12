@@ -42,7 +42,8 @@ docker build -t live-research:latest -f "$ROOT/server/Dockerfile" "$ROOT"
 
 echo "==> 라이브 서버 기동 (127.0.0.1:8787)"
 docker rm -f live-research >/dev/null 2>&1 || true
-docker run -d --name live-research --restart=always \
+docker run -d --name live-research --restart=always --init \
+  --log-opt max-size=10m --log-opt max-file=2 \
   --env-file /opt/live/live.env \
   --memory 8g --shm-size 1g \
   -p 127.0.0.1:8787:8787 \
