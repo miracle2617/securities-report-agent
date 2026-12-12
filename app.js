@@ -1196,8 +1196,10 @@
         }).join('') + '</tr>';
       }).join('');
       const srcBadge = opts.src ? '<span class="rp-dsrc ' + esc(opts.srcKind || 'est') + '">' + esc(opts.src) + '</span>' : '';
-      const aud = auditTable(cols, rows, opts.title);
-      const vBadge = aud.checked
+      const aud = opts.noAudit ? { checked: 0, ok: 0 } : auditTable(cols, rows, opts.title);
+      const vBadge = opts.noAudit
+        ? '<span class="rp-vsrc single" title="상위 항목만 실은 표라 합계 100% 검증은 적용하지 않았습니다">부분 합계</span>'
+        : aud.checked
         ? '<span class="rp-vsrc ' + (aud.ok === aud.checked ? 'ok' : 'bad') + '" title="표 안 산술 재계산으로 다시 확인한 수치">' +
           (aud.ok === aud.checked ? '검증 ' + aud.ok + '/' + aud.checked : '교차검증 불일치 ' + (aud.checked - aud.ok) + '건') + '</span>'
         : '<span class="rp-vsrc single" title="원본 소스가 하나여서 2경로 확인이 불가능한 수치">단일 출처</span>';
@@ -1408,7 +1410,7 @@
               note: (agg.length > 8 || rich.length > 8 ? '대표 8개만 표시 · ' : '') +
                 (withDesc ? '설명은 공시 원문 요약. ' : '') +
                 (withShare ? '' : '품목별 매출 비중은 공시에 없어 표시하지 않았습니다.') ,
-              path: 'deep.prod.rows', cls: 'product',
+              path: 'deep.prod.rows', cls: 'product', noAudit: true,
               src: srcLabel, srcKind: 'est', align: align
             }));
           } else if (r.productTable) {
