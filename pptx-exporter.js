@@ -304,7 +304,7 @@
       addText(sl, inch(0.55), inch(0.7), inch(9), inch(0.32), [para('EXECUTIVE DASHBOARD', { size: 7.5, bold: true, color: ROSE })]);
       addText(sl, inch(0.55), inch(1.0), inch(12.1), inch(0.55), [para(c.name + ', 한눈 브리핑', { size: 24, bold: true, color: INK })]);
       addText(sl, inch(0.55), inch(1.62), inch(12.1), inch(0.3),
-        [para((c.market || '') + ' ' + (c.ticker || c.code || '') + ' · ' + (cover.dateLine || TODAY) + ' · 12-에이전트 검증', { size: 8, color: MUTED })]);
+        [para((c.market || '') + ' ' + (c.ticker || c.code || '') + ' · ' + ((E.cover && E.cover.dateLine) || new Date().getFullYear() + '년 ' + (new Date().getMonth() + 1) + '월 ' + new Date().getDate() + '일 기준') + ' · 12-에이전트 검증', { size: 8, color: MUTED })]);
       (d.kpis || []).slice(0, 6).forEach(function (k, i) {
         const col = i % 3, row = Math.floor(i / 3);
         addText(sl, inch(0.55 + col * 4.07), inch(2.05 + row * 1.15), inch(3.85), inch(1.02),
