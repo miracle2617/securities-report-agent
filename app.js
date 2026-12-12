@@ -195,11 +195,13 @@
             const txt = H.chartMoney(v, d.unit);
             ctx.font = Charts.font(9.2, 700); ctx.textAlign = 'center';
             if (forecast) {
-              /* 추정 막대: 막대 안쪽 상단에 흰 칩 배경으로 표기해 영업이익률 라벨과 겹치지 않게 한다 */
+              /* 추정 막대: 값 라벨을 막대 아래쪽에 두어 이익률 라벨과 겹치지 않게 한다 */
               const tw = ctx.measureText(txt).width;
-              const ty = y + 16;
-              ctx.fillStyle = 'rgba(255,255,255,.94)';
-              ctx.fillRect(x + bw / 2 - tw / 2 - 3, ty - 7, tw + 6, 14);
+              const ty = bh > 34 ? y + bh - 11 : y - 9;
+              if (bh > 34) {
+                ctx.fillStyle = 'rgba(255,255,255,.94)';
+                ctx.fillRect(x + bw / 2 - tw / 2 - 3, ty - 7, tw + 6, 14);
+              }
               ctx.fillStyle = COL.rose;
               ctx.fillText(txt, x + bw / 2, ty);
             } else {
