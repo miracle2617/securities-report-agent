@@ -335,7 +335,7 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
   padding: 2px 7px;
   white-space: nowrap;
 }
-.agent-state[data-state="running"] { color: #9EC1FF; border-color: rgba(37,99,235,.6); background: rgba(37,99,235,.14); animation: pulse 1.4s ease-in-out infinite; }
+.agent-state[data-state="running"] { color: #9EC1FF; border-color: rgba(37,99,235,.6); background: rgba(37,99,235,.14); animation: pulse calc(1.4s * var(--anim-k)) ease-in-out infinite; }
 .agent-state[data-state="done"] { color: #6EE7B7; border-color: rgba(16,185,129,.5); background: rgba(16,185,129,.12); }
 .agent-state[data-state="error"] { color: #FCA5A5; border-color: rgba(185,28,28,.6); background: rgba(185,28,28,.18); }
 @keyframes pulse { 50% { opacity: .55; } }
@@ -568,7 +568,7 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
   transform-origin: top left;
   border-radius: 2px;
 }
-.report.reveal { animation: reportIn .5s cubic-bezier(.2,.7,.2,1); }
+.report.reveal { animation: reportIn calc(.5s * var(--anim-k)) cubic-bezier(.2,.7,.2,1); }
 @keyframes reportIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 .r-sheet {
@@ -2111,12 +2111,12 @@ body.pdf-mode .rp-page { width: 210mm !important; height: 297mm !important; min-
 /* ---------------------------------------------------------- write-on motion */
 .rp-chunk.is-typing .editable::after {
   content: ''; display: inline-block; width: 1.5px; height: 1em; margin-left: 1px;
-  background: var(--rp-rose); vertical-align: -0.12em; animation: rbCaret .7s steps(1) infinite;
+  background: var(--rp-rose); vertical-align: -0.12em; animation: rbCaret calc(.7s * var(--anim-k)) steps(1) infinite;
 }
 @keyframes rbCaret { 50% { opacity: 0; } }
-.rp-chunk.is-fading { animation: rbChunkFade .26s ease both; }
+.rp-chunk.is-fading { animation: rbChunkFade calc(.26s * var(--anim-k)) ease both; }
 @keyframes rbChunkFade { from { opacity: 0; transform: translateY(3px); } }
-.rp-chunk.is-drawing .rp-table thead th { animation: rbHeadIn .34s ease both; }
+.rp-chunk.is-drawing .rp-table thead th { animation: rbHeadIn calc(.34s * var(--anim-k)) ease both; }
 @keyframes rbHeadIn { from { opacity: 0; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
   .rp-chunk.is-typing .editable::after { animation: none; }
@@ -2141,10 +2141,10 @@ body.pdf-mode .rp-page { width: 210mm !important; height: 297mm !important; min-
   filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); transform: translate(50%,50%); }
 .rb-cursor.on { opacity: 1; }
 .rb-ring { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid rgba(214,51,108,.9); opacity: 0; z-index: 2; }
-.rb-ring.pulse { animation: rbRing .62s ease-out; }
+.rb-ring.pulse { animation: rbRing calc(.62s * var(--anim-k)) ease-out; }
 @keyframes rbRing { 0% { opacity: .95; transform: scale(.25); } 100% { opacity: 0; transform: scale(1.65); } }
 .rb-hit { position: absolute; width: 64px; height: 16px; margin: -8px 0 0 -32px; background: rgba(214,51,108,.18); border: 1px solid rgba(214,51,108,.45); border-radius: 3px; opacity: 0; z-index: 2; }
-.rb-hit.flash { animation: rbHit .7s ease-out; }
+.rb-hit.flash { animation: rbHit calc(.7s * var(--anim-k)) ease-out; }
 @keyframes rbHit { 0% { opacity: .95; } 100% { opacity: 0; } }
 .rb-foot { padding: 4px 6px 5px; background: #0E1826; border-top: 1px solid #1E2937; min-height: 26px; }
 .rb-foot b { display: block; font-size: 8.6px; color: #E6ECF5; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2262,7 +2262,7 @@ body.pdf-mode .rp-page { width: 210mm !important; height: 297mm !important; min-
 .agent[data-state="idle"]:hover .agent-steps { display: flex; }
 .agent-steps li { font-size: 9px; }
 .agent-state { font-size: 8px; letter-spacing: .02em; padding: 2px 6px; }
-.agent-state[data-state="running"] { color: #F7C6D8; border-color: rgba(214,51,108,.55); background: rgba(214,51,108,.14); animation: pulse 1.6s ease-in-out infinite; }
+.agent-state[data-state="running"] { color: #F7C6D8; border-color: rgba(214,51,108,.55); background: rgba(214,51,108,.14); animation: pulse calc(1.6s * var(--anim-k)) ease-in-out infinite; }
 .agent-state[data-state="done"] { color: #8FE3B8; border-color: rgba(47,125,82,.5); background: rgba(47,125,82,.14); }
 .agent-foot { margin-top: 6px; font-size: 8.5px; }
 .agent-sum { border-left-color: #D6336C; }
@@ -2497,7 +2497,7 @@ body.rbm-lock { overflow: hidden; }
 /* 커서는 좌표(백분율)로 직접 이동한다 — 원래 transform은 요소 크기 기준이라 화면 좌표를 따라가지 못했다 */
 .rb-cursor {
   left: 0; top: 0; transform: none;
-  transition: left .46s cubic-bezier(.3,.9,.4,1), top .46s cubic-bezier(.3,.9,.4,1), opacity .18s ease;
+  transition: left calc(.46s * var(--anim-k)) cubic-bezier(.3,.9,.4,1), top calc(.46s * var(--anim-k)) cubic-bezier(.3,.9,.4,1), opacity .18s ease;
 }
 
 /* ==========================================================================
@@ -2511,6 +2511,9 @@ body.rbm-lock { overflow: hidden; }
   --mo-fast: 120ms;
   --mo-base: 220ms;
   --mo-slow: 380ms;
+  /* 보고서 생성 애니메이션 배율 — app.js 의 ANIM_SPEED 가 런타임에 덮어쓴다.
+     시간값은 calc(기준 * var(--anim-k)) 로 적는다. 여기 값을 직접 고치지 말 것. */
+  --anim-k: 1;
   --mo-ease: cubic-bezier(.2, .7, .3, 1);
   --mo-ease-out: cubic-bezier(.22, .61, .36, 1);
   --ui-radius: 8px;
@@ -2654,12 +2657,12 @@ html[data-theme="dark"] .toast { background: #0F1826; }
    ========================================================================== */
 
 /* 에이전트 카드: 작업 중 파동, 완료 시 체크가 찍힌다 */
-.agent[data-state="running"] { animation: agentLive 2.4s var(--mo-ease) infinite; }
+.agent[data-state="running"] { animation: agentLive calc(2.4s * var(--anim-k)) var(--mo-ease) infinite; }
 @keyframes agentLive {
   0%, 100% { box-shadow: 0 0 0 2px rgba(214, 51, 108, .08); }
   50% { box-shadow: 0 0 0 4px rgba(214, 51, 108, .16); }
 }
-.agent[data-state="done"] .agent-state { animation: agentCheck var(--mo-base) var(--mo-ease-out); }
+.agent[data-state="done"] .agent-state { animation: agentCheck calc(220ms * var(--anim-k)) var(--mo-ease-out); }
 .agent[data-state="done"] .agent-state::before { content: '✓ '; font-weight: 800; }
 @keyframes agentCheck { from { transform: scale(.88); opacity: .3; } to { transform: none; opacity: 1; } }
 
@@ -2679,14 +2682,14 @@ html[data-theme="dark"] .toast { background: #0F1826; }
   content: ''; position: absolute; inset: -2px; border-radius: 50%;
   border: 2px solid rgba(214, 51, 108, .55); opacity: 0;
 }
-.rb-ring.pulse::after { animation: rbRing2 .9s var(--mo-ease-out) .12s; }
+.rb-ring.pulse::after { animation: rbRing2 calc(.9s * var(--anim-k)) var(--mo-ease-out) .12s; }
 @keyframes rbRing2 {
   0% { opacity: .8; transform: scale(.2); }
   100% { opacity: 0; transform: scale(1.9); }
 }
 
 /* 스크롤 동작: 기록된 프레임이 살짝 따라 내려온다 */
-.rb-page.is-scrolling img { animation: rbScrollDrift .26s var(--mo-ease-out); }
+.rb-page.is-scrolling img { animation: rbScrollDrift calc(.26s * var(--anim-k)) var(--mo-ease-out); }
 @keyframes rbScrollDrift { from { transform: translateY(-10px); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {

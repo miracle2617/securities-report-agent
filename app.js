@@ -14,6 +14,19 @@
      (화면에 보이는 데이터·레이아웃은 동일. 전 종목 배치 검사 속도만 올린다) */
   const QA_FAST = /[?&]qa=1/.test(location.search);
 
+  /* ============================================================ ANIMATION SPEED
+     ★ 보고서 생성 애니메이션 전체 배율 — "조금 더 느리게/빠르게"는 이 숫자 하나만 고친다.
+        1    = v13 기준 속도
+        1.25 = 1.25배 느리게 (현재, 2026-12-13)
+     이 값을 바꾸면 타이핑 간격·문장부호 멈춤·표 스태거·차트 draw-on·KPI 카운트업·
+     블록 사이 간격이 anim(ms) 를 통해 함께 늘어나고,
+     커서 이동·링 파동·에이전트 노드 파동·청크 페이드는 아래에서 넣는 CSS 변수
+     --anim-k (styles.css 의 calc(... * var(--anim-k))) 를 통해 함께 늘어난다.
+     개별 시간값은 건드리지 말고 이 상수만 조정할 것. */
+  const ANIM_SPEED = 1.25;
+  function anim(ms) { return ms * ANIM_SPEED; }
+  document.documentElement.style.setProperty('--anim-k', String(ANIM_SPEED));
+
   /* ------------------------------------------------------------------ utils */
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -1563,7 +1576,7 @@
     if (!isFinite(target) || target === 0) return 0;
     const dec = (numStr.split('.')[1] || '').length;
     const comma = numStr.indexOf(',') >= 0;
-    const D = dur || 520;
+    const D = dur || anim(520);
     el.dataset.full = full;
     const fmt = function (v) {
       let t = v.toFixed(dec);
@@ -1591,9 +1604,9 @@
     if (kpi.length) {
       el.classList.add('is-fading');
       kpi.forEach(function (sp, i) {
-        writeTimers.push(setTimeout(function () { countUp(sp, 520); }, 40 + i * 70));
+        writeTimers.push(setTimeout(function () { countUp(sp, anim(520)); }, anim(40) + i * anim(70)));
       });
-      return 520 + kpi.length * 70;
+      return anim(520) + kpi.length * anim(70);
     }
     /* 표 */
     if (el.querySelector('table.rp-table')) {
@@ -1603,12 +1616,12 @@
         tr.style.opacity = '0';
         tr.style.transform = 'translateY(3px)';
         writeTimers.push(setTimeout(function () {
-          tr.style.transition = 'opacity var(--mo-base, 220ms) var(--mo-ease-out, ease), transform var(--mo-base, 220ms) var(--mo-ease-out, ease)';
+          tr.style.transition = 'opacity ' + anim(220) + 'ms var(--mo-ease-out, ease), transform ' + anim(220) + 'ms var(--mo-ease-out, ease)';
           tr.style.opacity = '1';
           tr.style.transform = 'none';
-        }, 80 + i * 34));
+        }, anim(80) + i * anim(34)));
       });
-      return 140 + rows.length * 34;
+      return anim(140) + rows.length * anim(34);
     }
     /* 그림(차트) */
     const cv = el.querySelector('canvas[data-chart]');
@@ -1617,10 +1630,10 @@
       cv.style.clipPath = 'inset(0 100% 0 0)';
       cv.style.opacity = '1';
       writeTimers.push(setTimeout(function () {
-        cv.style.transition = 'clip-path .8s cubic-bezier(.4,0,.2,1)';
+        cv.style.transition = 'clip-path ' + (anim(800) / 1000) + 's cubic-bezier(.4,0,.2,1)';
         cv.style.clipPath = 'inset(0 0 0 0)';
-      }, 30));
-      return 820;
+      }, anim(30)));
+      return anim(820);
     }
     /* 문단 */
     const spans = $$('.editable', el).filter(function (sp) {
@@ -1630,8 +1643,10 @@
     if (spans.length) {
       let budget = 0;
       const total = spans.reduce(function (a, sp) { return a + sp.textContent.length; }, 0);
-      /* 글자당 8~20ms를 유지하되, 한 블록이 10초를 넘지 않도록 자동 가속 */
-      const perChar = Math.max(8, Math.min(20, Math.min(460, 10000) / Math.max(1, total)));
+      /* 글자당 8~20ms(×배율) 범위. 460은 긴 블록용 자동 가속 기준값.
+         그래도 한 블록이 10초(×배율)를 넘으면 간격을 더 줄여 상한을 지킨다. */
+      let perChar = Math.max(anim(8), Math.min(anim(20), anim(460) / Math.max(1, total)));
+      perChar = Math.min(perChar, anim(10000) / Math.max(1, total));
       let wait = 0;
       spans.forEach(function (sp) {
         const full = sp.textContent;
@@ -1645,8 +1660,8 @@
           sp.textContent = full.slice(0, i);
           let d = perChar;
           const ch = full.charAt(i - 1);
-          if (/[.!?。]/.test(ch)) d += 90;
-          else if (/[,·]/.test(ch)) d += 40;
+          if (/[.!?。]/.test(ch)) d += anim(90);
+          else if (/[,·]/.test(ch)) d += anim(40);
           /* 지면이 화면 아래로 넘어가면 부드럽게 따라 내린다 */
           if (i % 8 === 0 && stageScroll && !prefersReduced()) {
             const rb = sp.getBoundingClientRect();
@@ -1695,13 +1710,13 @@
           document.body.classList.remove('writing');
           const b = $('#btnSkipWrite');
           if (b) b.hidden = true;
-        }, 700));
+        }, anim(700)));
         return;
       }
       const el = chunks[i++];
       state.revealCount = i;
       const dur = animateChunk(el);
-      writeTimers.push(setTimeout(next, Math.min(160, 55 + dur * 0.14)));
+      writeTimers.push(setTimeout(next, Math.min(anim(160), anim(55) + dur * 0.14)));
     };
     next();
   }
