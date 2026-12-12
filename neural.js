@@ -818,8 +818,8 @@
       html += '<h4>산출물</h4><p class="nnm-d-art">' + esc(d.artifacts.join(' · ')) + '</p>';
     }
     if (d.note) html += '<p class="nnm-d-note">' + esc(d.note) + '</p>';
-    if (!d.facts.length && d.kind.indexOf('INPUT') >= 0 && !report()) {
-      html += '<p class="nnm-d-note">아직 리포트가 없습니다. 리포트를 만들면 실제 값이 채워집니다.</p>';
+    if (!d.facts.length && !report()) {
+      html += '<p class="nnm-d-note">아직 리포트가 없습니다. 리포트를 만들면 이 뉴런이 실제로 확보한 값이 채워집니다.</p>';
     }
     html += '</div>';
     detailEl.innerHTML = html;
