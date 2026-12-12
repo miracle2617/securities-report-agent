@@ -31,6 +31,13 @@ def load(path, default):
     return default
 
 
+def last_num(arr):
+    for v in reversed(arr or []):
+        if v is not None:
+            return v
+    return None
+
+
 def fin_score(fin):
     if not fin:
         return -1
@@ -156,6 +163,31 @@ def main():
         u['fin'] = f
         scaled += 1
 
+    # 미국 피어: 동일 SIC + 매출 규모 근접 (SEC 업종 분류 기반, 제품 겹침 아님)
+    by_sic = {}
+    for tic, u in us_all.items():
+        sic = u.get('sic')
+        if not sic:
+            continue
+        rev = last_num((u.get('fin') or {}).get('revenue'))
+        by_sic.setdefault(str(sic), []).append((tic, rev))
+    peer_n = 0
+    for sic, rows in by_sic.items():
+        if len(rows) < 2:
+            continue
+        for tic, rev in rows:
+            if not rev:
+                continue
+            cand = sorted([x for x in rows if x[0] != tic and x[1]
+                           and '-' not in x[0] and x[0][-1] not in 'UWR'
+                           and not (us_all.get(x[0]) or {}).get('name', '').lower().count('preferred')],
+                          key=lambda x: abs(x[1] - rev))[:5]
+            if len(cand) < 2:
+                continue
+            us_all[tic]['industryPeers'] = [c[0] for c in cand]
+            us_all[tic]['peerBasis'] = 'sec-sic'
+            peer_n += 1
+
     # 미국 밸류에이션
     val = us_extra.get('valuation') or {}
     us_val = 0
@@ -175,19 +207,36 @@ def main():
         if not isinstance(p, dict) or not u:
             continue
         if p.get('status') == 'confirmed' and p.get('products'):
-            u['products'] = [{'n': x.get('n'), 'sharePct': None, 'd': None,
-                              'source': '10-K Item 1', 'sourceUrl': p.get('item1_url'),
-                              'asOf': p.get('filed'), 'sourceGrade': 'primary'} for x in p['products'][:6]]
+            u['products'] = [{'n': x.get('n'), 's': None} for x in p['products'][:6]]
+            u['productSource'] = '10-K Item 1'
+            u['productUrl'] = p.get('item1_url')
+            u['productAsOf'] = p.get('filed')
+            u['productGrade'] = 'primary'
             us_prod_n += 1
+        if p.get('segments') and not u.get('products'):
+            u['segments'] = [{'n': x.get('n'), 'share': x.get('sharePct'), 'src': '10-K Item1 세그먼트 서술',
+                              'url': p.get('item1_url'), 'asOf': p.get('filed'), 'grade': 'primary'} for x in p['segments'][:8]]
         if p.get('excerpt'):
-            u['business'] = {'text': p.get('excerpt'), 'url': p.get('item1_url'), 'filed': p.get('filed'),
+            u['business'] = {'text': (p.get('excerpt') or '')[:520], 'url': p.get('item1_url'), 'filed': p.get('filed'),
                              'source': 'SEC 10-K Item 1 Business'}
+
+    # 큐레이션 프리셋에도 미국 밸류에이션·피어·제품을 보강(수작업 서술은 유지)
+    for tic, u in us_all.items():
+        ent = companies.get(tic)
+        if not ent:
+            continue
+        for k in ('val', 'industryPeers', 'peerBasis', 'products', 'business', 'segment'):
+            if ent.get(k) in (None, '', [], {}):
+                ent[k] = u.get(k)
+        if ent.get('peerBasis') is None:
+            ent['peerBasis'] = u.get('peerBasis')
 
     # 커버리지 메타
     kr_n = sum(1 for c, e in companies.items() if e.get('country') == 'KR')
     kr_fin = sum(1 for c, e in companies.items() if e.get('country') == 'KR' and fin_score(e.get('fin')) > 0)
     kr_prod = sum(1 for c, e in companies.items() if e.get('country') == 'KR' and (e.get('products') or (e.get('segments') or [])))
-    us_prod_total = sum(1 for t, u in us_all.items() if u.get('products'))
+    us_prod_total = sum(1 for t, u in us_all.items() if u.get('products') or u.get('segments'))
+    us_product_names = sum(1 for t, u in us_all.items() if u.get('products'))
     us_biz = sum(1 for t, u in us_all.items() if u.get('business'))
     us_val_total = sum(1 for t, u in us_all.items() if u.get('val'))
     us_fin = sum(1 for t, u in us_all.items() if (u.get('fin') or {}).get('revenue'))

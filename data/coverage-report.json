@@ -1,0 +1,50 @@
+{
+ "asOf": "2026-12-13",
+ "kr": {
+  "universe": 2671,
+  "financials": 2615,
+  "products": 2578,
+  "share2plus": 2340,
+  "overviewOnly": 41,
+  "notFound": 52,
+  "failed": 0
+ },
+ "us": {
+  "secAll": 5293,
+  "universe": 4676,
+  "sp500Dow": {
+   "n": 494,
+   "fin": 481,
+   "val": 481,
+   "prod": 331,
+   "biz": 452
+  },
+  "nasdaq": {
+   "n": 4336,
+   "fin": 2602,
+   "val": 2590,
+   "prod": 1278,
+   "biz": 2105
+  },
+  "allProducts": 2792,
+  "allProductOrSeg": 2797,
+  "noList": 1650,
+  "notFound": 846,
+  "failed": 0,
+  "businessText": 4452,
+  "valuation": 2919
+ },
+ "indices": {
+  "total": 4676,
+  "nasdaq": 4336,
+  "sp500": 494,
+  "dow": 30
+ },
+ "knownGaps": [
+  "IR/연차보고서 폴백 미실행: 회사 도메인 확보 경로 차단(Yahoo quoteSummary 401, KIND 403, DART 타임아웃)",
+  "코넥스 103종목 미포함(네이버 API 목록 없음, KRX/KIND 차단)",
+  "미국 나스닥 일부 종목은 SEC XBRL 매출 미제출(SPAC·개발단계 바이오·펀드)로 재무 미확인",
+  "미국 제품은 10-K 원문 문장 추출(비중 없음), 세그먼트 표 파싱은 미구현",
+  "국내 제품은 FnGuide 요약 기반(DART 미대조), 제품별 한 줄 설명은 개요 문장 범위"
+ ]
+}

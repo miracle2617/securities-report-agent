@@ -4016,7 +4016,10 @@
         debt: assets.map(function (v, i) { return (v != null && eq[i]) ? +((v - eq[i]) / eq[i] * 100).toFixed(2) : null; }),
         per: [], pbr: [], source: 'SEC EDGAR XBRL frames (10-K·10-Q)' },
       val: u.val || null,
+      industryPeers: u.industryPeers || null,
+      peerBasis: u.peerBasis || null,
       products: u.products || null,
+      productGrade: u.productGrade || null,
       business: u.business || null,
       overview: u.business && u.business.text ? [u.business.text] : null,
       sourceGrade: (u.products || []).some(function (p) { return p && p.sourceGrade === 'primary'; }) ? 'primary' : null,
@@ -4129,6 +4132,8 @@
     const rating = upside === null ? 'NR' : upside > 15 ? 'BUY' : upside > 0 ? 'HOLD' : 'SELL';
     const products = productList(e);
     const segs = segmentLabels(e, products);
+    const segNames = (e.segments || []).filter(function (x) { return x && x.n; }).map(function (x) { return x.n; });
+    const sectorLabel = e.sector || (segNames.length ? segNames[0] + ' 중심' : '해당 업종');
     const peerIds = (e.peers && e.peers.length) ? e.peers : (e.industryPeers || []);
     const peers = peerIds.map(function (id) { return { id: id, e: peerRecord(id) }; }).filter(function (x) { return x.e; });
 
@@ -4185,7 +4190,7 @@
         .concat(peerRows.map(function (r) {
           return [r.name, r.cap, xS(r.per), xS(r.pbr), pctS(r.opm), has(r.growth) ? (r.growth > 0 ? '+' : '') + H.fmt(r.growth, 1) + '%' : '—'];
         })),
-      note: '자료: ' + (usd ? 'SEC EDGAR 실측·' : '') + '네이버금융 집계(FnGuide) 기준, ' + (e.asOf || REAL.meta.asOf) + '. 값이 없는 칸은 미확인(—)입니다. ' + (e.peerBasis === 'naver-industry' ? '피어는 네이버금융 동일업종 분류에서 가져온 회사입니다(제품 겹침은 별도 확인 필요).' : '피어는 제품 포트폴리오가 겹치는 회사로만 골랐습니다.')
+      note: '자료: ' + (usd ? 'SEC EDGAR 실측·' : '') + '네이버금융 집계(FnGuide) 기준, ' + (e.asOf || REAL.meta.asOf) + '. 값이 없는 칸은 미확인(—)입니다. ' + (e.peerBasis === 'naver-industry' ? '피어는 네이버금융 동일업종 분류에서 가져온 회사입니다(제품 겹침은 별도 확인 필요).' : e.peerBasis === 'sec-sic' ? '피어는 SEC SIC 업종 분류가 같고 매출 규모가 가까운 회사입니다(제품 겹침은 별도 확인 필요).' : '피어는 제품 포트폴리오가 겹치는 회사로만 골랐습니다.')
     };
 
     /* ---------- 손익 표 ---------- */
@@ -4203,7 +4208,7 @@
       ],
       note: '자료: ' + (usd ? 'SEC EDGAR 10-K·10-Q 실측' : '네이버금융 집계(FnGuide) · DART 미대조') + '. 빈 칸(—)은 해당 시점 값이 공시·집계에 없어 확인하지 못한 항목입니다.'
     };
-    [[['assets', '자산총계'], ['liab', '부채총계'], ['equity', '자본총계'], ['cashOp', '영업활동현금흐름']]].forEach(function (group) {
+    [[['assets', '자산'], ['liab', '부채'], ['equity', '자본'], ['cashOp', '영업활동현금흐름']]].forEach(function (group) {
       group.forEach(function (pair) {
         const arr = (f && f[pair[0]]) || [];
         if (arr.some(function (v) { return v !== null && v !== undefined; })) {
@@ -4259,9 +4264,10 @@
       }).join(', ') + '로 나뉜다.'
       : '부문 구성은 공시에서 확인하지 못했다.';
     const companyParagraphs = [
-      (e.oneLiner ? name + H.josa(name, '은는') + ' ' + e.oneLiner + '다. ' : name + H.josa(name, '은는') + ' ' + (e.sector || '해당 업종') + ' 기업이다. ') +
+      (e.oneLiner ? name + H.josa(name, '은는') + ' ' + e.oneLiner + '다. ' : name + H.josa(name, '은는') + ' ' + sectorLabel + ' 기업이다. ') +
         (e.description ? e.description + ' ' : '') +
-        (products.length ? '판매 품목은 ' + products.map(function (p) { return p.n; }).join(', ') + '이다.' : '판매 품목은 공개 자료에서 확인하지 못했다.'),
+        (products.length ? '판매 품목은 ' + products.map(function (p) { return p.n; }).join(', ') + '이다.'
+        : (segNames.length ? '공시·집계에서 확인된 매출 구성은 ' + segNames.slice(0, 4).join(', ') + '이다.' : '판매 품목은 공개 자료에서 확인하지 못했다.')),
       (products.length ? products.slice(0, 3).map(prodText).join('') : '') +
         (products.length > 3 ? products.slice(3).map(function (p) { return p.n + '도 판매한다. '; }).join('') : ''),
       '사업 구조는 ' + segText + ' ' + (has(rev[lastI]) ? (cols[lastI] + ' 연결 매출은 ' + money(rev[lastI]) + (has(growth) ? ', 전년 대비 ' + (growth > 0 ? '+' : '') + H.fmt(growth, 1) + '%' : '') + '. ') : '') +
@@ -4280,7 +4286,7 @@
       'DART(국내)·SEC(미국) 원문 공시를 연결하면 이 자리에 실제 품목 표가 들어간다. 현재는 미확인으로 남긴다.'
     ];
     const peerParagraphs = peers.length ? [
-      '비교 대상은 업종이 아니라 제품이 겹치는 회사로 골랐다. ' + peerRows.map(function (r) {
+      (e.peerBasis === 'naver-industry' ? '비교 대상은 네이버금융 동일업종 분류에서 가져온 회사다(제품 겹침은 별도 확인 필요). ' : e.peerBasis === 'sec-sic' ? '비교 대상은 SEC SIC 업종이 같고 매출 규모가 가까운 회사다(제품 겹침은 별도 확인 필요). ' : '비교 대상은 업종이 아니라 제품이 겹치는 회사로 골랐다. ') + peerRows.map(function (r) {
         return r.name + (r.why ? '(' + r.why + ')' : '');
       }).join(', ') + '.',
       (has(selfOpm) && has(opmAvg) ? '수익성에서는 ' + name + ' ' + pctS(selfOpm) + ' vs 피어 평균 ' + pctS(opmAvg) + '로 ' + (selfOpm > opmAvg ? '앞선다' : '뒤진다') + '. ' : '') +
@@ -4299,7 +4305,7 @@
         lead: (e.oneLiner || '') + (has(rev[lastI]) ? ' ' + cols[lastI] + ' 매출 ' + money(rev[lastI]) + ', 영업이익률 ' + pctS(opmLast) + '.' : ''),
         paragraphs: companyParagraphs,
         bullets: [
-          ['판매 품목', products.length ? products.map(function (p) { return p.n; }).join(' · ') : '미확인'],
+          ['판매 품목', products.length ? products.map(function (p) { return p.n; }).join(' · ') : (segNames.length ? segNames.slice(0, 5).join(' · ') + ' (매출 구성)' : '미확인')],
           ['주요 고객·용도', products.length ? products.slice(0, 3).map(function (p) { return p.u || p.n; }).join(' · ') : '미확인'],
           ['재무 기준', (cols[lastI] || '최근') + (has(rev[lastI]) ? ' 매출 ' + money(rev[lastI]) : ' 미확인') + (usd ? ' · SEC 실측' : ' · 네이버금융 집계')]
         ],
@@ -4482,7 +4488,7 @@
         high52: has(e.high52) ? H.price(Number(e.high52), ccy) : '—', low52: has(e.low52) ? H.price(Number(e.low52), ccy) : '—',
         listed: '—', employees: '—', fiscal: usd ? 'SEC 연결 · 회계연도 기준' : '12월 결산 · 연결 기준'
       },
-      headline: (products[0] ? products[0].n : (e.sector || '이 회사')) + (has(opmLast) ? ' ' + pctS(opmLast) : '') + ', 무엇이 이익을 만드나',
+      headline: top + (has(opmLast) ? ' ' + pctS(opmLast) : '') + ', 무엇이 이익을 만드나',
       subhead: (e.oneLiner || name) + (has(rev[lastI]) ? ' — ' + cols[lastI] + ' 매출 ' + money(rev[lastI]) + ', 영업이익률 ' + pctS(opmLast) : ''),
       deck: (products.length ? '판매 품목: ' + products.map(function (p) { return p.n; }).join(', ') + '. ' : '') +
         (has(rev[lastI]) ? cols[lastI] + ' 매출 ' + money(rev[lastI]) + '(+' + (has(growth) ? H.fmt(growth, 1) : '—') + '% YoY). ' : '') +
@@ -4509,10 +4515,10 @@
       valuation: valuation,
       growthTable: {
         columns: ['성장 축', '근거(실측)', '시점', '기여'],
-        rows: products.slice(0, 4).map(function (p, i) {
-          return [p.n, (p.u || '수요 확인') + (has(growth) ? ' · 전사 성장률 ' + H.fmt(growth, 1) + '%' : ''), '상시', i === 0 ? '기준 매출' : '확장'];
+        rows: (products.length ? products.slice(0, 4) : (e.segments || []).filter(function (x) { return x && x.n; }).slice(0, 4)).map(function (p, i) {
+          return [p.n, ((p.u || (has(p.share) ? '매출 비중 ' + H.fmt(Number(p.share), 1) + '%' : '수요 확인'))) + (has(growth) ? ' · 전사 성장률 ' + H.fmt(growth, 1) + '%' : ''), '상시', i === 0 ? '기준 매출' : '확장'];
         }),
-        note: '품목 정의에서 파생한 성장 축입니다.'
+        note: products.length ? '품목 정의에서 파생한 성장 축입니다.' : '매출 구성 항목에서 파생한 성장 축입니다. 비중은 공시·집계 값입니다.'
       },
       matrix: null,
       kpiStrip: kpiStrip,
@@ -4557,7 +4563,7 @@
       badge.products = products.length || (e.segments || []).length
         ? (e.sourceGrade === 'primary' ? '1차 공시(10-K)' : (usd ? '10-K 발췌' : '집계(네이버금융)'))
         : '자료 부족';
-      badge.peers = peerRows.length ? (e.peerBasis === 'naver-industry' ? '동일업종(집계)' : '제품 겹침') : '자료 부족';
+      badge.peers = peerRows.length ? (e.peerBasis === 'naver-industry' ? '동일업종(집계)' : e.peerBasis === 'sec-sic' ? '동일업종(SIC)' : '제품 겹침') : '자료 부족';
       badge.outlook = '수치 기반 추론';
       badge.intel = (e.reports || []).length ? '리서치 원문' : '자료 부족';
       report.sections.forEach(function (sec) {
