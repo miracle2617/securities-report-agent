@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PICKLE SECURITIES · Equity Research Studio</title>
+<meta name="description" content="프롬프트 하나로 기업분석·재무제표·차트·표를 만드는 4-에이전트 증권사 리서치 웹앱. A4 리포트 미리보기, 인라인 편집, DOCX·PDF 내보내기.">
+<meta name="color-scheme" content="light">
+<link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="view-panel">
+
+<div class="app">
+  <!-- ============================================================ TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">P</span>
+      <span class="brand-text">
+        <strong>PICKLE SECURITIES</strong>
+        <span>EQUITY RESEARCH STUDIO</span>
+      </span>
+    </div>
+
+    <div class="topbar-center">
+      <span class="engine-badge" id="engineBadge">SMART ENGINE</span>
+      <span class="topbar-sep" aria-hidden="true"></span>
+      <span class="topbar-note">4-AGENT PIPELINE&nbsp; · &nbsp;A4 REPORT&nbsp; · &nbsp;DOCX / PDF</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btnSettings" title="Live AI API 설정" aria-label="API 설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+        <span>API 설정</span>
+      </button>
+      <button class="icon-btn" id="btnEdit" aria-pressed="false" disabled title="리포트 인라인 편집 (Ctrl/⌘+E)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>편집 모드</span>
+      </button>
+      <button class="ghost-btn" id="btnPdf" disabled title="브라우저 인쇄로 A4 PDF 저장">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+        <span>PDF 저장</span>
+      </button>
+      <button class="primary-btn" id="btnDocx" disabled title="편집 가능한 Word 문서로 저장">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+        DOCX 다운로드
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- ============================================================ PANEL -->
+    <aside class="panel" id="panel" aria-label="리포트 생성 컨트롤">
+      <div class="panel-scroll">
+
+        <section class="panel-section prompt-section">
+          <div class="sec-head">
+            <span class="sec-num">01</span>
+            <h2>PROMPT</h2>
+            <span class="sec-hint">⌘ / Ctrl + ↵</span>
+          </div>
+          <label class="field-label" for="prompt">리서치 요청</label>
+          <textarea id="prompt" rows="4" spellcheck="false"
+            placeholder="예: 오뚜기(007310) 2026년 기업분석 및 밸류에이션 리포트 작성해줘"></textarea>
+
+          <div class="preset-head">
+            <span class="field-label">프리셋</span>
+            <span class="preset-note">검증된 4개 기업</span>
+          </div>
+          <div class="presets" role="group" aria-label="프리셋 기업">
+            <button class="preset-chip" type="button" data-prompt="오뚜기(007310) 2026년 기업분석 및 밸류에이션 리포트 작성해줘">
+              <b>오뚜기</b><span>007310</span>
+            </button>
+            <button class="preset-chip" type="button" data-prompt="삼성전자(005930) 2026년 기업분석 및 밸류에이션 리포트 작성해줘">
+              <b>삼성전자</b><span>005930</span>
+            </button>
+            <button class="preset-chip" type="button" data-prompt="에이피알(278470) 신사업과 해외 성장 중심으로 기업분석 리포트 작성해줘">
+              <b>에이피알</b><span>278470</span>
+            </button>
+            <button class="preset-chip" type="button" data-prompt="NAVER(035420) 2026년 실적 전망과 밸류에이션 리포트 작성해줘">
+              <b>NAVER</b><span>035420</span>
+            </button>
+          </div>
+
+          <div class="mode-row">
+            <label class="field-label" for="modeSelect">실행 엔진</label>
+            <div class="select-wrap">
+              <select id="modeSelect">
+                <option value="smart">스마트 내장 엔진 · API 키 불필요</option>
+                <option value="live">Live AI · OpenAI 호환 API</option>
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+
+          <button class="run-btn" id="btnRun" type="button">
+            <span class="run-spinner" aria-hidden="true"></span>
+            <span class="run-label">리포트 생성 실행</span>
+            <kbd>⌘↵</kbd>
+          </button>
+          <p class="run-note">
+            프롬프트에서 기업·업종·초점(밸류에이션·신사업·수출·리스크)을 파싱해
+            <b>4개 에이전트</b>가 글·숫자·차트·조판을 나눠 맡습니다.
+          </p>
+        </section>
+
+        <section class="panel-section pipeline-section">
+          <div class="sec-head">
+            <span class="sec-num">02</span>
+            <h2>AGENT PIPELINE</h2>
+            <span class="pipe-status" id="pipeStatus">대기</span>
+          </div>
+          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="에이전트 진행률">
+            <i id="progressBar"></i>
+          </div>
+          <div class="agents" id="agents"></div>
+        </section>
+
+        <section class="panel-section log-section">
+          <div class="sec-head">
+            <span class="sec-num">03</span>
+            <h2>LIVE LOG</h2>
+            <button class="mini-btn" id="btnClearLog" type="button">비우기</button>
+          </div>
+          <pre class="log" id="log" aria-live="polite"></pre>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- ============================================================ STAGE -->
+    <main class="stage" aria-label="리포트 미리보기">
+      <div class="stage-bar">
+        <div class="stage-title">
+          <span class="live-dot" aria-hidden="true"></span>
+          REPORT PREVIEW
+          <span class="report-meta" id="reportMeta" hidden></span>
+        </div>
+        <div class="stage-tools" id="stageTools" hidden>
+          <div class="zoom" role="group" aria-label="확대/축소">
+            <button type="button" data-zoom="-" aria-label="축소">−</button>
+            <span id="zoomVal">100%</span>
+            <button type="button" data-zoom="+" aria-label="확대">＋</button>
+          </div>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <button class="tool-btn" id="btnEditToggle" type="button" title="Ctrl/⌘+E">편집 모드</button>
+          <button class="tool-btn" id="btnChartEdit" type="button">차트 수치</button>
+          <button class="tool-btn" id="btnAddSection" type="button">+ 새 섹션</button>
+          <button class="tool-btn" id="btnRestore" type="button">원본 복원</button>
+        </div>
+        <div class="edit-indicator" id="editBar">편집 중 · 자동 저장</div>
+      </div>
+
+      <div class="stage-scroll" id="stageScroll">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-inner">
+            <span class="empty-eyebrow">PICKLE SECURITIES · EQUITY RESEARCH</span>
+            <h1>증권사 리서치 센터를,<br><em>한 사람의 책상 위에.</em></h1>
+            <p class="empty-sub">
+              프롬프트 한 줄이면 기업·산업 분석, 재무제표, 밸류에이션, 차트 3종, A4 리포트 조판까지
+              <b>4개 에이전트</b>가 역할을 나눠 완성합니다.
+            </p>
+
+            <div class="empty-samples">
+              <span class="samples-label">이렇게 시작해 보세요</span>
+              <div class="samples">
+                <button type="button" data-sample="오뚜기(007310) 2026년 기업분석 및 밸류에이션 리포트 작성해줘">
+                  <b>오뚜기</b> 밸류에이션 리포트
+                </button>
+                <button type="button" data-sample="삼성전자(005930) HBM4와 메모리 사이클 중심으로 기업분석 리포트 작성해줘">
+                  <b>삼성전자</b> HBM4 · 메모리 사이클
+                </button>
+                <button type="button" data-sample="에이피알(278470) 신사업과 해외 수출 성장 중심으로 분석해줘">
+                  <b>에이피알</b> 신사업 · 해외 성장
+                </button>
+                <button type="button" data-sample="카카오 2026년 실적 전망과 리스크 분석 리포트 작성해줘">
+                  <b>카카오</b> 실적 전망 · 리스크
+                </button>
+              </div>
+            </div>
+
+            <div class="empty-grid">
+              <div class="empty-card">
+                <span class="ec-no">01</span>
+                <strong>4-에이전트 분업</strong>
+                <p>기업·산업 분석 → 재무·밸류에이션 → 차트·표 → 수석 에디터 조판.</p>
+              </div>
+              <div class="empty-card">
+                <span class="ec-no">02</span>
+                <strong>A4 리서치 지면</strong>
+                <p>투자의견·목표주가·핵심지표·Investment Summary·2단 본문.</p>
+              </div>
+              <div class="empty-card">
+                <span class="ec-no">03</span>
+                <strong>인라인 편집</strong>
+                <p>제목·본문·표 숫자까지 클릭해 수정. 자동 저장과 원본 복원.</p>
+              </div>
+              <div class="empty-card">
+                <span class="ec-no">04</span>
+                <strong>진짜 DOCX · PDF</strong>
+                <p>Word 네이티브 표와 차트 이미지가 들어간 편집 가능한 문서.</p>
+              </div>
+            </div>
+
+            <p class="empty-foot">
+              외부 CDN 없이 동작합니다 · 모든 수치는 참고용이며 투자 권유가 아닙니다.
+            </p>
+          </div>
+        </div>
+
+        <article class="report" id="report" hidden aria-label="생성된 기업분석 리포트"></article>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================ MOBILE -->
+  <nav class="mobile-bar" aria-label="화면 전환">
+    <button class="mobile-tab active" data-view="panel" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      에이전트
+    </button>
+    <button class="mobile-tab" data-view="report" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>
+      리포트
+    </button>
+  </nav>
+</div>
+
+<!-- ============================================================== SETTINGS -->
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+  <div class="modal-card settings">
+    <div class="modal-head">
+      <div>
+        <span class="modal-eyebrow">LIVE AI · BYOK</span>
+        <h2 id="settingsTitle">API 설정</h2>
+      </div>
+      <button class="modal-close" id="btnSettingsClose" type="button" aria-label="닫기">×</button>
+    </div>
+    <p class="modal-desc">
+      OpenAI 호환 엔드포인트를 입력하면 4개 에이전트가 실제 모델을 호출해 리포트 초안을 만듭니다.
+      키는 <b>이 브라우저의 localStorage에만</b> 저장되며, 입력한 Base URL 외에는 전송되지 않습니다.
+      브라우저에서 직접 호출하므로 엔드포인트가 <b>CORS</b>를 허용해야 합니다.
+    </p>
+    <div class="form-grid">
+      <label class="field">
+        <span>API Key</span>
+        <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Base URL</span>
+        <input type="url" id="apiBase" placeholder="https://api.openai.com/v1">
+      </label>
+      <label class="field">
+        <span>모델</span>
+        <input type="text" id="apiModel" placeholder="gpt-4o-mini">
+      </label>
+    </div>
+    <div class="test-row">
+      <button class="ghost-btn small" id="btnTestConn" type="button">연결 테스트</button>
+      <span class="test-result" id="apiTestResult"></span>
+    </div>
+    <div class="modal-actions">
+      <button class="tool-btn" id="btnSettingsClose2" type="button" onclick="document.getElementById('btnSettingsClose').click()">닫기</button>
+      <button class="primary-btn" id="btnSettingsSave" type="button">설정 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================== CHART EDIT -->
+<div class="modal" id="chartModal" role="dialog" aria-modal="true" aria-labelledby="chartTitle" aria-hidden="true">
+  <div class="modal-card chart">
+    <div class="modal-head">
+      <div>
+        <span class="modal-eyebrow">CHART DATA</span>
+        <h2 id="chartTitle">차트 수치 수정</h2>
+      </div>
+      <button class="modal-close" id="btnChartClose" type="button" aria-label="닫기">×</button>
+    </div>
+    <p class="modal-desc">차트 3종의 수치를 직접 바꿉니다. 적용하면 차트·재무표·도넛 합계가 함께 갱신됩니다.</p>
+    <div class="chart-form" id="chartForm"></div>
+    <div class="modal-actions">
+      <button class="tool-btn" id="btnChartClose2" type="button" onclick="document.getElementById('btnChartClose').click()">취소</button>
+      <button class="primary-btn" id="btnChartApply" type="button">차트에 적용</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script src="agents-data.js"></script>
+<script src="docx-exporter.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
