@@ -1,0 +1,126 @@
+#cloud-config
+# ─────────────────────────────────────────────────────────────────────────────
+# Oracle Cloud Always Free (Ubuntu 22.04/24.04, VM.Standard.A1.Flex, ARM) 용
+# 원클릭 배포 cloud-init — 인스턴스 만들 때 "고급 옵션 → 관리 → Cloud-init 스크립트"
+# 에 이 파일 내용을 붙여넣으면 부팅과 동시에 라이브 리서치 서버가 뜬다.
+#
+# 붙여넣기 전에 아래 __RESEARCH_TOKEN__ 을 임의의 긴 문자열로 바꿔 주세요.
+#   예) openssl rand -hex 24   →  32~48자
+# 이 토큰이 없으면 서버는 아무 요청도 받지 않습니다.
+#
+# 만든 뒤 확인:  cat /opt/live/url.txt    (https/wss 주소가 여기 적힘)
+#                cat /opt/live/selfcheck.txt
+# ─────────────────────────────────────────────────────────────────────────────
+package_update: true
+package_upgrade: false
+debconf_selections:
+  iptables-persistent: iptables-persistent/autosave_v4 boolean true
+  iptables-persistent: iptables-persistent/autosave_v6 boolean true
+packages:
+  - docker.io
+  - git
+  - curl
+  - iptables-persistent
+
+write_files:
+  - path: /opt/live/live.env
+    permissions: '0600'
+    content: |
+      RESEARCH_TOKEN=__RESEARCH_TOKEN__
+      RESEARCH_MAX_AGENTS=4
+      RESEARCH_MAX_SESSIONS=2
+      RESEARCH_SESSION_SECONDS=90
+      RESEARCH_FPS=6
+      RESEARCH_STEPS=40
+      RESEARCH_ALLOW_ORIGINS=https://miracle2617.github.io
+  - path: /opt/live/Caddyfile.tmpl
+    content: |
+      {
+        admin off
+      }
+      __SITE_HOST__ {
+        encode zstd gzip
+        # WebSocket(/stream)도 reverse_proxy가 그대로 터널링한다.
+        reverse_proxy 127.0.0.1:8787
+        header {
+          Access-Control-Allow-Origin "https://miracle2617.github.io"
+          -Server
+        }
+        log {
+          output file /data/access.log {
+            roll_size 10mb
+            roll_keep 2
+          }
+          format console
+        }
+      }
+  - path: /opt/live/boot.sh
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # 라이브 리서치 서버 + Caddy(TLS) 기동. 재실행해도 안전(idempotent).
+      set -u
+      LOG=/var/log/live-boot.log
+      exec >> "$LOG" 2>&1
+      echo "=== boot $(date -Is) ==="
+
+      REPO_URL="${REPO_URL:-https://github.com/miracle2617/securities-report-agent.git}"
+      SRC=/opt/live/src
+      ENV_FILE=/opt/live/live.env
+
+      # 1) Oracle Ubuntu 이미지는 iptables로 22번만 열려 있다 → 80/443 허용
+      for p in 80 443; do
+        iptables -C INPUT -m state --state NEW -p tcp --dport "$p" -j ACCEPT 2>/dev/null \
+          || iptables -I INPUT 6 -m state --state NEW -p tcp --dport "$p" -j ACCEPT
+      done
+      command -v netfilter-persistent >/dev/null && netfilter-persistent save || true
+
+      # 2) 소스 가져오기 + 이미지 빌드(첫 부팅에 3~6분)
+      if [ ! -d "$SRC/.git" ]; then
+        git clone --depth 1 "$REPO_URL" "$SRC"
+      else
+        git -C "$SRC" pull --ff-only || true
+      fi
+      docker build -t live-research:latest -f "$SRC/server/Dockerfile" "$SRC" || exit 1
+
+      # 3) 공인 IP → sslip.io 호스트명(도메인 구입 없이 Let's Encrypt 인증서)
+      IP="$(curl -fsS --max-time 10 https://ifconfig.me || curl -fsS --max-time 10 http://169.254.169.254/opc/v2/vnics/ | grep -o '"publicIp":"[^"]*"' | head -1 | cut -d'"' -f4)"
+      IP="$(echo "$IP" | head -1 | tr -d '[:space:]')"
+      [ -z "$IP" ] && { echo "public IP 조회 실패"; exit 1; }
+      SITE_HOST="$(echo "$IP" | tr '.' '-').sslip.io"
+      echo "site: https://$SITE_HOST"
+
+      # 4) 라이브 서버 컨테이너(호스트에는 127.0.0.1:8787로만 노출)
+      docker rm -f live-research >/dev/null 2>&1 || true
+      docker run -d --name live-research --restart=always \
+        --env-file "$ENV_FILE" \
+        --memory 8g --shm-size 1g \
+        -p 127.0.0.1:8787:8787 \
+        live-research:latest
+
+      # 5) Caddy 리버스 프록시(80/443, 자동 HTTPS)
+      sed "s|__SITE_HOST__|$SITE_HOST|" /opt/live/Caddyfile.tmpl > /opt/live/Caddyfile
+      docker rm -f live-edge >/dev/null 2>&1 || true
+      docker run -d --name live-edge --restart=always \
+        --network host \
+        -v /opt/live/Caddyfile:/etc/caddy/Caddyfile:ro \
+        -v caddy_data:/data -v caddy_config:/config \
+        caddy:2-alpine
+
+      # 6) 주소·자체 점검 기록
+      echo "https://$SITE_HOST" > /opt/live/url.txt
+      echo "wss://$SITE_HOST/stream" >> /opt/live/url.txt
+      for i in $(seq 1 30); do
+        sleep 5
+        if curl -fsS --max-time 5 "https://$SITE_HOST/health" -o /tmp/health.json; then
+          echo "OK $(date -Is) https://$SITE_HOST/health" > /opt/live/selfcheck.txt
+          cat /tmp/health.json >> /opt/live/selfcheck.txt
+          break
+        fi
+        echo "waiting TLS $i" >> /opt/live/selfcheck.txt
+      done
+
+runcmd:
+  - [ systemctl, enable, --now, docker ]
+  - [ bash, /opt/live/boot.sh ]
+  - [ sh, -c, "cat /opt/live/url.txt >> /etc/motd" ]

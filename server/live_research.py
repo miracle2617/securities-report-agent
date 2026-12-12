@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import base64
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -39,6 +40,22 @@ SESSION_SECONDS = int(os.environ.get('RESEARCH_SESSION_SECONDS', '90'))
 FPS = float(os.environ.get('RESEARCH_FPS', '6'))
 VIEW = {'width': 1024, 'height': 640}
 
+# --- 접근 제어(공개 배포용) -------------------------------------------------
+# RESEARCH_TOKEN: 비어 있으면 인증 없이 동작(로컬 전용). 공개 주소에서는 반드시 설정.
+#   클라이언트는 ?t=<token> 으로 전달한다(프론트: ?live=wss://host/stream?t=...).
+TOKEN = os.environ.get('RESEARCH_TOKEN', '').strip()
+# RESEARCH_ALLOW_ORIGINS: 브라우저 Origin 화이트리스트. 콤마 구분.
+ALLOW_ORIGINS = [o.strip().rstrip('/') for o in os.environ.get(
+    'RESEARCH_ALLOW_ORIGINS', 'https://miracle2617.github.io,http://localhost:8000,http://127.0.0.1:8000'
+).split(',') if o.strip()]
+# 동시에 처리하는 WebSocket 세션 수 상한(서버 보호).
+MAX_SESSIONS = int(os.environ.get('RESEARCH_MAX_SESSIONS', '2'))
+# 한 페이지를 몇 단계로 나눠 스크롤·촬영할지(클수록 더 오래·부드럽게 움직인다).
+STEPS = int(os.environ.get('RESEARCH_STEPS', '24'))
+
+STARTED_AT = time.time()
+STATS = {'sessions': 0, 'active': 0, 'frames': 0, 'rejected': 0}
+
 
 def allowed(url):
     try:
@@ -50,25 +67,89 @@ def allowed(url):
     return any(host == d or host.endswith('.' + d) for d in ALLOW)
 
 
-async def ws_handshake(reader, writer):
-    data = await reader.readuntil(b'\r\n\r\n')
-    text = data.decode('latin-1')
-    if 'Upgrade: websocket' not in text and 'upgrade: websocket' not in text:
-        writer.write(b'HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n')
+def _cors(origin):
+    if origin and origin.rstrip('/') in ALLOW_ORIGINS:
+        return ('Access-Control-Allow-Origin: %s\r\n'
+                'Access-Control-Allow-Methods: GET, OPTIONS\r\n'
+                'Access-Control-Allow-Headers: *\r\n' % origin)
+    return ''
+
+
+async def http_reply(writer, status, body, origin=None, extra=''):
+    raw = body.encode('utf-8') if isinstance(body, str) else body
+    head = ('HTTP/1.1 %s\r\nContent-Type: application/json; charset=utf-8\r\n'
+            'Content-Length: %d\r\nCache-Control: no-store\r\n%s%sConnection: close\r\n\r\n'
+            % (status, len(raw), _cors(origin), extra))
+    try:
+        writer.write(head.encode() + raw)
         await writer.drain()
-        return None, None
-    key = ''
-    path = '/'
-    for line in text.split('\r\n'):
-        if line.lower().startswith('sec-websocket-key:'):
-            key = line.split(':', 1)[1].strip()
-        if line.startswith('GET '):
-            path = line.split(' ')[1]
+    except Exception:
+        pass
+    finally:
+        try:
+            writer.close()
+        except Exception:
+            pass
+
+
+async def ws_handshake(reader, writer):
+    """WS 업그레이드면 (path, headers) 반환. 일반 HTTP 요청이면 여기서 응답하고 None 반환."""
+    try:
+        data = await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), timeout=10)
+    except Exception:
+        writer.close()
+        return None
+    text = data.decode('latin-1')
+    lines = text.split('\r\n')
+    parts = (lines[0] if lines else '').split(' ')
+    method = parts[0] if parts else ''
+    path = parts[1] if len(parts) > 1 else '/'
+    headers = {}
+    for line in lines[1:]:
+        if ':' in line:
+            k, v = line.split(':', 1)
+            headers[k.strip().lower()] = v.strip()
+    origin = headers.get('origin', '')
+
+    if headers.get('upgrade', '').lower() != 'websocket':
+        route = urlparse(path).path.rstrip('/') or '/'
+        if method == 'OPTIONS':
+            await http_reply(writer, '204 No Content', b'', origin)
+            return None
+        if route == '/health':
+            body = json.dumps({
+                'ok': True, 'service': 'securities-live-research',
+                'uptimeSeconds': int(time.time() - STARTED_AT),
+                'maxAgents': MAX_AGENTS, 'maxSessions': MAX_SESSIONS, 'fps': FPS,
+                'steps': STEPS, 'sessionSeconds': SESSION_SECONDS, 'authRequired': bool(TOKEN),
+                'allowDomains': ALLOW,
+                'allowOrigins': ALLOW_ORIGINS,
+                'stats': STATS,
+            }, ensure_ascii=False)
+            await http_reply(writer, '200 OK', body, origin)
+            return None
+        await http_reply(writer, '200 OK', json.dumps({
+            'service': 'securities-live-research',
+            'stream': '/stream?t=<token>', 'health': '/health',
+        }, ensure_ascii=False), origin)
+        return None
+
+    key = headers.get('sec-websocket-key', '')
+    if not key:
+        await http_reply(writer, '400 Bad Request', '{"error":"no handshake key"}', origin)
+        return None
+    # Origin 화이트리스트(브라우저에서 온 경우). Origin 없는 비브라우저 클라이언트는 토큰으로만 통제.
+    if origin and origin.rstrip('/') not in ALLOW_ORIGINS:
+        STATS['rejected'] += 1
+        print('[reject] origin %s' % origin, flush=True)
+        await http_reply(writer, '403 Forbidden', '{"error":"origin not allowed"}', origin)
+        return None
     accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
     writer.write(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n'
                   'Connection: Upgrade\r\nSec-WebSocket-Accept: %s\r\n\r\n' % accept).encode())
     await writer.drain()
-    return path, writer
+    headers['_path'] = path
+    return headers
 
 
 async def send_text(writer, obj):
@@ -138,7 +219,7 @@ async def stream_agent(writer, page, agent, url, seq_start, deadline):
         height = await page.evaluate('document.body ? document.body.scrollHeight : 0')
     except Exception:
         height = 0
-    steps = 6
+    steps = max(2, STEPS)
     for i in range(steps):
         if time.time() > deadline:
             break
@@ -172,15 +253,49 @@ async def stream_agent(writer, page, agent, url, seq_start, deadline):
     return sent
 
 
+def token_ok(supplied):
+    if not TOKEN:
+        return True
+    return bool(supplied) and hmac.compare_digest(str(supplied), TOKEN)
+
+
 async def handle(reader, writer):
     try:
-        path, writer = await ws_handshake(reader, writer)
+        headers = await ws_handshake(reader, writer)
     except Exception:
+        try:
+            writer.close()
+        except Exception:
+            pass
+        return
+    if not headers:
+        return
+    path = headers.get('_path', '/')
+    q = parse_qs(urlparse(path).query)
+    # 토큰 인증(?t= 또는 Sec-WebSocket-Protocol 헤더)
+    supplied = (q.get('t') or q.get('token') or [''])[0]
+    if not supplied:
+        proto = headers.get('sec-websocket-protocol', '')
+        if proto.startswith('bearer.'):
+            supplied = proto[len('bearer.'):]
+    if not token_ok(supplied):
+        STATS['rejected'] += 1
+        await send_text(writer, {'type': 'error', 'message': '인증 토큰이 필요합니다(?t=).'})
         writer.close()
         return
-    if writer is None:
+    if STATS['active'] >= MAX_SESSIONS:
+        await send_text(writer, {'type': 'error', 'message': '동시 세션 상한(%d) 초과 — 잠시 후 다시 시도하세요.' % MAX_SESSIONS})
+        writer.close()
         return
-    q = parse_qs(urlparse(path).query)
+    STATS['active'] += 1
+    STATS['sessions'] += 1
+    try:
+        await serve_stream(reader, writer, q)
+    finally:
+        STATS['active'] -= 1
+
+
+async def serve_stream(reader, writer, q):
     initial = {'ticker': (q.get('ticker') or [''])[0], 'sources': []}
     try:
         first = await asyncio.wait_for(recv_text(reader), timeout=10)
@@ -201,6 +316,11 @@ async def handle(reader, writer):
 
     await send_text(writer, {'type': 'hello', 'ticker': ticker, 'agents': len(sources),
                              'fps': FPS, 'sessionSeconds': SESSION_SECONDS})
+    # 로그에는 방문 URL·상태·프레임 수만 남긴다(IP·UA·사용자 정보 없음).
+    print('[session] ticker=%s agents=%d fps=%s %s' % (
+        ticker or '-', len(sources), FPS,
+        ' | '.join('%s: %s' % (s.get('agent') or 'agent', s['url']) for s in sources)), flush=True)
+    t0 = time.time()
     deadline = time.time() + SESSION_SECONDS
     try:
         async with async_playwright() as p:
@@ -213,8 +333,11 @@ async def handle(reader, writer):
                 tasks.append(stream_agent(writer, page, str(s.get('agent') or ('agent%d' % (i + 1))),
                                           s['url'], i * 1000, deadline))
             done = await asyncio.gather(*tasks, return_exceptions=True)
+            total = sum(d for d in done if isinstance(d, int))
+            STATS['frames'] += total
+            print('[session] done ticker=%s frames=%d %.1fs' % (ticker or '-', total, time.time() - t0), flush=True)
             await send_text(writer, {'type': 'done', 'ticker': ticker,
-                                     'frames': sum(d for d in done if isinstance(d, int))})
+                                     'frames': total})
             await ctx.close()
             await browser.close()
     except Exception as e:
@@ -234,8 +357,9 @@ async def main():
     ap.add_argument('--port', type=int, default=int(os.environ.get('PORT', '8787')))
     args = ap.parse_args()
     server = await asyncio.start_server(handle, '0.0.0.0', args.port)
-    print('live research streamer on :%d · allow=%s · max agents=%d · fps=%s'
-          % (args.port, ','.join(ALLOW), MAX_AGENTS, FPS), flush=True)
+    print('live research streamer on :%d · allow=%s · max agents=%d · max sessions=%d · fps=%s · auth=%s · origins=%s'
+          % (args.port, ','.join(ALLOW), MAX_AGENTS, MAX_SESSIONS, FPS,
+             'token' if TOKEN else 'off(로컬)', ','.join(ALLOW_ORIGINS)), flush=True)
     async with server:
         await server.serve_forever()
 

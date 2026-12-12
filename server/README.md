@@ -1,6 +1,7 @@
 # 라이브 리서치 스트리머 — 실행·배포 준비 문서
 
-> **상태(2026-12-13)**: 로컬에서 실제 동작 검증 완료. **배포·결제는 하지 않았습니다.**
+> **상태(2026-12-13)**: 로컬에서 실제 동작 검증 완료. **공개 배포는 아직입니다**(무료 호스팅은 계정 가입 필요).
+> 무료 배포 패키지와 절차는 [`deploy/DEPLOY.md`](deploy/DEPLOY.md) 참고.
 > 정적 사이트(`https://miracle2617.github.io/securities-report-agent/`)는 이 서버 없이도
 > **기록 프레임 재생**으로 동작하며, 서버가 연결되면 같은 패널이 **LIVE**로 전환됩니다.
 
@@ -46,10 +47,25 @@ https://miracle2617.github.io/securities-report-agent/?live=wss://<서버주소>
 | `RESEARCH_MAX_AGENTS` | `4` | 동시에 열 페이지 수(메모리 한도) |
 | `RESEARCH_SESSION_SECONDS` | `90` | 세션 최대 수명(이후 브라우저 컨텍스트 종료) |
 | `RESEARCH_FPS` | `6` | 초당 프레임 수 |
+| `RESEARCH_STEPS` | `40` | 한 페이지를 몇 단계로 나눠 스크롤·촬영할지(클수록 오래 움직임) |
+| `RESEARCH_TOKEN` | 비어 있음 | **공개 배포 시 필수.** `?t=<token>` 이 맞아야 세션을 연다. 비우면 인증 없음(로컬 전용) |
+| `RESEARCH_ALLOW_ORIGINS` | `https://miracle2617.github.io` | 브라우저 Origin 화이트리스트(콤마 구분). 밖의 Origin은 403 |
+| `RESEARCH_MAX_SESSIONS` | `2` | 동시 WebSocket 세션 상한 |
+
+## 엔드포인트
+
+| 경로 | 설명 |
+|---|---|
+| `WS /stream?t=<token>` | 라이브 스트림. `hello → frame×N → done` |
+| `GET /health` | 상태 JSON(가동 시간, 상한, 화이트리스트, 통계). CORS는 github.io만 |
+| `GET /` | 안내 JSON |
 
 ## 보안
 
 - 도메인 화이트리스트 밖 요청은 **거부**(`type:"error"`).
+- 토큰(`RESEARCH_TOKEN`) + Origin 화이트리스트로 공개 주소를 보호한다. 토큰은 저장소에 커밋하지 않는다.
+- 동시 세션 수(`RESEARCH_MAX_SESSIONS`)와 세션당 창 수(`RESEARCH_MAX_AGENTS`)를 제한한다.
+- 로그는 방문 URL·프레임 수만 남기고 IP·User-Agent 등 사용자 정보는 남기지 않는다.
 - 인증이 필요한 페이지·로그인 세션은 사용하지 않습니다(공개 페이지만).
 - 요청당 브라우저 컨텍스트를 새로 만들고 세션 종료 시 닫습니다(쿠키·좀비 프로세스 누적 방지).
 - 프레임은 사용자 화면으로만 전송하며 서버에 저장하지 않습니다.
@@ -67,8 +83,20 @@ https://miracle2617.github.io/securities-report-agent/?live=wss://<서버주소>
 
 ## 배포 절차(명령 한 줄 수준)
 
+무료 후보를 실제 가격·정책까지 확인한 표와 원클릭 패키지는 [`deploy/DEPLOY.md`](deploy/DEPLOY.md) 에 있다.
+요약: **Oracle Cloud Always Free**(ARM 2 OCPU/12GB, 카드 인증만·청구 없음)만 조건(무료·Chromium·상시·WebSocket)을 만족한다.
+
 ```bash
-# Fly.io (예시)
+# Oracle: 인스턴스 생성 시 server/deploy/oracle-cloud-init.yaml 붙여넣기 (토큰 치환 후)
+# 또는 어떤 Docker 서버에서든:
+RESEARCH_TOKEN=$(openssl rand -hex 24) SITE_HOST=1-2-3-4.sslip.io bash server/deploy/docker-run.sh --tls
+
+# 배포 후 점검
+python3 server/deploy/smoke_test.py wss://1-2-3-4.sslip.io/stream --token $RESEARCH_TOKEN --save /tmp/frame.jpg
+```
+
+```bash
+# Fly.io (유료, 예시)
 fly launch --dockerfile server/Dockerfile --name securities-live --memory 512
 fly secrets set RESEARCH_MAX_AGENTS=4 RESEARCH_FPS=6
 fly deploy
