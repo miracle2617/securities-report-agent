@@ -3045,7 +3045,7 @@
     /* 최신 확정 연도: 추정(E) 열을 제외하고 고른다 */
     let actI = curI;
     for (let i = cols.length - 1; i >= 0; i--) {
-      if (!/E$/.test(String(cols[i]))) { actI = i; break; }
+      if (!/(E|F)$/.test(String(cols[i]))) { actI = i; break; }   /* 추정(E)·전망(F) 열은 확정 실적이 아니다 */
     }
     const prevActI = Math.max(0, actI - 1);
     const revNow = Number(revRow[actI]);
