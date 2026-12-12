@@ -88,3 +88,33 @@ scripts/sec_refresh.py   스냅샷 생성기
 
 > 모든 수치는 참고용이며 투자 권유가 아닙니다. 프리셋·자유 프롬프트의 추정치는
 > 공시 원문으로 대체해야 합니다.
+
+---
+
+## 6. 실데이터 파이프라인 (2026-12 개편)
+
+리포트는 **① 판매 품목 확정 → ② 부문 구성 → ③ 제품이 겹치는 경쟁사 선정 → ④ 분석** 순서로 만듭니다.
+숫자가 없는 칸은 난수·자리표시자로 채우지 않고 `—` / `미확인`으로 표시합니다.
+
+| 데이터 | 출처 | 갱신 |
+| --- | --- | --- |
+| 미국 재무(전 종목 5,293사) | SEC EDGAR `company_tickers_exchange` + `api/xbrl/frames`(10-K·10-Q) | `python3 scripts/build_company_data.py --us-only --merge` |
+| 미국 업종(SIC)·경쟁 후보 | SEC DERA financial statement data set `sub.txt` | 위 명령에 포함 |
+| 국내 재무·시세·컨센서스·증권사 리포트 | 네이버금융 기업분석 API(집계·FnGuide) | `python3 scripts/naver_refresh.py` |
+| 국내 전 종목 이름·종목코드(4,327건) | 네이버금융 시세 목록 | `build_company_data.py` |
+| 품목·부문·피어 큐레이션 | `data/company-seed.json` (사업보고서 주요 제품 기준) | 수동 검수 |
+
+- 산출물: `data/company-data.js` (`window.SRS_REAL`) — 회사별 캐시. `meta.generatedAt`·`asOf`를 함께 저장하고,
+  화면 상단 배지가 기준일과 **갱신 필요(30일 초과)** 여부를 표시합니다.
+- 캐시보다 최신 공시가 우선합니다. `build_company_data.py`를 다시 돌리면 실측값이 캐시를 덮어씁니다.
+- 국내 재무는 DART 원문 대조 전이므로 화면에 **`네이버금융 집계 · DART 미대조`**로 표기합니다.
+
+### DART 인증키 넣는 방법 (3줄)
+1. https://opendart.fss.or.kr 에서 인증키(40자리)를 발급받습니다.
+2. 로컬은 `export DART_KEY=...`, GitHub은 **Settings → Secrets and variables → Actions → New repository secret** 에 `DART_KEY`로 저장합니다(저장소에 커밋 금지).
+3. `python3 scripts/build_company_data.py --us-only --merge` 후 `scripts/naver_refresh.py`를 실행하면 국내 종목이 DART 사업보고서의 주요 제품·부문 매출 기준으로 재생성됩니다.
+
+### 자동 갱신
+- GitHub App에 `workflows` 권한이 없어 `.github/workflows/*.yml` 푸시가 거부됩니다(실제 확인).
+  대신 `scripts/data-refresh.workflow.yml`을 GitHub 웹 **Add file → Create new file**로 `.github/workflows/data-refresh.yml`에 붙여 넣으면 매일 장 마감 후 스냅샷이 커밋됩니다.
+- 워크플로를 못 올리는 동안은 위 두 명령을 직접 실행해 커밋하면 됩니다(스냅샷 기준일이 배지에 표시됨).

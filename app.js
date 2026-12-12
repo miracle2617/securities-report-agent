@@ -916,7 +916,19 @@
       while (cols.length < maxCols) cols.push('');
       rows.forEach(function (r) { while (r.length < maxCols) r.push(''); });
       const pathOf = opts.pathFn || function (ri, ci) { return opts.path + '.' + ri + '.' + ci; };
-      const align = opts.align || cols.map(function (_, i) { return i ? 'num' : 'name'; });
+      /* 열 성격은 값에서 판정한다: 숫자 열=우측 정렬·줄바꿈 금지, 텍스트 열=단어 단위 줄바꿈 */
+      const NUMRE = /^[-−–]?[$₩]?\s?[\d][\d,.\s]*\s*(?:%|%p|bp|pt|배|배수|x|원|억원|조원|천원|백만|십억|M|B|K|USD|KRW|달러|주|건|년|개|대|쪽|p)?$/;
+      const kinds = cols.map(function (_, ci) {
+        if (ci === 0) return 'name';
+        const vals = rows.map(function (r) {
+          const v = String(r[ci] === null || r[ci] === undefined ? '' : r[ci]).trim();
+          return v;
+        }).filter(function (v) { return v && v !== '미확인' && v !== '—' && v !== '-' && v !== 'n/a'; });
+        if (!vals.length) return 'name';
+        const hit = vals.filter(function (v) { return NUMRE.test(v); }).length;
+        return hit / vals.length >= 0.7 ? 'num' : 'name';
+      });
+      const align = cols.map(function (_, i) { return (opts.align && opts.align[i]) || kinds[i]; });
       const head = cols.map(function (col, i) {
         return '<th class="' + (align[i] === 'num' ? 'num' : 'name') + '">' + esc(col) + '</th>';
       }).join('');
@@ -928,7 +940,7 @@
       }).join('');
       const srcBadge = opts.src ? '<span class="rp-dsrc ' + esc(opts.srcKind || 'est') + '">' + esc(opts.src) + '</span>' : '';
       return chunk('<div class="rp-tcap"><span>' + esc(opts.title) + '</span><span>' + srcBadge + esc(opts.unit || '') + '</span></div>' +
-        '<div class="rp-tw"><table class="rp-table ' + (opts.cls || '') + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+        '<div class="rp-tw"><table class="rp-table ' + (opts.cls || '') + (cols.length >= 8 ? ' dense' : '') + '" data-cols="' + cols.length + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
         (opts.note ? '<div class="rp-note">' + esc(opts.note) + '</div>' : ''), 'rp-table-chunk' + (opts.chunkCls ? ' ' + opts.chunkCls : ''));
     }
 
@@ -1412,6 +1424,7 @@
     requestAnimationFrame(function () {
       reportEl.classList.add('reveal');
       drawAllCharts();
+      fixTableOverflow();
       if (preserveScroll && stageScroll) stageScroll.scrollTop = scrollTop;
     });
     const ds = SRS.dataStatusFor ? SRS.dataStatusFor(r) : null;
@@ -3077,6 +3090,19 @@
     return Math.min(1, Math.max(0.55, avail / 794));
   }
 
+  /* 넓은 표: 열을 숨기지 않고 가로 스크롤 + 첫 열 고정 */
+  function fixTableOverflow() {
+    if (!reportEl) return;
+    $$('.rp-tw', reportEl).forEach(function (w) {
+      w.classList.remove('is-scroll');
+      w.removeAttribute('tabindex');
+      if (w.scrollWidth - w.clientWidth > 2) {
+        w.classList.add('is-scroll');
+        w.setAttribute('tabindex', '0');
+      }
+    });
+  }
+
   function applyZoom() {
     const eff = state.zoom * fitFactor();
     document.documentElement.style.setProperty('--zoom', eff.toFixed(3));
@@ -3095,6 +3121,7 @@
       }
     }
     redrawCharts();
+    fixTableOverflow();
   }
 
   function setZoom(z) {

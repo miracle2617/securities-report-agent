@@ -3204,12 +3204,15 @@
     const perLast = rowOf(r.keyTable, 'PER')[m.lastI];
     const peerPer = ((r.peers && r.peers.per) || []).slice(1);
     const peerAvg = peerPer.length ? peerPer.reduce(function (a, b) { return a + Number(b || 0); }, 0) / peerPer.length : NaN;
+    const segKnown = ((r.segments && r.segments.values) || []).reduce(function (a, b) { return a + Number(b || 0); }, 0) > 0;
     const T = {
       company: {
-        title: '매출의 ' + H.fmt(m.segShare, 1) + '%가 ' + m.segFirst + '에서 나온다',
-        body: name + '의 ' + last + ' 매출은 ' + revLast + ', 영업이익률은 ' + opmLast + '다. 매출 구성은 ' + m.segFirst + ' ' + H.fmt(m.segShare, 1) + '%를 비롯해 ' +
-          (r.segments.labels || []).slice(1, 4).map(function (l, i) { return l + ' ' + H.fmt(((r.segments.values[i + 1] || 0) / ((r.segments.values || []).reduce(function (a, b) { return a + Number(b || 0); }, 0) || 1)) * 100, 1) + '%'; }).join(', ') +
-          ' 순이다. 부문 집중도가 높을수록 성장은 빠르지만, 한 부문의 둔화가 전체 이익률을 흔든다.'
+        title: segKnown ? '매출의 ' + H.fmt(m.segShare, 1) + '%가 ' + m.segFirst + '에서 나온다' : '부문 구성은 공시에서 확인되지 않았다',
+        body: segKnown
+          ? name + '의 ' + last + ' 매출은 ' + revLast + ', 영업이익률은 ' + opmLast + '다. 매출 구성은 ' + m.segFirst + ' ' + H.fmt(m.segShare, 1) + '%를 비롯해 ' +
+            (r.segments.labels || []).slice(1, 4).map(function (l, i) { return l + ' ' + H.fmt(((r.segments.values[i + 1] || 0) / ((r.segments.values || []).reduce(function (a, b) { return a + Number(b || 0); }, 0) || 1)) * 100, 1) + '%'; }).join(', ') +
+            ' 순이다. 부문 집중도가 높을수록 성장은 빠르지만, 한 부문의 둔화가 전체 이익률을 흔든다.'
+          : name + '의 ' + last + ' 매출은 ' + revLast + ', 영업이익률은 ' + opmLast + '다. 부문별 매출 비중은 공시 표에서 확인하지 못해 미확인으로 두었고, 판매 품목 구성은 ' + (r.segments.labels || []).join(' · ') + '이다.'
       },
       products: {
         title: '제품 믹스가 마진을 결정한다',
@@ -3939,6 +3942,10 @@
   function dash(v) { return has(v) ? v : '—'; }
   function pctS(v, d) { return has(v) ? H.fmt(Number(v), d === undefined ? 1 : d) + '%' : '—'; }
   function xS(v, d) { return has(v) ? H.fmt(Number(v), d === undefined ? 1 : d) + '배' : '—'; }
+  function cellVals(arr) {
+    const out = (arr || []).map(function (v) { return (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) ? '—' : v; });
+    return out.length ? out : ['—'];
+  }
   function moneyKR(v) { return has(v) ? eokFmt(Number(v)) + '원' : '—'; }
   function moneyUS(v) { return has(v) ? usdFmt(Number(v)) : '—'; }
 
@@ -4012,6 +4019,7 @@
   };
 
   /* --------------------------------------------------------- peer helpers */
+  const PEER_KO = { '6976.T': '타이요유덴', '6981.T': '무라타제작소', '4062.T': '이비덴', '6762.T': 'TDK' };
   function peerRecord(id) {
     const C = (REAL && REAL.companies) || {};
     if (C[id]) return C[id];
@@ -4128,7 +4136,7 @@
     /* ---------- 경쟁사 ---------- */
     const peerRows = peers.map(function (p) {
       return {
-        name: p.e.name || p.id, id: p.id,
+        name: PEER_KO[p.id] || p.e.name || p.id, id: p.id,
         per: peerMetric(p.e, 'per'), pbr: peerMetric(p.e, 'pbr'),
         opm: peerMetric(p.e, 'opm'), growth: peerMetric(p.e, 'growth'), cap: capText(p.e),
         why: (e.peerWhy || {})[p.id] || ''
@@ -4167,14 +4175,14 @@
     const keyTable = {
       columns: cols.length ? cols : ['—'],
       rows: [
-        { label: '매출액 (' + (usd ? '$M' : '억원') + ')', values: rev.length ? rev : ['—'], emphasis: true },
-        { label: '영업이익 (' + (usd ? '$M' : '억원') + ')', values: op.length ? op : ['—'] },
-        { label: '영업이익률 (%)', values: opm.length ? opm : ['—'] },
-        { label: '순이익 (' + (usd ? '$M' : '억원') + ')', values: net.length ? net : ['—'] },
-        { label: 'ROE (%)', values: roe.length ? roe : ['—'] },
-        { label: '부채비율 (%)', values: debt.length ? debt : ['—'] },
-        { label: 'PER (배)', values: perS.length ? perS : ['—'] },
-        { label: 'PBR (배)', values: pbrS.length ? pbrS : ['—'] }
+        { label: '매출액 (' + (usd ? '$M' : '억원') + ')', values: cellVals(rev), emphasis: true },
+        { label: '영업이익 (' + (usd ? '$M' : '억원') + ')', values: cellVals(op) },
+        { label: '영업이익률 (%)', values: cellVals(opm) },
+        { label: '순이익 (' + (usd ? '$M' : '억원') + ')', values: cellVals(net) },
+        { label: 'ROE (%)', values: cellVals(roe) },
+        { label: '부채비율 (%)', values: cellVals(debt) },
+        { label: 'PER (배)', values: cellVals(perS) },
+        { label: 'PBR (배)', values: cellVals(pbrS) }
       ],
       note: '자료: ' + (usd ? 'SEC EDGAR 10-K·10-Q 실측' : f ? f.source : '미확인') + '. 빈 칸(—)은 해당 시점 값이 공시·집계에 없어 확인하지 못한 항목입니다.'
     };
@@ -4435,7 +4443,7 @@
         title: '결론: 확인된 것과 확인할 것',
         body: (has(rev[lastI]) ? cols[lastI] + ' 매출 ' + money(rev[lastI]) + ', 영업이익률 ' + pctS(opmLast) + '. ' : '') +
           (products.length ? '이 회사의 이익은 ' + top + '에서 나온다. ' : '') +
-          (peers.length ? '경쟁사 ' + peerRows.slice(0, 3).map(function (r) { return r.name; }).join(', ') + '와 비교해 ' + (has(selfOpm) && has(opmAvg) ? (selfOpm > opmAvg ? '수익성은 앞서지만 ' : '수익성은 뒤지고 ') : '') + (has(selfPer) && has(perAvg) ? (selfPer < perAvg ? '밸류에이션은 낮다.' : '밸류에이션은 높다.') : '') : '') +
+          (peers.length ? '경쟁사 ' + peerRows.slice(0, 3).map(function (r) { return r.name; }).join(', ') + H.josa(peerRows[Math.min(2, peerRows.length - 1)].name, '과와') + ' 비교해 ' + (has(selfOpm) && has(opmAvg) ? (selfOpm > opmAvg ? '수익성은 앞서지만 ' : '수익성은 뒤지고 ') : '') + (has(selfPer) && has(perAvg) ? (selfPer < perAvg ? '밸류에이션은 낮다.' : '밸류에이션은 높다.') : '') : '') +
           ' 다음 확인점은 ' + (products[0] ? products[0].n : '주력 사업') + '의 판가·가동률과 ' + (cols[lastI] || '다음 분기') + ' 실적이다.'
       },
       notes: [
