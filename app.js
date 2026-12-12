@@ -2304,10 +2304,89 @@
     if (panel && state.report) panel.classList.add('open');
     const head = $('#researchHead');
     if (head) head.setAttribute('aria-expanded', 'true');
+    if (!startLive()) { /* 서버 없음 → 기록 재생 유지 */ }
   }
 
   function revealResearch() {
     renderResearch();
+  }
+
+  /* ---------------------------------------------------------------- LIVE MODE
+     ?live=wss://<server>/stream 이 있으면 서버에서 실제 페이지를 열어 프레임을 받는다.
+     연결 실패 시 자동으로 기록 프레임 재생으로 폴백한다(끊긴 화면 방지).
+     ---------------------------------------------------------------- */
+  const LIVE = { ws: null, agents: {}, slots: [], status: '' };
+
+  function liveUrl() {
+    try { return new URLSearchParams(location.search).get('live'); } catch (e) { return null; }
+  }
+
+  function liveNote(text, kind) {
+    const el = $('#researchMeta');
+    if (el) el.textContent = text;
+    const panel = $('#researchPanel');
+    if (panel) panel.setAttribute('data-live', kind || '');
+    LIVE.status = kind || '';
+  }
+
+  function paintLive(m) {
+    const body = $('#researchBody');
+    if (!body) return;
+    let slot = LIVE.agents[m.agent];
+    if (slot === undefined) {
+      const used = Object.keys(LIVE.agents).length;
+      slot = used % 2;
+      LIVE.agents[m.agent] = slot;
+    }
+    const w = rbWin(slot);
+    if (!w) return;
+    w.img.src = m.image;
+    w.url.textContent = (m.url || '').replace(/^https?:\/\//, '').split('/')[0] + (m.mode === 'html-render' ? ' · 원문렌더' : '');
+    w.agent.textContent = String(m.agent || '').replace(' 분석가', '');
+    w.sub.textContent = (m.section || m.status || '') + (m.status && m.status.indexOf('실패') >= 0 ? ' · ' + (m.note || '') : '');
+    w.sub.classList.toggle('has-val', /원문렌더|ok/.test(m.status || ''));
+    if (m.x && m.w) {
+      w.cur.style.transform = 'translate(' + ((m.x / m.w) * 100) + '%,' + ((m.y / m.h) * 100) + '%)';
+      w.cur.classList.add('on');
+    }
+    if (m.type === 'click') {
+      w.ring.style.left = ((m.x / m.w) * 100) + '%';
+      w.ring.style.top = ((m.y / m.h) * 100) + '%';
+      w.ring.classList.remove('pulse'); void w.ring.offsetWidth; w.ring.classList.add('pulse');
+    }
+  }
+
+  function startLive() {
+    const url = liveUrl();
+    if (!url || !state.report) return false;
+    const r = state.report;
+    const ticker = r.company && (r.company.ticker || r.company.code);
+    const sess = researchSessions(ticker);
+    const sources = sess.slice(0, 4).map(function (x) { return { agent: x.agent, url: x.url }; });
+    if (!sources.length) { liveNote('LIVE: 이 종목은 공개 소스 URL이 없습니다', 'off'); return false; }
+    try {
+      const ws = new WebSocket(url);
+      LIVE.ws = ws;
+      liveNote('LIVE 연결 중…', 'connecting');
+      ws.onopen = function () {
+        ws.send(JSON.stringify({ ticker: ticker, sources: sources }));
+        liveNote('LIVE · 실제 페이지 스트리밍', 'on');
+      };
+      ws.onmessage = function (ev) {
+        let m = null;
+        try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.type === 'hello') liveNote('LIVE · 에이전트 ' + m.agents + '개 스트리밍', 'on');
+        else if (m.type === 'frame' && m.image) paintLive(m);
+        else if (m.type === 'error') { liveNote('LIVE 오류 · 기록 재생으로 전환 (' + String(m.message || '').slice(0, 40) + ')', 'off'); rbStop(); rbBuild(); }
+        else if (m.type === 'done') liveNote('LIVE 세션 종료 · 기록 재생 유지', 'off');
+      };
+      ws.onerror = function () { liveNote('LIVE 연결 실패 · 기록 프레임 재생', 'off'); };
+      ws.onclose = function () { if (LIVE.status === 'connecting') liveNote('LIVE 연결 실패 · 기록 프레임 재생', 'off'); };
+      return true;
+    } catch (e) {
+      liveNote('LIVE 연결 실패 · 기록 프레임 재생', 'off');
+      return false;
+    }
   }
 
   function rbControls() {

@@ -110,15 +110,18 @@ def run_one(browser, base, prompt, preset, widths, shots, shot_dir):
     errs = []
     pg.on('console', lambda m: errs.append(m.text[:160]) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append('pageerror:' + str(e)[:160]))
-    pg.goto(base + '/index.html', wait_until='networkidle')
+    pg.goto(base + '/index.html?qa=1', wait_until='networkidle')
     pg.wait_for_timeout(400)
     if preset:
         pg.click('.preset-chip:has(b:text-is("%s"))' % preset)
     else:
         pg.fill('#prompt', prompt)
     pg.click('#btnRun')
-    pg.wait_for_selector('.rp-page', timeout=120000)
-    pg.wait_for_timeout(2600)
+    try:
+        pg.wait_for_function('window.__qaDone===true', timeout=120000)
+    except Exception:
+        pg.wait_for_selector('.rp-page', timeout=120000)
+    pg.wait_for_timeout(500)
     try:
         pg.click('#btnSkipWrite', timeout=1200)
     except Exception:
