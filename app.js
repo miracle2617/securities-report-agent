@@ -917,7 +917,6 @@
         if (body.scrollHeight - body.clientHeight > 1) { el.classList.add('is-tall'); return; }
         const kids = body.children;
         const last = kids[kids.length - 1];
-        if (false && last) last.classList.add('push-bottom');
       });
       return page;
     })();

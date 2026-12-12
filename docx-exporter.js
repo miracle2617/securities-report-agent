@@ -767,7 +767,6 @@
           R.push(caption(report.peers.source || ''));
         } else if (b.table === 'key' && report.keyTable) {
           const kt = report.keyTable;
-          const left = $left(kt.rows);
           displayTable({
             columns: ['구분'].concat(kt.columns),
             rows: kt.rows.map(function (row) {
@@ -955,8 +954,6 @@
       'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">' +
       '<w:body>' + body + sectPr + '</w:body></w:document>';
   }
-
-  function $left(rows) { return rows; }
 
   function formatDate(d) {
     return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
