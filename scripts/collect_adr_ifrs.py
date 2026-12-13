@@ -1412,6 +1412,59 @@ def cmd_merge(dry=False):
         ex['_chk'] = fin.get('chk') or {}
         extras_new[t] = extras_record(t, ex, entry['name'], ccy)
 
+    # ---- 기존 usAll(이미 재무가 있던 ADR)에도 20-F Item 4·IR 사업설명/품목을 붙인다 (재무는 건드리지 않음)
+    enriched = 0
+    for t, e in us.items():
+        if t in added:
+            continue
+        i4 = item4.get(t) or {}
+        irr = ir.get(t) or {}
+        if not i4 and not irr:
+            continue
+        name = e.get('name') or (uni.get(t) or {}).get('name') or ''
+        site = (irr.get('siteDesc') or {})
+        ov = [x for x in (i4.get('overview') or []) if good_desc(x, name)]
+        if site.get('text') and len(site['text']) > 60:
+            e['business'] = {'text': site['text'], 'url': irr.get('homeUrl') or '', 'filed': '',
+                             'form': 'company IR', 'sourceGrade': 'primary', 'from': 'IR(회사 공식 사이트)'}
+            if ov:
+                e['business20f'] = {'text': ov[0], 'url': (i4.get('filing') or {}).get('url'),
+                                    'form': (i4.get('filing') or {}).get('form') or '20-F',
+                                    'filed': (i4.get('filing') or {}).get('filed')}
+        elif ov:
+            e['business'] = {'text': ov[0], 'url': (i4.get('filing') or {}).get('url') or '',
+                             'form': (i4.get('filing') or {}).get('form') or '20-F',
+                             'filed': (i4.get('filing') or {}).get('filed') or '',
+                             'sourceGrade': 'primary', 'from': '20-F Item 4'}
+        prods = []
+        ver = {p['n'] for p in (irr.get('verified') or [])}
+        only20 = {p['n'] for p in (irr.get('only20f') or [])}
+        for p in (i4.get('products') or []):
+            n = clean_product(p.get('n'))
+            if not n:
+                continue
+            prods.append({'n': n, 'source': '20-F Item 4', 'sourceGrade': 'primary',
+                          'sourceUrl': (i4.get('filing') or {}).get('url'),
+                          'asOf': (i4.get('filing') or {}).get('filed'),
+                          'verify': '일치(2경로)' if n in ver else ('20-F만' if n in only20 else None)})
+        for p in (irr.get('productsSite') or [])[:6]:
+            n = clean_site_product(p.get('n'))
+            if not n or any(x['n'].lower() == n.lower() for x in prods):
+                continue
+            prods.append({'n': n, 'source': '회사 IR 제품 페이지', 'sourceGrade': 'primary',
+                          'sourceUrl': p.get('url'), 'asOf': irr.get('checkedAt'), 'verify': 'IR만'})
+        if prods and not (e.get('products') or []):
+            e['products'] = prods[:10]
+            e['productGrade'] = 'primary'
+        elif prods:
+            have = {x.get('n','').lower() for x in (e.get('products') or [])}
+            e['products'] = (e.get('products') or []) + [x for x in prods if x['n'].lower() not in have][:6]
+        if irr.get('status'):
+            e['irCheck'] = {'status': irr.get('status'), 'domain': irr.get('domain'),
+                            'verified': irr.get('verifiedCount'), 'only20f': irr.get('only20fCount'),
+                            'descMatch': irr.get('descMatch'), 'reason': irr.get('reason')}
+        enriched += 1
+
     # ---- 커버리지 분해
     nonop = {}
     for t, v in types.items():
@@ -1453,10 +1506,14 @@ def cmd_merge(dry=False):
                     ('20-F', '20-F/A', '40-F'))
     adr_with_fin = sum(1 for t in uni if t in us and has_fin_entry(us[t]) and
                        ((scan.get(t) or {}).get('lastAnnual') or {}).get('form') in ('20-F', '20-F/A', '40-F'))
-    adr_20f_desc = sum(1 for t in added if t in item4 and (item4[t].get('overview') or []))
-    adr_2way = sum(1 for t in added if (ir.get(t) or {}).get('verifiedCount'))
-    adr_ir_desc = sum(1 for t in added if ((ir.get(t) or {}).get('siteDesc') or {}).get('text'))
-    desc_mismatch = [t for t in added if (ir.get(t) or {}).get('descMatch') == '불일치']
+    adr_list = [t for t in uni if ((scan.get(t) or {}).get('lastAnnual') or {}).get('form') in
+                ('20-F', '20-F/A', '40-F')]
+    adr_20f_desc = sum(1 for t in adr_list if (us.get(t, {}).get('business') or {}).get('from', '').startswith('20-F'))
+    adr_ir_desc = sum(1 for t in adr_list if (us.get(t, {}).get('business') or {}).get('from', '').startswith('IR'))
+    adr_prod = sum(1 for t in adr_list if us.get(t, {}).get('products'))
+    adr_2way = sum(1 for t in adr_list if any(p.get('verify') == '일치(2경로)'
+                                              for p in (us.get(t, {}).get('products') or [])))
+    desc_mismatch = [t for t in adr_list if (ir.get(t) or {}).get('descMatch') == '불일치']
 
     cov = jload(COVERAGE, {})
     cov['asOf'] = today
@@ -1474,8 +1531,9 @@ def cmd_merge(dry=False):
         'ifrsFin': by_form['20-F'],
         'usGaapFin': by_form['10-K'],
         'stillMissing': missing,
-        'adr': {'total': adr_total, 'withFin': adr_with_fin, 'item4Desc': adr_20f_desc,
-                'irDesc': adr_ir_desc, 'twoWay': adr_2way, 'descMismatch': len(desc_mismatch)},
+        'adr': {'total': adr_total, 'withFin': adr_with_fin, 'businessDesc': adr_20f_desc + adr_ir_desc,
+                'item4Desc': adr_20f_desc, 'irDesc': adr_ir_desc, 'withProducts': adr_prod,
+                'twoWay': adr_2way, 'descMismatch': len(desc_mismatch)},
         'nonOperating': {k: len(v) for k, v in nonop.items()},
         'addedThisRun': {'total': len(added), 'ifrs': len(added_ifrs), 'usGaap': len(added_usgaap)},
     })
@@ -1498,7 +1556,7 @@ def cmd_merge(dry=False):
     js = ('/* generated by scripts/build_company_data.py + scripts/merge_universe.py + scripts/collect_adr_ifrs.py'
           ' — do not edit */\nwindow.SRS_REAL=' + json.dumps(real, ensure_ascii=False, separators=(',', ':')) + ';\n')
     open(DATA, 'w', encoding='utf-8').write(js)
-    log('written', DATA, '%.2f MB' % (len(js) / 1024 / 1024))
+    log('written', DATA, '%.2f MB' % (len(js) / 1024 / 1024), '| 설명·품목 보강(기존 종목)', enriched)
     # ---- extras
     ex_us = jload(os.path.join(ROOT, 'data', 'company-extras-us.json'), {'asOf': today, 'companies': {}})
     ex_us.setdefault('companies', {}).update(extras_new)
