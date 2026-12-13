@@ -857,7 +857,7 @@
     return '<span class="rp-badge sim">내장 시뮬레이션</span>';
   }
 
-  const TYPE_CLASS = { '외신': 'g', '공시': 'f', '뉴스': 'n', '컨퍼런스콜': 'c', '자료': 's' };
+  const TYPE_CLASS = { '외신': 'g', '공시': 'f', '뉴스': 'n', '컨퍼런스콜': 'c', '자료': 's', '리서치': 'r' };
 
   function linesEd(path, text, cls) {
     const arr = String(text === null || text === undefined ? '' : text).split('\n');
@@ -1528,27 +1528,63 @@
           }));
         } else if (b.intel) {
           const items = (r.intel && r.intel.items) || [];
+          const an = (r.intel && r.intel.analysis) || null;
+          if (an && an.ct) {
+            const chips = (SRS.INTEL_CATS || []).filter(function (c) { return an.ct[c]; }).map(function (c) {
+              return '<span class="rp-intel-chip"><b>' + esc(c) + '</b> ' + an.ct[c] + '</span>';
+            }).join('');
+            const tyChips = ['외신', '뉴스', '공시', '리서치'].filter(function (t) { return (an.ty || {})[t]; })
+              .map(function (t) { return esc(t) + ' ' + an.ty[t]; }).join(' · ');
+            chunks.push(chunk('<div class="rp-intel-bar">' + chips + '<span class="rp-intel-barsrc">' + esc(tyChips) + '</span></div>', 'rp-intel-bar-chunk'));
+          }
           const groups = [];
           for (let i = 0; i < items.length; i += 2) groups.push(items.slice(i, i + 2));
           if (!items.length) {
-            chunks.push(chunk('<p class="rp-muted">인텔리전스 항목이 없습니다. 참고 자료를 붙여넣으면 이 자리에 원문 인용이 들어갑니다.</p>'));
+            chunks.push(chunk('<p class="rp-muted">' + (r.intel && r.intel.real === false
+              ? '인텔리전스 항목이 없습니다. 참고 자료를 붙여넣으면 이 자리에 원문 인용이 들어갑니다.'
+              : '수집 시점 기준으로 이 종목의 최근 보도·수시공시가 확인되지 않았습니다. 확인되지 않은 기사를 만들어 넣지 않습니다.') + '</p>'));
           }
           groups.forEach(function (grp, gi) {
             const html = grp.map(function (it, k) {
               const idx = gi * 2 + k;
+              const isReal = !!(it.real || it.url);
+              const cater = it.cat ? '<span class="rp-intel-cat">' + esc(it.cat) + '</span>' : '';
+              const badge = isReal
+                ? '<span class="rp-intel-real">실측</span>'
+                : (it.demo ? '<span class="rp-intel-demo">예시</span>' : '');
+              const sum = it.summary
+                ? '<p class="rp-intel-sum">' + ed('intel.items.' + idx + '.summary', it.summary) + '</p>'
+                : '<p class="rp-intel-sum rp-intel-nosum">요약 미수집 — 원문에서 확인</p>';
+              const link = it.url
+                ? '<p class="rp-intel-link"><a href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></p>'
+                : '';
               return '<article class="rp-intel t-' + (TYPE_CLASS[it.type] || 'n') + '">' +
-                '<div class="rp-intel-top"><span class="rp-intel-type">' + esc(it.type || '자료') + '</span>' +
-                (it.demo ? '<span class="rp-intel-demo">예시</span>' : '') +
+                '<div class="rp-intel-top"><span class="rp-intel-type">' + esc(it.type || '자료') + '</span>' + cater + badge +
                 '<span class="rp-intel-src">' + ed('intel.items.' + idx + '.source', it.source || '') + '</span>' +
                 '<span class="rp-intel-date">' + ed('intel.items.' + idx + '.date', it.date || '') + '</span>' +
  '</div>' +
                 '<h3>' + ed('intel.items.' + idx + '.title', it.title) + '</h3>' +
-                '<p class="rp-intel-sum">' + ed('intel.items.' + idx + '.summary', it.summary || '') + '</p>' +
+                sum +
                 '<p class="rp-intel-imp"><b>시사점</b> ' + ed('intel.items.' + idx + '.implication', it.implication || '') + '</p>' +
+                link +
                 '</article>';
             }).join('');
             chunks.push(chunk('<div class="rp-intel-grid">' + html + '</div>', 'rp-intel-chunk'));
           });
+          const cat = (r.intel && r.intel.catalysts) || [];
+          const rk = (r.intel && r.intel.riskItems) || [];
+          if (cat.length || rk.length) {
+            const li = function (arr) {
+              return '<ul>' + arr.map(function (it) {
+                const t = it.url ? '<a href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + '</a>' : esc(it.title);
+                return '<li>' + t + '<span>' + esc(it.source || '') + ' · ' + esc(it.date || '') + '</span></li>';
+              }).join('') + '</ul>';
+            };
+            chunks.push(chunk('<div class="rp-intel-cat-block">' +
+              (cat.length ? '<div><b>촉매 후보 <i>수집 보도 기준</i></b>' + li(cat) + '</div>' : '') +
+              (rk.length ? '<div><b>리스크 후보 <i>리스크 섹션에 반영</i></b>' + li(rk) + '</div>' : '') +
+              '</div>', 'rp-intel-cat-chunk'));
+          }
         }
       });
 
@@ -2879,6 +2915,21 @@
     logLine('SYSTEM', '파싱 결과 · 기업=' + parsed.name + (parsed.ticker ? ' / 티커=' + parsed.ticker : parsed.code ? ' / 코드=' + parsed.code : '') +
       ' / 시장=' + (parsed.market || (parsed.isForeign ? 'US' : 'KRX')) + ' / 통화=' + parsed.currency +
       ' / 의도=' + (SRS.INTENTS[parsed.intent] || SRS.INTENTS.full).label + (parsed.focus.length ? ' / 초점=' + parsed.focus.join(',') : ''), 'sys');
+    /* 실측 뉴스·외신·수시공시(전 종목 수집분) — 필요한 샤드 1개만 지연 로드 */
+    try {
+      const rec = await SRS.prefetchIntel(parsed);
+      const n = rec && rec.items ? rec.items.length : 0;
+      if (n) {
+        const ty = (rec.a && rec.a.ty) || {};
+        logLine('DATA', '외신·뉴스·공시 ' + n + '건 로드' + (ty['외신'] ? ' · 외신 ' + ty['외신'] : '') +
+          (ty['공시'] ? ' · 공시 ' + ty['공시'] : '') + (rec.a && rec.a.latest ? ' · 최근 ' + rec.a.latest : ''), 'ok');
+      } else {
+        logLine('DATA', '이 종목은 수집된 최근 보도·수시공시가 없습니다(실측 0건)', 'warn');
+      }
+    } catch (e) {
+      logLine('DATA', '인텔리전스 로드 실패 · ' + (e && e.message ? e.message : e), 'warn');
+    }
+
     toast(SRS.AGENTS.length + '개 에이전트가 역할을 나눠 리포트를 만들고 있습니다.', '', 2600);
 
     const material = materialPayload();
@@ -2967,6 +3018,8 @@
   }
 
   function finalizeRun(report) {
+    /* 어떤 경로로 만들어졌든 실측 인텔리전스 배지를 마지막에 한 번 더 맞춘다 */
+    try { if (SRS.intelBadge) SRS.intelBadge(report); } catch (e) { /* noop */ }
     state.report = report;
     if (!state.baseReport) state.baseReport = JSON.parse(JSON.stringify(report));
     save(LS.base, state.baseReport);
@@ -3881,7 +3934,10 @@
   const LIVE_SYSTEM = {
     analyst:
       '당신은 한국 증권사 리서치센터의 수석 애널리스트입니다. 기업·산업·제품을 분석하고, 외신 기사·기업 공시(DART/SEC)·뉴스 이슈·컨퍼런스 콜 발언을 수집해 인텔리전스 목록을 만듭니다. ' +
-      '웹검색이 가능하면 실제 기사·공시를 근거로 삼고, 불확실한 수치는 추정이라고 표시하세요. 반드시 JSON만 출력하고 한국어로 작성합니다.',
+      '웹검색이 가능하면 실제 기사·공시를 근거로 삼고, 불확실한 수치는 추정이라고 표시하세요. 반드시 JSON만 출력하고 한국어로 작성합니다. ' +
+      '인텔리전스를 만들 때는 다음 순서로 확인하세요: (1) 미국 상장사는 SEC EDGAR의 최신 8-K·6-K·10-Q(수시공시·실적), (2) 블룸버그·로이터·WSJ·FT·CNBC·Investing.com·Barron\'s 등 외신, ' +
+      '(3) 국내 상장사는 네이버금융 종목뉴스·DART 공시·증권사 리포트, (4) 산업·규제·관세 이슈. ' +
+      '입력에 [수집된 실측 자료]가 있으면 그 제목·매체·날짜·링크를 우선 사용하고, 없는 내용은 웹검색으로만 보강하세요. 확인되지 않은 기사 제목이나 수치를 만들어내지 마세요.',
     financial:
       '당신은 증권사 재무·밸류에이션 애널리스트입니다. 5개년 재무 추정, 수익성·안정성, 멀티플, 국내·글로벌 피어 비교를 JSON으로 작성합니다. ' +
       '주어진 통화 단위(예: 억원, $M)를 절대 바꾸지 말고 숫자형으로만 표기하세요.',
@@ -3997,7 +4053,16 @@
       '\n초점: ' + (parsed.focus.join(', ') || '전반') +
       '\n기준일: ' + dateStamp(new Date()) +
       '\n재무 단위: ' + curUnit(ccy).unit + ' / 비율은 %' +
-      (material ? '\n\n[사용자 첨부 자료 — 이 원문의 사실을 최우선 근거로 사용]\n' + material.text.slice(0, 6000) : '');
+      (material ? '\n\n[사용자 첨부 자료 — 이 원문의 사실을 최우선 근거로 사용]\n' + material.text.slice(0, 6000) : '') +
+      (function () {
+        const rec = SRS.intelRecord(smart);
+        if (!rec || !(rec.items || []).length) return '';
+        const lines = rec.items.slice(0, 8).map(function (it, i) {
+          return (i + 1) + '. [' + (it.y || '') + (it.c ? '/' + it.c : '') + '] ' + (it.d || '') + ' ' + (it.s || '') +
+            ' — ' + (it.t || '') + (it.u ? ' <' + it.u + '>' : '');
+        });
+        return '\n\n[수집된 실측 자료 — 이미 확인된 기사·공시. 제목·매체·날짜·링크를 그대로 쓰고, 여기 없는 자료만 웹검색으로 보강]\n' + lines.join('\n');
+      })();
 
     const idxOf = function (id) {
       for (let i = 0; i < SRS.AGENTS.length; i++) if (SRS.AGENTS[i].id === id) return i;
@@ -4157,15 +4222,20 @@
     }
     const liveIntel = [].concat(a.intel || [], e.intel || []).filter((x) => x && x.title);
     if (liveIntel.length) {
-      report.intel.items = liveIntel.slice(0, 8).map((it) => ({
-        type: ['외신', '공시', '뉴스', '컨퍼런스콜', '자료'].indexOf(it.type) >= 0 ? it.type : '뉴스',
+      /* 실측 수집분은 그대로 두고 Live AI 산출물을 뒤에 붙인다 */
+      const collected = ((report.intel && report.intel.items) || []).filter((x) => x && x.real);
+      const mapped = liveIntel.slice(0, 8).map((it) => ({
+        type: ['외신', '공시', '뉴스', '컨퍼런스콜', '자료', '리서치'].indexOf(it.type) >= 0 ? it.type : '뉴스',
         date: it.date || dateStamp(new Date()),
         source: it.source || state.api.model,
         title: it.title,
         summary: it.summary || '',
         implication: it.implication || '',
+        url: it.url || '',
+        cat: it.cat || '',
         demo: false
       }));
+      report.intel.items = collected.concat(mapped.filter((m) => !collected.some((c) => c.title === m.title))).slice(0, 10);
     }
     report.mode = 'live';
     report.model = state.api.model;

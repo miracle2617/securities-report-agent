@@ -521,9 +521,9 @@
               const col = k % 2, row = Math.floor(k / 2);
               const x = inch(0.55 + col * 6.25), y = inch(2.15 + row * 2.15);
               addText(isl, x, y, inch(5.95), inch(1.95),
-                [para('[' + (it.type || '자료') + ']  ' + (it.source || '') + '  ·  ' + (it.date || ''), { size: 6.8, bold: true, color: ROSE, after: 2 }),
+                [para('[' + (it.type || '자료') + (it.cat ? ' · ' + it.cat : '') + ']  ' + (it.source || '') + '  ·  ' + (it.date || ''), { size: 6.8, bold: true, color: ROSE, after: 2 }),
                   para(it.title || '', { size: 10.5, bold: true, color: INK, after: 3 }),
-                  para(it.summary || '', { size: 7.8, color: SLATE, line: 1.3, after: 3 }),
+                  para(it.summary || (it.url ? '' : '요약 미수집 — 원문 확인'), { size: 7.8, color: SLATE, line: 1.3, after: 3 }),
                   para('시사점  ' + (it.implication || ''), { size: 7.4, color: '7A5A1C', line: 1.25 })] , { fill: k % 2 === 0 ? 'FFFFFF' : 'FFFFFF' });
             });
             foot(isl, pageNo++);

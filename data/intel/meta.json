@@ -1,0 +1,62 @@
+{
+ "generatedAt": "2026-12-13T17:25:00",
+ "asOf": "2026-12-13",
+ "sources": [
+  "네이버금융 종목뉴스 API (m.stock.naver.com/api/news/stock/{code}) — 제목·요약·원문 링크",
+  "네이버금융 공시 API (m.stock.naver.com/api/stock/{code}/disclosure) — KOSCOM 공시 목록",
+  "Google News RSS (hl=ko&gl=KR / hl=en-US&gl=US) — 매체·날짜·링크",
+  "Yahoo Finance RSS (feeds.finance.yahoo.com/rss/2.0/headline?s=TICKER) — 요약 스니펫·원문 링크",
+  "SEC EDGAR full-text search (efts.sec.gov) — 최근 8-K·6-K와 보고 항목 코드"
+ ],
+ "blocked": {
+  "investing.com": "HTTP 403 — Investing.com 기사 원문 직접 수집 불가. Google News RSS에 색인된 Investing.com 기사 제목·링크만 수록.",
+  "bloomberg.com": "유료 페이월 — 본문 수집 없음. Google News RSS의 제목·매체·날짜·링크만 수록.",
+  "wsj.com / ft.com / barrons.com": "유료 페이월 — 제목·링크만 수록."
+ },
+ "rules": {
+  "maxPerCompany": 6,
+  "maxPerCategory": 2,
+  "maxFilingsPerCompany": 2,
+  "newsWindowDays": {
+   "kr": 150,
+   "us": 120
+  },
+  "filingWindowDays": {
+   "kr": 300,
+   "us": 210
+  },
+  "implied": "요약이 없는 항목은 요약 없이 저장(앱은 \"요약 미수집 — 원문에서 확인\"으로 표시). 기사 본문을 추정해 쓰지 않는다."
+ },
+ "coverage": {
+  "kr": {
+   "companies": 2671,
+   "withItems": 2670,
+   "empty": 1,
+   "items": 14520,
+   "shards": 38,
+   "bytes": 6456876,
+   "byType": {
+    "뉴스": 10424,
+    "공시": 4096
+   }
+  },
+  "us": {
+   "companies": 6125,
+   "withItems": 5939,
+   "empty": 186,
+   "items": 29338,
+   "shards": 64,
+   "bytes": 13205308,
+   "byType": {
+    "공시": 9611,
+    "뉴스": 18559,
+    "외신": 1168
+   }
+  }
+ },
+ "total": {
+  "companies": 8796,
+  "items": 43858
+ },
+ "note": "실제 응답이 온 기사·공시만 저장했습니다. 접근이 막힌 매체는 blocked에 기록했습니다."
+}

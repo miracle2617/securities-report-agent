@@ -1,0 +1,298 @@
+[
+ {
+  "case": "오뚜기",
+  "ok": true,
+  "agg": {
+   "tables": 18,
+   "overflow": 0,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {},
+  "error": null
+ },
+ {
+  "case": "삼성전자",
+  "ok": true,
+  "agg": {
+   "tables": 18,
+   "overflow": 0,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {},
+  "error": null
+ },
+ {
+  "case": "에이피알",
+  "ok": true,
+  "agg": {
+   "tables": 18,
+   "overflow": 0,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {},
+  "error": null
+ },
+ {
+  "case": "NAVER",
+  "ok": true,
+  "agg": {
+   "tables": 18,
+   "overflow": 0,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 18,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {},
+  "error": null
+ }
+]

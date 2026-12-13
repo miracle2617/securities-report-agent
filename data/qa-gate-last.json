@@ -1,0 +1,53 @@
+[
+ {
+  "ticker": "005930",
+  "mobile": false,
+  "ok": true,
+  "tables": 18,
+  "bad": [],
+  "empty": [],
+  "trunc": [],
+  "narrow": [],
+  "unit": [],
+  "sum": [],
+  "cut": 0,
+  "pages": 17,
+  "pipeline": true,
+  "overflow": 0,
+  "errors": []
+ },
+ {
+  "ticker": "NVDA",
+  "mobile": false,
+  "ok": true,
+  "tables": 18,
+  "bad": [],
+  "empty": [],
+  "trunc": [],
+  "narrow": [],
+  "unit": [],
+  "sum": [],
+  "cut": 0,
+  "pages": 17,
+  "pipeline": true,
+  "overflow": 0,
+  "errors": []
+ },
+ {
+  "ticker": "007310",
+  "mobile": false,
+  "ok": true,
+  "tables": 18,
+  "bad": [],
+  "empty": [],
+  "trunc": [],
+  "narrow": [],
+  "unit": [],
+  "sum": [],
+  "cut": 0,
+  "pages": 17,
+  "pipeline": true,
+  "overflow": 0,
+  "errors": []
+ }
+]

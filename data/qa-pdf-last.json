@@ -1,38 +1,26 @@
 [
  {
   "case": "NVDA 기업분석 리포트 작성해줘",
-  "pages": 13,
-  "chars": 14420,
+  "pages": 17,
+  "chars": 17662,
   "emptyPages": [],
-  "captions": 22,
-  "captionsInPdf": 22,
+  "captions": 32,
+  "captionsInPdf": 32,
   "disclaimer": true,
   "errors": [],
-  "bytes": 2696474,
+  "bytes": 3206509,
   "ok": true
  },
  {
-  "case": "오뚜기(007310)",
-  "pages": 13,
-  "chars": 14146,
+  "case": "005930 기업분석 리포트 작성해줘",
+  "pages": 17,
+  "chars": 17392,
   "emptyPages": [],
-  "captions": 22,
-  "captionsInPdf": 22,
+  "captions": 32,
+  "captionsInPdf": 32,
   "disclaimer": true,
   "errors": [],
-  "bytes": 2693576,
-  "ok": true
- },
- {
-  "case": "셀트리온(068270)",
-  "pages": 9,
-  "chars": 9466,
-  "emptyPages": [],
-  "captions": 6,
-  "captionsInPdf": 6,
-  "disclaimer": true,
-  "errors": [],
-  "bytes": 2307138,
+  "bytes": 3484193,
   "ok": true
  }
 ]

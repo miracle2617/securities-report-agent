@@ -3997,6 +3997,161 @@
     });
   }
 
+  /* ------------------------------------------- 실측 인텔리전스 (전 종목 수집분)
+     scripts/collect_intel.py가 data/intel/{kr,us}/{bucket}.json 으로 저장한 실측 뉴스·외신·공시.
+     지면 생성 시 필요한 샤드 하나만 지연 로드한다(초기 로딩에 영향 없음). */
+  SRS.intelData = {};
+  SRS.intelLoading = {};
+  SRS.intelMeta = null;
+  SRS.INTEL_CATS = ['실적', '수주', '신제품', 'M&A', '규제·리스크', '밸류에이션·수급', '산업·정책', '기타'];
+  SRS.INTEL_CAT_IMP = {
+    '실적': '실적 관련 보도 — 매출·이익률 추정과 대조할 원문. 보도 수치는 이 리포트의 공시 기반 값과 별개다.',
+    '수주': '수주·계약 관련 보도 — 매출 가시성(수주잔고) 판단에 참고. 계약 규모·기간·조건은 원문 확인 대상.',
+    '신제품': '신제품·기술 관련 보도 — 제품 구성과 성장 축 판단에 참고. 출시 시점·판매 계획은 원문 확인 대상.',
+    'M&A': '투자·M&A·자금조달 관련 보도 — 자본배분과 재무 부담 판단에 참고. 금액·조건은 원문 확인 대상.',
+    '규제·리스크': '규제·소송 등 리스크 보도 — 리스크 섹션의 감시 항목. 확정 판결·제재 여부는 원문 확인 대상.',
+    '밸류에이션·수급': '목표주가·수급 관련 보도 — 시장 참여자의 시각이며 회사 공시가 아니다. 본문 밸류에이션과 대조할 자료.',
+    '산업·정책': '산업·정책 변수 보도 — 업종 수요·원가 가정에 영향을 줄 수 있는 외생 변수.',
+    '기타': '참고 보도 — 원문에서 확인한 사실만 인용 대상으로 삼는다.'
+  };
+
+  SRS.intelBucket = function (key) {
+    const k = String(key || '').toUpperCase();
+    let s = 0;
+    for (let i = 0; i < k.length; i++) s += k.charCodeAt(i);
+    return ('0' + (s % 64)).slice(-2);
+  };
+
+  SRS.loadIntel = function (key) {
+    key = String(key || '').toUpperCase();
+    if (!key) return Promise.resolve(null);
+    if (SRS.intelData[key] !== undefined) return Promise.resolve(SRS.intelData[key]);
+    if (SRS.intelLoading[key]) return SRS.intelLoading[key];
+    const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
+    const b = SRS.intelBucket(key);
+    const url = 'data/intel/' + market + '/' + b + '.json?v=29';
+    const p = fetch(url).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (j) {
+      const c = (j && j.c) || {};
+      Object.keys(c).forEach(function (k) { SRS.intelData[k] = c[k]; });
+      if (j && j.m) SRS.intelMeta = j.m;
+      if (SRS.intelData[key] === undefined) SRS.intelData[key] = null;
+      return SRS.intelData[key];
+    }).catch(function () {
+      SRS.intelData[key] = null;
+      return null;
+    }).then(function (v) {
+      delete SRS.intelLoading[key];
+      return v;
+    });
+    SRS.intelLoading[key] = p;
+    return p;
+  };
+
+  /* 프롬프트가 가리키는 종목의 인텔 샤드를 미리 받아 둔다 */
+  SRS.prefetchIntel = function (parsed) {
+    let key = '';
+    if (parsed && parsed.matchedPreset && parsed.matchedPreset.company) {
+      const c = parsed.matchedPreset.company;
+      key = String(c.ticker || c.code || '').toUpperCase();
+    }
+    if (!key) {
+      const hit = SRS.realLookup(parsed);
+      if (hit && hit.id) key = String(hit.id).toUpperCase();
+    }
+    if (!key) return Promise.resolve(null);
+    return SRS.loadIntel(key);
+  };
+
+  SRS.intelRecord = function (r) {
+    if (!r || !r.company) return null;
+    const keys = [String(r.company.ticker || '').toUpperCase(), String(r.company.code || '').toUpperCase()];
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (k && SRS.intelData[k] && (SRS.intelData[k].items || []).length) return SRS.intelData[k];
+    }
+    return null;
+  };
+
+  /* 수집분을 리포트 인텔리전스 항목·리스크·촉매에 연결한다 */
+  SRS.applyIntel = function (r) {
+    const rec = SRS.intelRecord(r);
+    const sec = (r.sections || []).filter(function (s) { return s.key === 'intel'; })[0];
+    if (!rec) {
+      /* 수집은 했지만 0건인 종목 — "자료 없음"을 수집 결과로 명시한다 */
+      const keys = [String((r.company || {}).ticker || '').toUpperCase(), String((r.company || {}).code || '').toUpperCase()];
+      const empty = keys.some(function (k) { return k && SRS.intelData[k] && SRS.intelData[k].e; });
+      const msg = '실측 수집 결과 이 종목의 최근 보도·수시공시가 확인되지 않았습니다. 확인되지 않은 기사를 만들어 넣지 않았습니다.';
+      if (empty) {
+        if (sec) sec.lead = msg;
+        if (r.intel) { r.intel.lead = msg; r.intel.real = false; }
+      }
+      return r;
+    }
+    const items = rec.items.slice(0, 8).map(function (it) {
+      return {
+        type: it.y || '뉴스', date: it.d || '', source: it.s || '', title: it.t || '',
+        summary: it.m || '', url: it.u || '', cat: it.c || '기타',
+        implication: SRS.INTEL_CAT_IMP[it.c] || SRS.INTEL_CAT_IMP['기타'],
+        demo: false, real: true
+      };
+    });
+    const a = rec.a || {};
+    const ty = a.ty || {}, ct = a.ct || {};
+    const parts = [];
+    ['외신', '뉴스', '공시'].forEach(function (t) { if (ty[t]) parts.push(t + ' ' + ty[t]); });
+    r.intel = r.intel || {};
+    /* 기존 증권사 리포트(수집된 제목) 항목은 뒤에 붙여 함께 보여 준다 */
+    const extra = ((r.intel.items) || []).filter(function (x) { return x && !x.demo && !x.real; });
+    r.intel.items = items.concat(extra).slice(0, 8);
+    r.intel.real = true;
+    r.intel.analysis = a;
+    r.intel.collectedAt = (SRS.intelMeta && SRS.intelMeta.g) || '';
+    r.intel.lead = '실측 수집 ' + items.length + '건(' + parts.join(' · ') + ')' +
+      (a.latest ? ' · 최근 ' + a.latest : '') +
+      (a.src && a.src.length ? ' · 매체 ' + a.src.slice(0, 4).join(', ') : '') +
+      '. 모든 항목에 원문 링크를 붙였다.';
+    const catLine = SRS.INTEL_CATS.filter(function (c) { return ct[c]; })
+      .map(function (c) { return c + ' ' + ct[c] + '건'; }).join(' · ');
+    const link = [];
+    if (ct['실적']) link.push('실적 보도는 손익 추정과');
+    if (ct['규제·리스크']) link.push('규제·리스크 보도는 아래 리스크 항목과');
+    if (ct['수주'] || ct['신제품']) link.push('수주·신제품 보도는 성장 축과');
+    r.intel.paragraph = '수집된 이슈 분포는 ' + catLine + '이다. ' +
+      (link.length ? link.join(', ') + ' 연결해 읽었고, ' : '') +
+      '보도에 나온 수치는 이 리포트의 공시·집계 값과 별개이므로 원문에서 확인해야 한다.';
+    if (sec) {
+      sec.lead = r.intel.lead;
+      sec.paragraphs = [r.intel.paragraph].concat(sec.paragraphs || []).slice(0, 3);
+    }
+    /* 촉매·리스크 후보 */
+    r.intel.catalysts = (a.cx || []).map(function (i) { return items[i]; }).filter(Boolean);
+    r.intel.riskItems = (a.rk || []).map(function (i) { return items[i]; }).filter(Boolean);
+    if (r.intel.riskItems.length) {
+      r.risks = r.risks || [];
+      r.intel.riskItems.slice(0, 2).forEach(function (it) {
+        const t = it.title.length > 46 ? it.title.slice(0, 46) + '…' : it.title;
+        if (r.risks.some(function (x) { return x && x.intel && x.title === '보도 리스크 — ' + t; })) return;
+        r.risks.push({
+          title: '보도 리스크 — ' + t,
+          body: (it.source || '') + ' · ' + (it.date || '') + '. ' + (it.summary || '원문에서 확인한 뒤 반영해야 한다.'),
+          intel: true, url: it.url
+        });
+      });
+      if (r.risks.length > 6) r.risks = r.risks.slice(0, 6);
+    }
+    return r;
+  };
+
+  /* 편집 단계 뒤 섹션 배지를 실측 건수로 되돌린다 */
+  SRS.intelBadge = function (r) {
+    const sec = (r.sections || []).filter(function (s) { return s.key === 'intel'; })[0];
+    if (!sec) return;
+    if (r.intel && r.intel.real) sec.tag = '실측 ' + (r.intel.items || []).length + '건';
+  };
+
   /* --------------------------------------------------- competitiveness grid */
   function capToEok(str) {
     const s = String(str || '').replace(/,/g, '');
@@ -4174,7 +4329,9 @@
     attachCharts(r);
     applyMaterial(r, material);
     r.notes = (r.notes || []).slice();
+    SRS.applyIntel(r);
     SRS.editorialFor(r);
+    SRS.intelBadge(r);
     return r;
   };
 
@@ -4890,6 +5047,7 @@
       const ps = report.sections.filter(function (s) { return s.key === 'peers'; })[0];
       if (ps && report.matrix) ps.blocks = ps.blocks.concat([{ table: 'matrix' }]);
     }
+    SRS.applyIntel(report);
     if (SRS.editorialFor) SRS.editorialFor(report);
     /* 섹션 출처 배지는 편집 단계 뒤에도 유지한다 */
     if (report.sections) {
@@ -4907,6 +5065,7 @@
         if (badge[sec.key]) sec.tag = badge[sec.key];
       });
     }
+    SRS.intelBadge(report);
     return report;
   };
 
@@ -4955,7 +5114,9 @@
       peers: { kicker: '동종업계', lead: '미확인', paragraphs: ['경쟁사를 확인하지 못했습니다.'], blocks: [] },
       intel: { kicker: '인텔리전스', lead: '없음', paragraphs: [], blocks: [] }
     }, parsed.intent);
+    SRS.applyIntel(report);
     if (SRS.editorialFor) SRS.editorialFor(report);
+    SRS.intelBadge(report);
     return report;
   };
 

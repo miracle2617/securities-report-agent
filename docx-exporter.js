@@ -1196,12 +1196,35 @@
           calloutBox(sec.pull.title, sec.pull.body);
         } else if (b.intel) {
           const items = (report.intel && report.intel.items) || [];
+          if (report.intel && report.intel.analysis) {
+            const an = report.intel.analysis;
+            const ct = an.ct || {};
+            const dist = ['실적', '수주', '신제품', 'M&A', '규제·리스크', '밸류에이션·수급', '산업·정책', '기타']
+              .filter(function (c) { return ct[c]; }).map(function (c) { return c + ' ' + ct[c]; }).join(' · ');
+            R.push(para('이슈 분포   ' + dist + (an.latest ? '   ·   최근 ' + an.latest : ''), { size: 7.2, b: true, color: '1E293B', after: 3, before: 2 }));
+          }
           items.forEach(function (it) {
-            R.push(para('[' + (it.type || '자료') + ']  ' + (it.source || '') + '  ·  ' + (it.date || ''), { size: 7, b: true, color: 'A9812F', after: 1, before: 5 }));
+            const head = '[' + (it.type || '자료') + (it.cat ? ' · ' + it.cat : '') + ']  ' + (it.source || '') + '  ·  ' + (it.date || '') + (it.real ? '  ·  실측' : '');
+            R.push(para(head, { size: 7, b: true, color: 'A9812F', after: 1, before: 5 }));
             R.push(para(it.title, { size: 8.6, b: true, color: '121721', after: 1, line: 1.3 }));
-            R.push(para(it.summary || '', { size: 8, color: '334155', after: 1, line: 1.4 }));
-            if (it.implication) R.push(para('시사점  ' + it.implication, { size: 7.8, color: '7A5A1C', after: 2, line: 1.35 }));
+            if (it.summary) R.push(para(it.summary, { size: 8, color: '334155', after: 1, line: 1.4 }));
+            if (it.implication) R.push(para('시사점  ' + it.implication, { size: 7.8, color: '7A5A1C', after: 1, line: 1.35 }));
+            if (it.url) R.push(para('원문  ' + it.url, { size: 6.6, color: '1D4ED8', after: 2 }));
           });
+          const cat = (report.intel && report.intel.catalysts) || [];
+          const rk = (report.intel && report.intel.riskItems) || [];
+          if (cat.length) {
+            R.push(para('촉매 후보 (수집 보도 기준)', { size: 7.6, b: true, color: '121721', after: 1, before: 6, border: 'C8D0DA' }));
+            cat.forEach(function (it) {
+              R.push(para('· ' + it.title + '   (' + (it.source || '') + ' · ' + (it.date || '') + ')', { size: 7.2, color: '334155', after: 1 }));
+            });
+          }
+          if (rk.length) {
+            R.push(para('리스크 후보 (리스크 섹션에 반영)', { size: 7.6, b: true, color: '121721', after: 1, before: 4 }));
+            rk.forEach(function (it) {
+              R.push(para('· ' + it.title + '   (' + (it.source || '') + ' · ' + (it.date || '') + ')', { size: 7.2, color: '334155', after: 1 }));
+            });
+          }
         } else if (b.risks && (report.risks || []).length) {
           R.push(para('주요 리스크', { size: 8.6, b: true, color: '121721', after: 2, border: 'C8D0DA' }));
           report.risks.forEach(function (rk) {
