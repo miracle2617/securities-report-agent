@@ -1,26 +1,50 @@
 [
  {
-  "case": "NVDA 기업분석 리포트 작성해줘",
-  "pages": 17,
-  "chars": 17662,
+  "case": "005930 기업분석 리포트 작성해줘",
+  "pages": 18,
+  "chars": 19383,
   "emptyPages": [],
   "captions": 32,
   "captionsInPdf": 32,
   "disclaimer": true,
   "errors": [],
-  "bytes": 3206509,
+  "bytes": 3707170,
   "ok": true
  },
  {
-  "case": "005930 기업분석 리포트 작성해줘",
-  "pages": 17,
-  "chars": 17392,
+  "case": "068270 기업분석 리포트 작성해줘",
+  "pages": 15,
+  "chars": 15720,
   "emptyPages": [],
-  "captions": 32,
-  "captionsInPdf": 32,
+  "captions": 16,
+  "captionsInPdf": 16,
   "disclaimer": true,
   "errors": [],
-  "bytes": 3484193,
+  "bytes": 3315757,
+  "ok": true
+ },
+ {
+  "case": "VRT 기업분석 리포트 작성해줘",
+  "pages": 14,
+  "chars": 14788,
+  "emptyPages": [],
+  "captions": 12,
+  "captionsInPdf": 12,
+  "disclaimer": true,
+  "errors": [],
+  "bytes": 2766736,
+  "ok": true
+ },
+ {
+  "case": "CRWD 기업분석 리포트 작성해줘",
+  "pages": 12,
+  "chars": 13582,
+  "emptyPages": [],
+  "captions": 13,
+  "captionsInPdf": 13,
+  "disclaimer": true,
+  "errors": [],
+  "bytes": 2553447,
   "ok": true
  }
 ]

@@ -410,6 +410,20 @@
           });
           foot(csl, pageNo++);
           slides.push(csl);
+        } else if (b.orders && report.orderTable) {
+          const ot = report.orderTable;
+          if ((ot.rows || []).length) {
+            tableSlide(label, '수주 · 공급계약 실측', { columns: ot.columns, rows: ot.rows, note: ot.note }, { size: 7.4, align: ['l', 'l', 'l', 'l'], widths: [2.2, 2.4, 7.0, 2.8] });
+          } else {
+            const csl = newSlide();
+            header(csl, label);
+            title(csl, '확인된 개별 수주·공급계약 없음');
+            addText(csl, inch(0.55), inch(2.1), inch(12.1), inch(1.5), [para(ot.note || '', { size: 12, color: INK, line: 1.35 })], { fill: MIST });
+            foot(csl, pageNo++);
+            slides.push(csl);
+          }
+        } else if (b.table === 'sectorKpi' && report.sectorKpiTable) {
+          tableSlide(label, '섹터 모니터링 지표', report.sectorKpiTable, { size: 8, align: ['l', 'l', 'l'], widths: [3.6, 4.6, 6.0] });
         } else if (b.pull && sec.pull) {
           const psl = newSlide();
           header(psl, label);

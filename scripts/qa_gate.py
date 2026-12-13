@@ -78,7 +78,11 @@ def run_case(browser, base, prompt, mobile, preset_label=None):
     pg.goto(base + '/index.html', wait_until='networkidle')
     pg.wait_for_timeout(500)
     if preset_label:
-        pg.click(f'.preset-chip:has(b:text-is("{preset_label}"))')
+        # 프리셋 칩이 없는 종목은 프롬프트 입력으로 대체한다(하네스 목록과 프리셋이 다를 때)
+        try:
+            pg.click(f'.preset-chip:has(b:text-is("{preset_label}"))', timeout=2500)
+        except Exception:
+            pg.fill('#prompt', prompt)
     else:
         pg.fill('#prompt', prompt)
     pg.click('#btnRun')

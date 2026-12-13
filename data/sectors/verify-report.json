@@ -1,0 +1,457 @@
+{
+ "asOf": "2026-12-13 18:30",
+ "total": 7826,
+ "coverage": {
+  "kr": 2584,
+  "us": 5242,
+  "withPathA": 7800,
+  "withPathB": 7626,
+  "withOverview": 6203,
+  "withProducts": 5249,
+  "withOrders": 2092
+ },
+ "verify": {
+  "복합사업(주력+부수)": 1687,
+  "2경로 일치": 1929,
+  "수동 검증(업종·사업내용 대조)": 148,
+  "단일 출처(업종코드)": 1013,
+  "2경로 일치(수동 확인)": 126,
+  "단일 출처(SIC)": 2897,
+  "분류 근거 부족": 23,
+  "단일 출처(사업내용)": 3
+ },
+ "sectors": {
+  "semi": {
+   "label": "반도체",
+   "count": 298,
+   "kr": 185,
+   "us": 113
+  },
+  "ai_infra": {
+   "label": "AI 인프라",
+   "count": 17,
+   "kr": 2,
+   "us": 15
+  },
+  "it_hw": {
+   "label": "전자기기·IT 하드웨어",
+   "count": 403,
+   "kr": 241,
+   "us": 162
+  },
+  "software": {
+   "label": "소프트웨어·클라우드",
+   "count": 696,
+   "kr": 188,
+   "us": 508
+  },
+  "security": {
+   "label": "보안",
+   "count": 35,
+   "kr": 13,
+   "us": 22
+  },
+  "telecom": {
+   "label": "통신",
+   "count": 165,
+   "kr": 58,
+   "us": 107
+  },
+  "robot": {
+   "label": "로봇·자동화·기계",
+   "count": 231,
+   "kr": 84,
+   "us": 147
+  },
+  "battery": {
+   "label": "2차전지·에너지소재",
+   "count": 62,
+   "kr": 53,
+   "us": 9
+  },
+  "bio": {
+   "label": "바이오·제약·의료기기",
+   "count": 1477,
+   "kr": 384,
+   "us": 1093
+  },
+  "ship": {
+   "label": "조선·해운·물류",
+   "count": 212,
+   "kr": 75,
+   "us": 137
+  },
+  "power": {
+   "label": "전력기기·그리드",
+   "count": 54,
+   "kr": 31,
+   "us": 23
+  },
+  "defense": {
+   "label": "방산",
+   "count": 41,
+   "kr": 24,
+   "us": 17
+  },
+  "nuclear": {
+   "label": "원전·발전·청정에너지",
+   "count": 29,
+   "kr": 22,
+   "us": 7
+  },
+  "aerospace": {
+   "label": "항공우주·위성",
+   "count": 57,
+   "kr": 14,
+   "us": 43
+  },
+  "finance": {
+   "label": "금융",
+   "count": 751,
+   "kr": 63,
+   "us": 688
+  },
+  "holding": {
+   "label": "지주·투자",
+   "count": 78,
+   "kr": 59,
+   "us": 19
+  },
+  "auto": {
+   "label": "자동차·모빌리티",
+   "count": 286,
+   "kr": 158,
+   "us": 128
+  },
+  "chem": {
+   "label": "화학·소재·정유",
+   "count": 480,
+   "kr": 176,
+   "us": 304
+  },
+  "steel": {
+   "label": "철강·비철·광업",
+   "count": 271,
+   "kr": 90,
+   "us": 181
+  },
+  "construct": {
+   "label": "건설·인프라",
+   "count": 205,
+   "kr": 121,
+   "us": 84
+  },
+  "realestate": {
+   "label": "부동산·리츠",
+   "count": 269,
+   "kr": 29,
+   "us": 240
+  },
+  "consumer": {
+   "label": "소비재·유통·서비스",
+   "count": 1062,
+   "kr": 367,
+   "us": 695
+  },
+  "media": {
+   "label": "엔터·미디어·게임",
+   "count": 222,
+   "kr": 114,
+   "us": 108
+  },
+  "util": {
+   "label": "유틸리티",
+   "count": 141,
+   "kr": 13,
+   "us": 128
+  },
+  "other": {
+   "label": "기타·전문서비스·복합",
+   "count": 284,
+   "kr": 20,
+   "us": 264
+  }
+ },
+ "conflictsSample": [
+  {
+   "k": "322000",
+   "n": "HD현대에너지솔루션",
+   "a": "에너지장비및서비스",
+   "sector": "chem",
+   "secondary": "nuclear"
+  },
+  {
+   "k": "121440",
+   "n": "골프존홀딩스",
+   "a": "레저용장비와제품",
+   "sector": "consumer",
+   "secondary": "holding"
+  },
+  {
+   "k": "451760",
+   "n": "컨텍",
+   "a": "우주항공과국방",
+   "sector": "aerospace",
+   "secondary": "defense"
+  },
+  {
+   "k": "060310",
+   "n": "3S",
+   "a": "기계",
+   "sector": "semi",
+   "secondary": "robot"
+  },
+  {
+   "k": "065440",
+   "n": "이루온",
+   "a": "IT서비스",
+   "sector": "software",
+   "secondary": "finance"
+  },
+  {
+   "k": "357550",
+   "n": "석경에이티",
+   "a": "화학",
+   "sector": "chem",
+   "secondary": "ai_infra"
+  },
+  {
+   "k": "402340",
+   "n": "SK스퀘어",
+   "a": "반도체와반도체장비",
+   "sector": "semi",
+   "secondary": "holding"
+  },
+  {
+   "k": "003490",
+   "n": "대한항공",
+   "a": "항공사",
+   "sector": "ship",
+   "secondary": "aerospace"
+  },
+  {
+   "k": "007660",
+   "n": "이수페타시스",
+   "a": "반도체와반도체장비",
+   "sector": "semi",
+   "secondary": "it_hw"
+  },
+  {
+   "k": "009830",
+   "n": "한화솔루션",
+   "a": "에너지장비및서비스",
+   "sector": "chem",
+   "secondary": "nuclear"
+  },
+  {
+   "k": "377300",
+   "n": "카카오페이",
+   "a": "IT서비스",
+   "sector": "software",
+   "secondary": "finance"
+  },
+  {
+   "k": "241560",
+   "n": "두산밥캣",
+   "a": "기계",
+   "sector": "construct",
+   "secondary": "robot"
+  },
+  {
+   "k": "001040",
+   "n": "CJ",
+   "a": "복합기업",
+   "sector": "consumer",
+   "secondary": "holding"
+  },
+  {
+   "k": "011790",
+   "n": "SKC",
+   "a": "화학",
+   "sector": "battery",
+   "secondary": "chem"
+  },
+  {
+   "k": "450080",
+   "n": "에코프로머티",
+   "a": "전기제품",
+   "sector": "battery",
+   "secondary": "it_hw"
+  },
+  {
+   "k": "005440",
+   "n": "현대지에프홀딩스",
+   "a": "복합기업",
+   "sector": "consumer",
+   "secondary": "holding"
+  },
+  {
+   "k": "089860",
+   "n": "롯데렌탈",
+   "a": "도로와철도운송",
+   "sector": "ship",
+   "secondary": "finance"
+  },
+  {
+   "k": "014680",
+   "n": "한솔케미칼",
+   "a": "화학",
+   "sector": "battery",
+   "secondary": "chem"
+  },
+  {
+   "k": "030000",
+   "n": "제일기획",
+   "a": "광고",
+   "sector": "media",
+   "secondary": "finance"
+  },
+  {
+   "k": "336260",
+   "n": "두산퓨얼셀",
+   "a": "에너지장비및서비스",
+   "sector": "chem",
+   "secondary": "nuclear"
+  },
+  {
+   "k": "112610",
+   "n": "씨에스윈드",
+   "a": "에너지장비및서비스",
+   "sector": "chem",
+   "secondary": "nuclear"
+  },
+  {
+   "k": "051600",
+   "n": "한전KPS",
+   "a": "전기유틸리티",
+   "sector": "nuclear",
+   "secondary": "util"
+  },
+  {
+   "k": "462870",
+   "n": "시프트업",
+   "a": "게임엔터테인먼트",
+   "sector": "media",
+   "secondary": "finance"
+  },
+  {
+   "k": "005070",
+   "n": "코스모신소재",
+   "a": "화학",
+   "sector": "battery",
+   "secondary": "chem"
+  },
+  {
+   "k": "475150",
+   "n": "SK이터닉스",
+   "a": "에너지장비및서비스",
+   "sector": "nuclear",
+   "secondary": "chem"
+  },
+  {
+   "k": "097230",
+   "n": "HJ중공업",
+   "a": "건설",
+   "sector": "construct",
+   "secondary": "ship"
+  },
+  {
+   "k": "006120",
+   "n": "SK디스커버리",
+   "a": "석유와가스",
+   "sector": "chem",
+   "secondary": "holding"
+  },
+  {
+   "k": "192400",
+   "n": "쿠쿠홀딩스",
+   "a": "가정용기기와용품",
+   "sector": "consumer",
+   "secondary": "holding"
+  },
+  {
+   "k": "003570",
+   "n": "SNT다이내믹스",
+   "a": "자동차부품",
+   "sector": "auto",
+   "secondary": "defense"
+  },
+  {
+   "k": "071320",
+   "n": "지역난방공사",
+   "a": "복합유틸리티",
+   "sector": "nuclear",
+   "secondary": "util"
+  },
+  {
+   "k": "007700",
+   "n": "F&F홀딩스",
+   "a": "섬유,의류,신발,호화품",
+   "sector": "consumer",
+   "secondary": "holding"
+  },
+  {
+   "k": "004490",
+   "n": "세방전지",
+   "a": "자동차부품",
+   "sector": "battery",
+   "secondary": "auto"
+  },
+  {
+   "k": "002840",
+   "n": "미원상사",
+   "a": "화학",
+   "sector": "chem",
+   "secondary": "it_hw"
+  },
+  {
+   "k": "001570",
+   "n": "금양",
+   "a": "화학",
+   "sector": "chem",
+   "secondary": "nuclear"
+  },
+  {
+   "k": "014820",
+   "n": "동원시스템즈",
+   "a": "포장재",
+   "sector": "chem",
+   "secondary": "consumer"
+  },
+  {
+   "k": "094800",
+   "n": "맵스리얼티",
+   "a": "부동산",
+   "sector": "realestate",
+   "secondary": "holding"
+  },
+  {
+   "k": "077970",
+   "n": "STX엔진",
+   "a": "조선",
+   "sector": "ship",
+   "secondary": "defense"
+  },
+  {
+   "k": "383800",
+   "n": "LX홀딩스",
+   "a": "무역회사와판매업체",
+   "sector": "consumer",
+   "secondary": "holding"
+  },
+  {
+   "k": "499790",
+   "n": "GS피앤엘",
+   "a": "호텔,레스토랑,레저",
+   "sector": "consumer",
+   "secondary": "holding"
+  },
+  {
+   "k": "011810",
+   "n": "STX",
+   "a": "무역회사와판매업체",
+   "sector": "consumer",
+   "secondary": "steel"
+  }
+ ]
+}

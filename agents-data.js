@@ -361,6 +361,10 @@
       blocks: [{ chart: 'peers' }, { table: 'peers' }, { scatter: true }, { group: 1 }, { table: 'growth' }, { scenarios: true },
         { riskMatrix: true }, { risks: true }, { pull2: true }]
     },
+    sector: {
+      label: '섹터 분석 · 밸류체인과 수주', en: 'Sector Deep Dive',
+      blocks: [{ chain: true }, { orders: true }, { table: 'sectorKpi' }]
+    },
     intel: {
       label: '외신 · 공시 · 뉴스 · 컨퍼런스 콜 인텔리전스', en: 'Intelligence Desk',
       blocks: [{ intel: true }, { pull: true }]
@@ -368,7 +372,7 @@
   };
 
   /* 프롬프트 의도 — 목차 순서는 고정하고 강조점만 바꾼다 ------------------- */
-  SRS.INTENT_ORDER = ['company', 'financial', 'products', 'peers', 'intel'];
+  SRS.INTENT_ORDER = ['company', 'financial', 'products', 'sector', 'peers', 'intel'];
   SRS.INTENTS = {
     full: { label: '풀 리포트', short: '4대 목차 전체', order: SRS.INTENT_ORDER, emphasis: [], tags: [] },
     valuation: { label: '밸류에이션 중심', short: '재무·멀티플 강조', order: SRS.INTENT_ORDER, emphasis: ['financial', 'peers'], tags: ['valuation'] },
@@ -2035,7 +2039,7 @@
   /* -------------------------------------------------- editorial generator */
   const SEC_TAG = {
     company: '기업·사업구조', financial: '재무·밸류에이션', products: '제품·기술',
-    peers: '피어·전망', intel: '인텔리전스'
+    sector: '섹터·수주', peers: '피어·전망', intel: '인텔리전스'
   };
   function blocksFor(key, s, r) {
     if (key === 'company') {
@@ -2990,7 +2994,9 @@
     r.riskMatrix = {
       columns: ['리스크', '내용', '모니터링 지표'],
       rows: risks.concat(extra).map(function (k, i) {
-        return [k.title, k.body, k.watch || watchFor[i] || '분기 실적'];
+        /* 말줄임표(…) 뒤에서 줄이 끊기지 않도록 공백을 넣는다(글자는 그대로) */
+        const fix = function (t) { return String(t || '').replace(/\s*…\s*/g, ' … ').replace(/\s+/g, ' ').trim(); };
+        return [fix(k.title), fix(k.body), k.watch || watchFor[i] || '분기 실적'];
       }),
       note: '자료: 사업보고서 위험요소·내장 리스크 체크리스트. 지표는 분기 단위로 점검.'
     };
@@ -3377,7 +3383,7 @@
     (r.sections || []).forEach(function (s, i) {
       const edSec = (E.sections && E.sections[s.key]) || {};
       s.no = H.pad2(i + 1);
-      s.tag = edSec.tag || SEC_TAG[s.key] || '분석';
+      s.tag = edSec.tag || (s.key === 'sector' && s.tag ? s.tag : SEC_TAG[s.key]) || '분석';
       s.desc = edSec.desc || s.desc || s.kicker || '';
       s.headline = edSec.title || s.headline || s.title || (SRS.SECTIONS[s.key] ? SRS.SECTIONS[s.key].label : '분석');
       if (edSec.pull) s.pull = edSec.pull;
@@ -3459,8 +3465,9 @@
   }
 
   function defaultRiskMatrix(r) {
+    const fix = function (t) { return String(t || '').replace(/\s*…\s*/g, ' … ').replace(/\s+/g, ' ').trim(); };
     const rows = (r.risks || []).map(function (k) {
-      return [k.title, k.body, '분기 실적 · 공시 · 뉴스'];
+      return [fix(k.title), fix(k.body), '분기 실적 · 공시 · 뉴스'];
     });
     return {
       columns: ['리스크', '내용', '모니터링 지표'],
@@ -3650,7 +3657,26 @@
       scale: 22000, scaleUsd: 30000
     }
   };
+  /* 24개 세부 섹터 프레임(data/sector-profiles.js, classify_sectors.py 생성)을 병합한다 */
+  const GENP = (typeof window !== 'undefined' && window.SRS_SECTOR_PROFILES) || {};
+  Object.keys(GENP).forEach(function (id) {
+    const g = GENP[id];
+    SECTOR_PROFILES[id] = Object.assign({
+      label: g.label, peers: (g.examples && g.examples.kr || []).slice(0, 4),
+      segments: g.segs || [], margin: [3, 20], growth: [0, 15], per: [8, 25], pbr: [0.8, 4],
+      products: (g.segs || []).slice(0, 4), drivers: g.drivers || [], scale: 20000, scaleUsd: 30000
+    }, g);
+  });
   SRS.SECTOR_PROFILES = SECTOR_PROFILES;
+  SRS.SECTOR_FRAMES = GENP;
+  SRS.SECTOR_IDS = Object.keys(GENP);
+  SRS.sectorFrame = function (id) {
+    return GENP[id] || GENP.other || null;
+  };
+  SRS.sectorLabel = function (id) {
+    const g = GENP[id];
+    return g ? g.label : '';
+  };
   SRS.profileFor = function (sector) {
     return SECTOR_PROFILES[sector] || SECTOR_PROFILES.default;
   };
@@ -3997,6 +4023,163 @@
     });
   }
 
+
+  /* ------------------------------------- 실측 섹터 (전 종목 분류·수주·품목 샤드)
+     scripts/classify_sectors.py가 data/sectors/{kr,us}/{bucket}.json 으로 저장한 2경로 교차검증 결과.
+     리포트 생성 시 필요한 샤드 하나만 지연 로드한다. */
+  SRS.sectorData = {};
+  SRS.sectorLoading = {};
+  SRS.sectorBucket = function (key) {
+    const k = String(key || '').toUpperCase();
+    let s = 0;
+    for (let i = 0; i < k.length; i++) s += k.charCodeAt(i);
+    return ('0' + (s % 64)).slice(-2);
+  };
+  SRS.loadSector = function (key) {
+    key = String(key || '').toUpperCase();
+    if (!key) return Promise.resolve(null);
+    if (SRS.sectorData[key] !== undefined) return Promise.resolve(SRS.sectorData[key]);
+    if (SRS.sectorLoading[key]) return SRS.sectorLoading[key];
+    const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
+    const url = 'data/sectors/' + market + '/' + SRS.sectorBucket(key) + '.json?v=30';
+    const p = fetch(url).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (j) {
+      const c = (j && j.c) || {};
+      Object.keys(c).forEach(function (k) { SRS.sectorData[k] = c[k]; });
+      if (SRS.sectorData[key] === undefined) SRS.sectorData[key] = null;
+      return SRS.sectorData[key];
+    }).catch(function () {
+      SRS.sectorData[key] = null;
+      return null;
+    }).then(function (v) {
+      delete SRS.sectorLoading[key];
+      return v;
+    });
+    SRS.sectorLoading[key] = p;
+    return p;
+  };
+
+  SRS.prefetchSector = function (parsed) {
+    let key = '';
+    if (parsed && parsed.matchedPreset && parsed.matchedPreset.company) {
+      const c = parsed.matchedPreset.company;
+      key = String(c.code || c.ticker || '').toUpperCase();
+    }
+    if (!key) {
+      const hit = SRS.realLookup(parsed);
+      if (hit && hit.id) key = String(hit.id).toUpperCase();
+    }
+    if (!key) return Promise.resolve(null);
+    return SRS.loadSector(key);
+  };
+
+  SRS.sectorRecord = function (r) {
+    if (!r || !r.company) return null;
+    const keys = [String(r.company.code || '').toUpperCase(), String(r.company.ticker || '').toUpperCase()];
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (k && SRS.sectorData[k]) return SRS.sectorData[k];
+    }
+    return null;
+  };
+
+  /* 섹터 샤드를 리포트 지면(개요·밸류체인·수주·품목·모니터링 지표)에 연결한다 */
+  SRS.applySector = function (r) {
+    if (!r || !r.sections) return r;
+    const idx = function () {
+      for (let i = 0; i < r.sections.length; i++) if (r.sections[i].key === 'sector') return i;
+      return -1;
+    };
+    const rec = SRS.sectorRecord(r);
+    if (!rec) {
+      const i = idx();
+      if (i >= 0) r.sections.splice(i, 1);
+      return r;
+    }
+    const f = SRS.sectorFrame(rec.s) || {};
+    const label = f.label || rec.s;
+    const verify = rec.v || '분류 근거 부족';
+    const shortVerify = /2경로/.test(verify) ? (/수동/.test(verify) ? '2경로 일치' : '2경로 일치')
+      : /복합/.test(verify) ? '복합사업' : /수동/.test(verify) ? '수동 검증' : /사업내용/.test(verify) ? '단일 출처(내용)' : '단일 출처';
+    r.sectorInfo = {
+      id: rec.s, label: label, sub: rec.sub || (f.short || ''), verify: verify,
+      pathA: rec.a || '', pathB: rec.b || '', rank: rec.rank || [], med: rec.med || {},
+      orders: (rec.od || []).length, contracts: (rec.ct || []).length
+    };
+    /* 표지·헤더의 섹터 표기를 실측 분류로 바꾼다 */
+    r.company.sector = label + (rec.sub ? ' · ' + rec.sub : '');
+
+    let si = idx();
+    if (si < 0) return r;
+    const sec = r.sections[si];
+    sec.title = '섹터 분석 · ' + label;
+    sec.kicker = (f.short || label) + ' · ' + (rec.sub || '');
+    sec.tag = shortVerify;
+    sec.lead = label + ' 섹터에서 ' + (rec.sub || f.short || '') + ' — 분류 검증: ' + verify +
+      (rec.a ? ' (경로 A: ' + rec.a + ')' : '') + (rec.b ? ' (경로 B: ' + rec.b + ')' : '');
+    sec.paragraphs = (rec.ov || []).slice(0, 4).filter(Boolean);
+    const od = rec.od || [], ct = rec.ct || [];
+    sec.bullets = [
+      ['섹터 분류', label + ' · ' + (rec.sub || f.short || '') + ' — ' + verify],
+      ['근거', (rec.a ? '업종 코드 ' + rec.a : '업종 코드 미확인') + ' / ' + (rec.b ? '사업·품목 키워드 ' + rec.b : '사업 텍스트 키워드 미확인')],
+      ['수주·계약', od.length ? '공시·보도 ' + od.length + '건 확인' + (ct.length ? ' · 그 밖의 계약·협력 보도 ' + ct.length + '건' : '') : '공시·보도된 개별 수주 내역 미확인' + (ct.length ? ' (계약·협력 보도 ' + ct.length + '건)' : '')],
+      ['모니터링', (f.kpis || []).map(function (k) { return k.k; }).slice(0, 4).join(' · ') || '—']
+    ];
+    if (f.chain && f.chain.length) {
+      sec.chain = {
+        title: label + ' 밸류체인 — 원재료·기술에서 전방수요까지',
+        steps: f.chain.map(function (c, i) {
+          return { no: ('0' + (i + 1)).slice(-2), tag: c.tag, title: c.title, body: c.body, foot: c.foot || [] };
+        })
+      };
+    }
+    r.orderTable = {
+      columns: ['일자', '구분', '수주·계약 내용(원문 제목)', '출처'],
+      rows: od.map(function (o) {
+        /* 원문 제목의 말줄임표(…) 뒤에서 줄이 끊기지 않도록 공백을 넣는다(글자는 그대로) */
+        const t = String(o[2] || '').replace(/\s*…\s*/g, ' … ').replace(/\s+/g, ' ').trim();
+        return [o[0] || '—', o[1] || '', t, o[3] || ''];
+      }),
+      links: od.map(function (o) { return { t: o[2] || '', u: o[4] || '' }; }),
+      contracts: ct.map(function (o) { return { d: o[0], t: o[2], s: o[3], u: o[4] }; }),
+      note: od.length
+        ? '자료: 수집된 공시·뉴스 원문(data/intel). 제목·일자·매체는 원문 그대로이며, 계약금액·기간·조건은 원문에서 확인해야 합니다.' +
+          (ct.length ? ' 같은 기간 계약·협력(업무협약·라이선스) 보도 ' + ct.length + '건은 수주로 집계하지 않았습니다.' : '')
+        : '공시·보도된 개별 수주·공급계약 내역이 확인되지 않았습니다. 수주잔고 총액은 개별 공시(DART·SEC) 원문 확인이 필요합니다.'
+    };
+    const kpiRows = (rec.kpi || []).map(function (k) { return [k[0], k[1], k[2]]; });
+    /* 섹터 고유 지표가 미확인일 때도 판단에 쓸 수 있는 실측 배수를 함께 적는다 */
+    const med = rec.med || {};
+    const cv = r.company || {};
+    const fmtS = function (v, d, suf) {
+      return (v === null || v === undefined || v === '' || !isFinite(Number(v))) ? '미확인' : Number(v).toFixed(d) + (suf || '');
+    };
+    const stripOf = function (re) {
+      const hit = (r.kpiStrip || []).filter(function (k) { return re.test(k.label); })[0];
+      return hit ? (hit.value + (hit.sub && hit.sub.indexOf('미확인') < 0 ? ' (' + hit.sub + ')' : '')) : '미확인';
+    };
+    kpiRows.push(['PER · PBR',
+      fmtS(cv.per, 1, '배') + ' · ' + fmtS(cv.pbr, 2, '배'),
+      '섹터 중위 PER ' + fmtS(med.per, 1, '배') + '. 시장이 반영한 성장·수익성 기대.']);
+    kpiRows.push(['영업이익률 · 매출 성장',
+      stripOf(/영업이익률/) + ' · ' + stripOf(/매출/),
+      '섹터 중위 영업이익률 ' + fmtS(med.opm, 1, '%') + ' · 성장률 ' + fmtS(med.growth, 1, '%') + ' 대비 위치.']);
+    r.sectorKpiTable = {
+      columns: ['모니터링 지표', '이 기업에서 확인된 값', '판단 포인트'],
+      rows: kpiRows,
+      note: '지표 정의는 섹터 공통 프레임, 값은 이 기업에서 확인된 범위입니다. "미확인"은 공시·집계에 값이 없어 추정하지 않은 항목입니다.'
+    };
+    /* 데이터 확인 범위(00장)에 섹터 검증 행을 덧붙인다 */
+    const cov = r.sections.filter(function (x) { return x.key === 'coverage'; })[0];
+    if (cov && cov.bullets) {
+      cov.bullets.push(['섹터 분류·교차검증', label + ' · ' + (rec.sub || '') + ' — ' + verify +
+        (rec.a ? ' / ' + rec.a : '') + (rec.b ? ' / ' + rec.b : '')]);
+    }
+    return r;
+  };
+
   /* ------------------------------------------- 실측 인텔리전스 (전 종목 수집분)
      scripts/collect_intel.py가 data/intel/{kr,us}/{bucket}.json 으로 저장한 실측 뉴스·외신·공시.
      지면 생성 시 필요한 샤드 하나만 지연 로드한다(초기 로딩에 영향 없음). */
@@ -4029,7 +4212,7 @@
     if (SRS.intelLoading[key]) return SRS.intelLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
     const b = SRS.intelBucket(key);
-    const url = 'data/intel/' + market + '/' + b + '.json?v=29';
+    const url = 'data/intel/' + market + '/' + b + '.json?v=30';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -4135,7 +4318,8 @@
     if (r.intel.riskItems.length) {
       r.risks = r.risks || [];
       r.intel.riskItems.slice(0, 2).forEach(function (it) {
-        const t = it.title.length > 46 ? it.title.slice(0, 46) + '…' : it.title;
+        const rawT = String(it.title || '').replace(/\s*…+\s*$/, '');
+        const t = rawT.length > 54 ? rawT.slice(0, 54).replace(/\s+\S*$/, '') : rawT;
         if (r.risks.some(function (x) { return x && x.intel && x.title === '보도 리스크 — ' + t; })) return;
         r.risks.push({
           title: '보도 리스크 — ' + t,
@@ -4213,6 +4397,7 @@
       const src = srcByKey[key] || {};
       const meta = SRS.SECTIONS[key];
       if (!meta) return;
+      if (key === 'sector' && !srcByKey.sector) return;   /* 실측 섹터 자료가 없으면 지면을 만들지 않는다 */
       const sec = {
         key,
         no: H.pad2(i + 1),
@@ -4317,6 +4502,16 @@
         return { type: it.type, date: '예시', source: '작성 예시', title: it.title, summary: it.summary, implication: it.implication, demo: true };
       })
     };
+    /* 실측 섹터 샤드가 있으면 프리셋 지면에도 섹터 분석 장을 붙인다 */
+    (function () {
+      const c = r.company || {};
+      const keys = [String(c.code || '').toUpperCase(), String(c.ticker || '').toUpperCase()];
+      const hasSector = keys.some(function (k) { return k && SRS.sectorData[k]; });
+      if (hasSector) {
+        r.sections.sector = { kicker: '섹터 밸류체인 · 수주 실측', paragraphs: [], bullets: [],
+          blocks: [{ chain: true }, { orders: true }, { table: 'sectorKpi' }] };
+      }
+    })();
     r.sections = makeSections(r.sections, r.intent);
 
     r.growthTable = r.growthTable || {
@@ -4335,6 +4530,7 @@
     attachCharts(r);
     applyMaterial(r, material);
     r.notes = (r.notes || []).slice();
+    SRS.applySector(r);
     SRS.applyIntel(r);
     SRS.editorialFor(r);
     SRS.intelBadge(r);
@@ -4842,6 +5038,10 @@
         ],
         pull: null
       },
+      sector: {
+        kicker: '섹터 밸류체인 · 수주 실측', lead: '', paragraphs: [], bullets: [],
+        blocks: [{ chain: true }, { orders: true }, { table: 'sectorKpi' }]
+      },
       intel: {
         kicker: '증권사 리포트 · 공시',
         lead: (e.reports && e.reports.length) ? '최근 증권사 리포트 제목을 원문 그대로 옮겼다.' : '수집된 리포트가 없습니다.',
@@ -5053,6 +5253,7 @@
       const ps = report.sections.filter(function (s) { return s.key === 'peers'; })[0];
       if (ps && report.matrix) ps.blocks = ps.blocks.concat([{ table: 'matrix' }]);
     }
+    SRS.applySector(report);
     SRS.applyIntel(report);
     if (SRS.editorialFor) SRS.editorialFor(report);
     /* 섹션 출처 배지는 편집 단계 뒤에도 유지한다 */

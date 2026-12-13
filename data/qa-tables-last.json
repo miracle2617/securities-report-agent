@@ -1,6 +1,158 @@
 [
  {
-  "case": "오뚜기",
+  "case": "267260",
+  "ok": true,
+  "agg": {
+   "tables": 10,
+   "overflow": 1,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 10,
+    "overflow": 1,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 10,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 10,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 10,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {
+   "overflow": [
+    "동종업계 비교 [rp-table peer]:11"
+   ]
+  },
+  "error": null
+ },
+ {
+  "case": "VRT",
+  "ok": true,
+  "agg": {
+   "tables": 8,
+   "overflow": 0,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 8,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 8,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 8,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 8,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {},
+  "error": null
+ },
+ {
+  "case": "005930",
   "ok": true,
   "agg": {
    "tables": 18,
@@ -74,10 +226,10 @@
   "error": null
  },
  {
-  "case": "삼성전자",
+  "case": "068270",
   "ok": true,
   "agg": {
-   "tables": 18,
+   "tables": 10,
    "overflow": 0,
    "clip": 0,
    "pageOver": 0,
@@ -92,7 +244,7 @@
   },
   "byWidth": {
    "390": {
-    "tables": 18,
+    "tables": 10,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -105,7 +257,7 @@
     "notTable": 0
    },
    "768": {
-    "tables": 18,
+    "tables": 10,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -118,7 +270,7 @@
     "notTable": 0
    },
    "1024": {
-    "tables": 18,
+    "tables": 10,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -131,7 +283,7 @@
     "notTable": 0
    },
    "1440": {
-    "tables": 18,
+    "tables": 10,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -148,10 +300,10 @@
   "error": null
  },
  {
-  "case": "에이피알",
+  "case": "KB금융(105560)",
   "ok": true,
   "agg": {
-   "tables": 18,
+   "tables": 6,
    "overflow": 0,
    "clip": 0,
    "pageOver": 0,
@@ -166,7 +318,7 @@
   },
   "byWidth": {
    "390": {
-    "tables": 18,
+    "tables": 6,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -179,7 +331,7 @@
     "notTable": 0
    },
    "768": {
-    "tables": 18,
+    "tables": 6,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -192,7 +344,7 @@
     "notTable": 0
    },
    "1024": {
-    "tables": 18,
+    "tables": 6,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -205,81 +357,7 @@
     "notTable": 0
    },
    "1440": {
-    "tables": 18,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   }
-  },
-  "samples": {},
-  "error": null
- },
- {
-  "case": "NAVER",
-  "ok": true,
-  "agg": {
-   "tables": 18,
-   "overflow": 0,
-   "clip": 0,
-   "pageOver": 0,
-   "splits": 0,
-   "spill": 0,
-   "narrow": 0,
-   "mism": 0,
-   "empty": 0,
-   "middle": 0,
-   "notTable": 0,
-   "errors": 0
-  },
-  "byWidth": {
-   "390": {
-    "tables": 18,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "768": {
-    "tables": 18,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "1024": {
-    "tables": 18,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "1440": {
-    "tables": 18,
+    "tables": 6,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,

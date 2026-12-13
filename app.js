@@ -1420,7 +1420,7 @@
               path: 'deep.prod.rows', cls: 'product', noAudit: true,
               src: srcLabel, srcKind: 'est', align: align
             }));
-          } else if (r.productTable) {
+          } else if (r.productTable && (r.productTable.rows || []).length) {
             chunks.push(table({
               columns: r.productTable.columns, rows: (r.productTable.rows || []).slice(0, 8),
               title: '제품·사업 포트폴리오', unit: '단위: ' + curUnit(ccy).money,
@@ -1493,6 +1493,41 @@
           }).join('');
           chunks.push(chunk('<div class="rp-block-h">' + ed('sections.' + si + '.chain.title', sec.chain.title) + '</div>' +
             '<div class="rp-chain">' + steps + '</div>', 'rp-chain-chunk'));
+        } else if (b.orders) {
+          const ot = r.orderTable;
+          if (!ot || !(ot.rows || []).length) {
+            const ct = (ot && ot.contracts) || [];
+            const ctHtml = ct.length
+              ? '<div class="rp-note">계약·협력 보도(수주 아님) ' + ct.length + '건: ' +
+                ct.slice(0, 3).map(function (c) { return esc(c.t || ''); }).join(' · ') + '</div>'
+              : '';
+            chunks.push(chunk('<div class="rp-block-h">수주·공급계약 실측 <span>공시·보도 원문</span></div>' +
+              '<div class="rp-callout"><div class="rp-co-t">확인된 개별 수주·공급계약 없음</div>' +
+              '<p>' + esc((ot && ot.note) || '공시·보도된 수주 내역이 확인되지 않았습니다.') + '</p></div>' + ctHtml, 'rp-callout-chunk'));
+          } else {
+            const rows = ot.rows.map(function (row, ri) {
+              const link = (ot.links || [])[ri];
+              const last = link && link.u
+                ? '<a href="' + esc(link.u) + '" target="_blank" rel="noopener">원문</a>'
+                : esc(row[3] || '');
+              return '<tr>' + row.slice(0, 3).map(function (c, ci) {
+                return '<td class="' + (ci === 0 ? 'num' : '') + '">' + esc(c || '—') + '</td>';
+              }).join('') + '<td>' + (link && link.u ? esc(row[3] || '') + ' · ' : '') + last + '</td></tr>';
+            }).join('');
+            chunks.push(chunk('<div class="rp-tcap"><span>수주 · 공급계약 실측</span><span>' +
+              '<span class="rp-vsrc single">공시·보도 원문</span>건수 ' + ot.rows.length + '</span></div>' +
+              '<div class="rp-tw"><table class="rp-table orders"><thead><tr>' +
+              ot.columns.map(function (c, ci) { return '<th class="' + (ci === 0 ? 'num' : 'name') + '">' + esc(c) + '</th>'; }).join('') +
+              '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+              (ot.note ? '<div class="rp-note">' + esc(ot.note) + '</div>' : ''), 'rp-table-chunk'));
+          }
+        } else if (b.table === 'sectorKpi' && r.sectorKpiTable) {
+          chunks.push(table({
+            columns: r.sectorKpiTable.columns, rows: r.sectorKpiTable.rows,
+            title: '섹터 모니터링 지표', unit: '확인된 값만',
+            note: r.sectorKpiTable.note, path: 'sectorKpiTable.rows', cls: 'kpi3', noAudit: true,
+            align: ['name', 'name', 'name']
+          }));
         } else if (b.scenarios && sec.scenarios) {
           const cards = sec.scenarios.map(function (s, ci) {
             return '<div class="rp-scn ' + esc(s.tone || 'base') + '"><span class="rp-scn-tag">' + ed('sections.' + si + '.scenarios.' + ci + '.tag', s.tag) + '</span>' +
@@ -2928,6 +2963,16 @@
       }
     } catch (e) {
       logLine('DATA', '인텔리전스 로드 실패 · ' + (e && e.message ? e.message : e), 'warn');
+    }
+    /* 실측 섹터 샤드(2경로 교차검증·수주·품목) — 필요한 1개만 */
+    try {
+      const srec = await SRS.prefetchSector(parsed);
+      if (srec) {
+        logLine('DATA', '섹터 분류 ' + (SRS.sectorLabel(srec.s) || srec.s) + ' · ' + (srec.v || '') +
+          (srec.od && srec.od.length ? ' · 수주·계약 ' + srec.od.length + '건' : ' · 수주 공시 0건'), 'ok');
+      }
+    } catch (e) {
+      logLine('DATA', '섹터 자료 로드 실패 · ' + (e && e.message ? e.message : e), 'warn');
     }
 
     toast(SRS.AGENTS.length + '개 에이전트가 역할을 나눠 리포트를 만들고 있습니다.', '', 2600);
@@ -4968,6 +5013,171 @@
     applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
   }
 
+
+  /* ============================================================ SECTOR MAP */
+  const SM = { data: null, loading: null, sector: null };
+
+  function smFmtCap(t) { return t || '—'; }
+
+  function smVerifyClass(v) {
+    if (/2경로/.test(v)) return 'ok';
+    if (/복합/.test(v)) return 'mix';
+    if (/수동/.test(v)) return 'hand';
+    return 'single';
+  }
+
+  function smOpen() {
+    const m = $('#sectorModal');
+    if (!m) return;
+    m.classList.add('open');
+    m.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('sm-open');
+    const inp = $('#smSearch');
+    if (inp) setTimeout(function () { inp.focus(); }, 60);
+    smLoad();
+  }
+
+  function smClose() {
+    const m = $('#sectorModal');
+    if (!m) return;
+    m.classList.remove('open');
+    m.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('sm-open');
+  }
+
+  function smLoad() {
+    if (SM.data || SM.loading) return SM.loading;
+    SM.loading = fetch('data/sectors/index.json?v=30').then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      SM.data = j;
+      const b = $('#smBadge');
+      if (b) b.textContent = '국내 ' + H.fmt(j.m.kr) + ' · 해외 ' + H.fmt(j.m.us) + ' · 기준 ' + j.m.asOf;
+      smRender();
+      return j;
+    }).catch(function (e) {
+      const body = $('#smBody');
+      if (body) body.innerHTML = '<div class="sm-err">섹터 색인을 불러오지 못했습니다 · ' + esc(String(e && e.message || e)) + '</div>';
+      return null;
+    });
+    return SM.loading;
+  }
+
+  function smRender() {
+    const body = $('#smBody');
+    if (!body || !SM.data) return;
+    if (SM.sector) return smRenderSector(SM.sector);
+    const q = (($('#smSearch') || {}).value || '').trim().toLowerCase();
+    if (q) return smRenderSearch(q);
+    const cards = SM.data.sectors.map(function (s) {
+      const top = (s.top || []).slice(0, 3).map(function (t) { return esc(t[1]); }).join(' · ');
+      const stat = [];
+      if (s.opm !== null && s.opm !== undefined) stat.push('중위 OPM ' + H.fmt(s.opm, 1) + '%');
+      if (s.per) stat.push('PER ' + H.fmt(s.per, 1));
+      return '<button type="button" class="sm-card" data-sector="' + esc(s.id) + '">' +
+        '<span class="sm-card-top"><b>' + esc(s.label) + '</b><i>' + esc(s.count) + '</i></span>' +
+        '<span class="sm-card-en">' + esc(s.short || s.en) + '</span>' +
+        '<span class="sm-card-stat">' + esc(stat.join(' · ') || '—') + '</span>' +
+        '<span class="sm-card-top3">' + (top || '—') + '</span>' +
+        '<span class="sm-card-foot">' + esc(s.orderType) + ' · 국내 ' + s.kr + ' / 해외 ' + s.us + '</span>' +
+        '</button>';
+    }).join('');
+    body.innerHTML = '<div class="sm-grid">' + cards + '</div>';
+  }
+
+  function smRenderSearch(q) {
+    const body = $('#smBody');
+    const hits = [];
+    Object.keys(SM.data.companies || {}).forEach(function (sid) {
+      (SM.data.companies[sid] || []).forEach(function (c) {
+        if (hits.length >= 60) return;
+        const k = String(c[0]).toUpperCase(), n = String(c[1]);
+        if (k.indexOf(q.toUpperCase()) === 0 || n.toLowerCase().indexOf(q) >= 0) hits.push([sid].concat(c));
+      });
+    });
+    if (!hits.length) {
+      body.innerHTML = '<div class="sm-err">"' + esc(q) + '"에 해당하는 종목을 찾지 못했습니다. 티커(예: NVDA)나 기업명 일부로 다시 검색해 보세요.</div>';
+      return;
+    }
+    const labelOf = function (sid) {
+      const s = SM.data.sectors.filter(function (x) { return x.id === sid; })[0];
+      return s ? s.label : sid;
+    };
+    body.innerHTML = '<div class="sm-list">' + hits.map(function (h) {
+      return smRow(h[0], h[1], h[2], labelOf(h[0]), h[3], h[4]);
+    }).join('') + '</div>';
+  }
+
+  function smRow(sid, key, name, label, cap, verify) {
+    return '<button type="button" class="sm-row" data-key="' + esc(key) + '" data-name="' + esc(name) + '">' +
+      '<span class="sm-row-name"><b>' + esc(name) + '</b><i>' + esc(key) + '</i></span>' +
+      '<span class="sm-row-sec">' + esc(label) + '</span>' +
+      '<span class="sm-row-cap">' + esc(smFmtCap(cap)) + '</span>' +
+      '<span class="sm-vb ' + smVerifyClass(verify) + '">' + esc(verify) + '</span>' +
+      '</button>';
+  }
+
+  function smRenderSector(sid) {
+    const body = $('#smBody');
+    const s = SM.data.sectors.filter(function (x) { return x.id === sid; })[0];
+    if (!s) return;
+    const list = (SM.data.companies[sid] || []);
+    const head = '<div class="sm-detail-head">' +
+      '<button type="button" class="sm-back" id="smBack">← 섹터 목록</button>' +
+      '<h3>' + esc(s.label) + ' <span>' + esc(s.short) + '</span></h3>' +
+      '<div class="sm-detail-stat">' +
+      '<span><b>' + H.fmt(s.count) + '</b>개 종목</span>' +
+      '<span><b>' + (s.opm === null ? '—' : H.fmt(s.opm, 1) + '%') + '</b>중위 영업이익률</span>' +
+      '<span><b>' + (s.per ? H.fmt(s.per, 1) : '—') + '</b>중위 PER</span>' +
+      '<span><b>' + esc(s.orderType) + '</b>수주 구조</span>' +
+      '<span><b>' + esc(s.cap) + '</b>시가총액 합계</span>' +
+      '</div>' +
+      '<div class="sm-detail-chain">밸류체인: ' + (s.chain || []).map(esc).join(' → ') + '</div>' +
+      '<div class="sm-detail-kpi">모니터링: ' + (s.kpis || []).map(esc).join(' · ') + '</div>' +
+      '</div>';
+    const rows = list.map(function (c) {
+      return smRow(sid, c[0], c[1], s.label, c[2], c[3]);
+    }).join('');
+    body.innerHTML = head + '<div class="sm-list">' + rows + '</div>';
+    const back = $('#smBack');
+    if (back) back.addEventListener('click', function () { SM.sector = null; smRender(); });
+  }
+
+  function smPick(key, name) {
+    const kr = /^\d{6}$/.test(String(key));
+    const prompt = kr ? name + '(' + key + ')' : String(key);
+    smClose();
+    promptEl.value = prompt + ' 섹터 밸류체인·수주·품목 중심으로 풀 리포트 작성해줘';
+    state.prompt = promptEl.value;
+    saveState();
+    logLine('PROMPT', '섹터 지도에서 선택 · ' + prompt, 'prompt');
+    toast(name + ' · 리포트를 생성합니다', '', 1800);
+    runPipeline();
+  }
+
+  function smBind() {
+    const btn = $('#btnSectorMap');
+    if (btn) btn.addEventListener('click', smOpen);
+    ['#smClose', '#smClose2'].forEach(function (sel) {
+      const el = $(sel);
+      if (el) el.addEventListener('click', smClose);
+    });
+    const m = $('#sectorModal');
+    if (m) {
+      m.addEventListener('click', function (e) { if (e.target === m) smClose(); });
+      m.addEventListener('keydown', function (e) { if (e.key === 'Escape') smClose(); });
+      m.addEventListener('click', function (e) {
+        const card = e.target.closest && e.target.closest('[data-sector]');
+        if (card) { SM.sector = card.getAttribute('data-sector'); smRender(); return; }
+        const row = e.target.closest && e.target.closest('.sm-row');
+        if (row) smPick(row.getAttribute('data-key'), row.getAttribute('data-name'));
+      });
+    }
+    const inp = $('#smSearch');
+    if (inp) inp.addEventListener('input', debounce(function () { SM.sector = null; smRender(); }, 160));
+  }
+
   /* ================================================================= INIT */
   function init() {
     reportEl = $('#report');
@@ -4982,6 +5192,7 @@
     applyTheme(currentTheme(), false);
     const thBtn = $('#btnTheme');
     if (thBtn) thBtn.addEventListener('click', toggleTheme);
+    smBind();
     if (window.matchMedia) {
       const mq = window.matchMedia('(prefers-color-scheme: dark)');
       const onScheme = function (e) { if (!load(THEME_KEY, null)) applyTheme(e.matches ? 'dark' : 'light', false); };

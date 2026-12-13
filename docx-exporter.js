@@ -1102,6 +1102,25 @@
           R.push(para((g.kicker ? g.kicker + '   ' : '') + (g.title || ''), { size: 12, b: true, color: '121721', after: 4, border: '121721' }));
           if (g.lead) R.push(para(g.lead, { size: 8.6, b: true, color: '1E293B', after: 4 }));
           (g.paragraphs || []).forEach(function (pp) { R.push(para(pp, { size: 8.6, color: '334155', after: 5, line: 1.46 })); });
+        } else if (b.orders && report.orderTable) {
+          const ot = report.orderTable;
+          if ((ot.rows || []).length) {
+            displayTable({ columns: ot.columns, rows: ot.rows, note: ot.note },
+              { title: '수주 · 공급계약 실측', allLeft: true, widths: [2.2, 2.3, 7.4, 3.6] });
+            const links = (ot.links || []).filter(function (l) { return l && l.u; });
+            if (links.length) {
+              R.push(para('원문 링크', { size: 6.6, b: true, color: '8B95A3', before: 4, after: 1 }));
+              links.slice(0, 5).forEach(function (l, i) {
+                R.push(para((i + 1) + ') ' + (l.t || '') + ' — ' + l.u, { size: 6.2, color: '1D4ED8', after: 1, line: 1.25 }));
+              });
+            }
+          } else {
+            calloutBox('확인된 개별 수주·공급계약 없음', ot.note || '공시·보도된 수주 내역이 확인되지 않았습니다.');
+            const ct = ot.contracts || [];
+            if (ct.length) R.push(para('계약·협력 보도(수주 아님) ' + ct.length + '건: ' + ct.slice(0, 3).map(function (c) { return c.t || ''; }).join(' · '), { size: 6.6, color: '4C5768', after: 3 }));
+          }
+        } else if (b.table === 'sectorKpi' && report.sectorKpiTable) {
+          displayTable(report.sectorKpiTable, { title: '섹터 모니터링 지표', allLeft: true, widths: [4.2, 5.2, 6.2] });
         } else if (b.pull2 && sec.pull2) {
           calloutBox(sec.pull2.title, sec.pull2.body);
         } else if (b.watchlist && report.watchlist) {
