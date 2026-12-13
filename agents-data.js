@@ -4361,7 +4361,7 @@
     if (SRS.enrichData[key] !== undefined) return Promise.resolve(SRS.enrichData[key]);
     if (SRS.enrichLoading[key]) return SRS.enrichLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/enrichment/' + market + '/' + SRS.enrichBucket(key) + '.json?v=31';
+    const url = 'data/enrichment/' + market + '/' + SRS.enrichBucket(key) + '.json?v=32';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -5134,7 +5134,7 @@
       },
       {
         no: '02', tags: ['growth'],
-        title: second ? second + '가 두 번째 축' : '성장의 다음 칸',
+        title: second ? second + H.josa(second, '이가') + ' 두 번째 축' : '성장의 다음 칸',
         metric: has(growth) ? (growth > 0 ? '+' : '') + H.fmt(growth, 1) + '%' : '—',
         metricLabel: (cols[lastI] || '최근') + ' 매출 성장률',
         body: (has(cagr) ? cols[0] + '~' + cols[lastI] + ' 매출 연평균 성장률은 ' + H.fmt(cagr, 1) + '%다. ' : '') +
@@ -5391,7 +5391,7 @@
         high52: has(e.high52) ? H.price(Number(e.high52), ccy) : '—', low52: has(e.low52) ? H.price(Number(e.low52), ccy) : '—',
         listed: '—', employees: '—', fiscal: usd ? 'SEC 연결 · 회계연도 기준' : '12월 결산 · 연결 기준'
       },
-      headline: top + (has(opmLast) ? ' ' + pctS(opmLast) : '') + ', 무엇이 이익을 만드나',
+      headline: top + H.josa(top, '이가') + ' 이익을 만드는 구조' + (has(opmLast) ? ' — 영업이익률 ' + pctS(opmLast) : ''),
       subhead: (e.oneLiner || name) + (has(rev[lastI]) ? ' — ' + cols[lastI] + ' 매출 ' + money(rev[lastI]) + ', 영업이익률 ' + pctS(opmLast) : ''),
       deck: (products.length ? '판매 품목: ' + products.map(function (p) { return p.n; }).join(', ') + '. ' : '') +
         (has(rev[lastI]) ? cols[lastI] + ' 매출 ' + money(rev[lastI]) + '(+' + (has(growth) ? H.fmt(growth, 1) : '—') + '% YoY). ' : '') +
