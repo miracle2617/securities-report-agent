@@ -1148,7 +1148,7 @@ def build_fin(ex, ccy):
     for k in ('revenue', 'op', 'net', 'equity', 'assets', 'eps'):
         fin[k] = year_series(yv.get(k), years) if k != 'eps' else [
             None if (yv.get('eps') or {}).get(str(y)) is None else round(yv['eps'][str(y)], 3) for y in years]
-    chk = {'n': 0, 'ok': 0, 'failYears': [], 'derived': []}
+    chk = {'n': 0, 'ok': 0, 'failed': 0, 'failYears': [], 'derived': []}
     liab, eq, assets = dict(yv.get('liab') or {}), yv.get('equity') or {}, yv.get('assets') or {}
     rev, cogs, gross = dict(yv.get('revenue') or {}), yv.get('cogs') or {}, yv.get('gross') or {}
     alt = yv.get('revenue_alt') or {}
@@ -1163,6 +1163,7 @@ def build_fin(ex, ccy):
             else:
                 drop_cogs.add(y)
                 drop_gross.add(y)
+                chk['failed'] += 1
                 chk['failYears'].append(y)
     for y in drop_cogs:
         cogs.pop(str(y), None)
@@ -1172,9 +1173,12 @@ def build_fin(ex, ccy):
     for y in years:
         r, r2 = rev.get(str(y)), alt.get(str(y))
         if r and r2:
-            chk['n'] += 1
             if abs(r - r2) <= abs(r) * 0.02:
+                chk['n'] += 1
                 chk['ok'] += 1
+            else:
+                chk['failed'] += 1
+                chk['altDiff'] = chk.get('altDiff', []) + [y]
     # (c) 자산 = 부채 + 자본 (부채 태그가 없으면 자산−자본으로 채운다)
     for y in years:
         a, l, e = assets.get(str(y)), liab.get(str(y)), eq.get(str(y))
@@ -1183,10 +1187,11 @@ def build_fin(ex, ccy):
             chk['derived'].append({'year': y, 'field': 'liab', 'from': 'assets-equity'})
             l = liab[str(y)]
         if a and l is not None and e is not None and a > 0:
-            chk['n'] += 1
             if abs(a - (l + e)) <= abs(a) * 0.01:
+                chk['n'] += 1
                 chk['ok'] += 1
             else:
+                chk['failed'] += 1
                 chk['failYears'].append(y)
                 fin['equity'][years.index(y)] = None
     fin['revenue'] = year_series(rev, years)
