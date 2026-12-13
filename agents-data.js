@@ -4127,7 +4127,10 @@
       sec.paragraphs = [r.intel.paragraph].concat(sec.paragraphs || []).slice(0, 3);
     }
     /* 촉매·리스크 후보 */
-    r.intel.catalysts = (a.cx || []).map(function (i) { return items[i]; }).filter(Boolean);
+    /* 지분 변동·대량보유 공시는 촉매가 아니므로 제외한다 */
+    const notCatalyst = /소유상황|대량보유|지분율|지분\s?\d|지분\s?[0-9.]+%|[0-9.]+%\s?(→|로)|주식\s?(매입|매수|처분)/;
+    r.intel.catalysts = (a.cx || []).map(function (i) { return items[i]; })
+      .filter(Boolean).filter(function (it) { return !notCatalyst.test(it.title || ''); });
     r.intel.riskItems = (a.rk || []).map(function (i) { return items[i]; }).filter(Boolean);
     if (r.intel.riskItems.length) {
       r.risks = r.risks || [];
@@ -4149,7 +4152,10 @@
   SRS.intelBadge = function (r) {
     const sec = (r.sections || []).filter(function (s) { return s.key === 'intel'; })[0];
     if (!sec) return;
-    if (r.intel && r.intel.real) sec.tag = '실측 ' + (r.intel.items || []).length + '건';
+    if (r.intel && r.intel.real) {
+      const n = (r.intel.items || []).filter(function (x) { return x && x.real; }).length;
+      sec.tag = '실측 ' + n + '건';
+    }
   };
 
   /* --------------------------------------------------- competitiveness grid */
