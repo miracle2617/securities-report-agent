@@ -1398,7 +1398,7 @@
             });
           } else if (agg.length) {
             srcLabel = (ccy === 'USD' ? '10-K Item 1' : '주요제품 매출구성');
-            rows = agg.slice(0, 8).map(function (a) { return [a.n, a.d || '', a.share, srcLabel]; });
+            rows = agg.slice(0, 8).map(function (a) { return [a.n, a.d || '', a.share, a.src || srcLabel]; });
           }
           const withDesc = rows.filter(function (x) { return x[1]; }).length >= 2;
           const withShare = rows.some(function (x) { return x[2] !== null && x[2] !== undefined; });
@@ -2975,6 +2975,21 @@
       logLine('DATA', '섹터 자료 로드 실패 · ' + (e && e.message ? e.message : e), 'warn');
     }
 
+    /* 교차검증 데이터 보강 샤드 — 1순위 공시에서 비어 있는 품목·재무·경쟁력만 채운 값 */
+    try {
+      const erec = await SRS.prefetchEnrichment(parsed);
+      if (erec) {
+        const n = Object.keys(erec.pd || {}).length + (erec.cp || []).length + (erec.fq || []).length;
+        logLine('DATA', '교차검증 보강 ' + n + '건 로드 · 품목 ' + Object.keys(erec.pd || {}).length +
+          (erec.cp && erec.cp.length ? ' · 경쟁력 ' + erec.cp.length : '') +
+          (erec.fq && erec.fq.length ? ' · 재무 ' + erec.fq.length : ''), 'ok');
+      } else {
+        logLine('DATA', '이 종목은 교차검증 보강 데이터가 없습니다(공시 미확인 항목만 남김)', 'warn');
+      }
+    } catch (e) {
+      logLine('DATA', '교차검증 보강 로드 실패 · ' + (e && e.message ? e.message : e), 'warn');
+    }
+
     toast(SRS.AGENTS.length + '개 에이전트가 역할을 나눠 리포트를 만들고 있습니다.', '', 2600);
 
     const material = materialPayload();
@@ -3065,6 +3080,41 @@
   function finalizeRun(report) {
     /* 어떤 경로로 만들어졌든 실측 인텔리전스 배지를 마지막에 한 번 더 맞춘다 */
     try { if (SRS.intelBadge) SRS.intelBadge(report); } catch (e) { /* noop */ }
+    /* 재조판(applySnapshot·editorialFor)으로 deep.prod가 새로 만들어졌으면 보강 설명을 다시 채운다 */
+    try { if (SRS.applyEnrichmentDeep) SRS.applyEnrichmentDeep(report); } catch (e) { /* noop */ }
+    /* ---------- 재귀적 자가 개선: 8게이트 채점 → 자동 교정 → 재채점(최대 3패스) ---------- */
+    let si = null;
+    try {
+      if (SRS.selfImprove) {
+        si = SRS.selfImprove.run(report, {
+          mode: state.mode,
+          onPass: function (n, score, fixed) {
+            logLine('SELF', '자가 개선 Pass ' + n + ' → ' + score + '점 · 자동 교정 ' + fixed + '건', 'ok');
+          }
+        });
+        if (si) {
+          if (report.__livePasses && report.__livePasses.length) {
+            const lp = report.__livePasses.map(function (p, i) { return { pass: i + 1, label: 'LLM ' + (i + 1), score: p.score, defects: p.defects, gates: [] }; });
+            const last = si.passes[si.passes.length - 1];
+            si.passes = lp.concat([{ pass: lp.length + 1, label: '정적 검증', score: last.score, defects: last.defects, gates: last.gates }]);
+            si.first = lp[0].score;
+            si.final = si.passes[si.passes.length - 1].score;
+            si.live = lp;
+          }
+          logLine('SELF', '자가 개선 완료 · Pass 1(' + si.first + '점) → 최종 ' + si.final + '점 · 교정 ' +
+            (si.fixes || []).length + '건' + (si.learned && si.learned.length ? ' · 학습 규칙 ' + si.learned.length + '종' : ''), 'ok');
+          const cov = (report.sections || []).filter(function (s) { return s.key === 'coverage'; })[0];
+          if (cov) {
+            cov.bullets = cov.bullets || [];
+            cov.bullets.push(['재귀 자가 개선', si.passes.map(function (p) { return 'Pass ' + p.pass + ' ' + p.score + '점'; }).join(' → ') +
+              ' · 자동 교정 ' + (si.fixes || []).length + '건' + (si.learned && si.learned.length ? ' · 학습 규칙 ' + si.learned.length + '종' : '')]);
+          }
+          report.selfImprove = si;
+        }
+      }
+    } catch (e) {
+      logLine('SELF', '자가 개선 엔진 오류 · ' + (e && e.message ? e.message : e), 'warn');
+    }
     state.report = report;
     if (!state.baseReport) state.baseReport = JSON.parse(JSON.stringify(report));
     save(LS.base, state.baseReport);
@@ -3989,7 +4039,12 @@
     designer:
       '당신은 금융 리포트 차트·표 디자이너입니다. 차트 제목·부제·시리즈·라벨을 JSON으로 정리합니다. 수치는 입력된 값을 그대로 사용합니다.',
     editor:
-      '당신은 증권사 수석 에디터입니다. 애널리스트들의 분석을 통합해 6개 섹션(기업·제품·재무·피어·전망·인텔)의 완성된 본문과 결론을 JSON으로 작성합니다.'
+      '당신은 증권사 수석 에디터입니다. 애널리스트들의 분석을 통합해 6개 섹션(기업·제품·재무·피어·전망·인텔)의 완성된 본문과 결론을 JSON으로 작성합니다.',
+    critique:
+      '당신은 리서치센터의 팩트체크·품질감사 담당입니다. 주어진 리포트 초안을 8개 게이트(수치 교차검증, 출처 연결, 섹터 KPI·수주, 논리·시나리오, 표·차트 구조, 미확인 사유, 문장 밀도, 데이터 보강·교차검증)로 채점합니다. ' +
+      '초안에 없는 수치·출처를 요구하지 말고, 초안 안에서 서로 어긋나는 값·근거 없는 단정·빠진 각주를 구체적으로 지적하세요. 반드시 JSON만 출력합니다.',
+    refine:
+      '당신은 수석 에디터입니다. 비평 목록에 따라 초안을 다시 씁니다. 새로운 수치·기사·증권사명을 만들지 말고, 초안과 입력에 있는 사실만으로 문장을 고치고 빠진 출처·각주·미확인 표기를 채우세요. 반드시 JSON만 출력합니다.'
   };
 
   function agentPrompt(kind, ctx) {
@@ -3997,7 +4052,9 @@
       analyst: '{"company":{"name":"","ticker":"","market":"","sector":"","price_num":0,"target_num":0,"rating":"BUY","marketCap":"","per":0,"pbr":0,"evEbitda":0,"dividend":""},"headline":"","subhead":"","deck":"","summary":[{"title":"","metric":"","metricLabel":"","body":""}],"company_section":{"paragraphs":["",""],"bullets":[["",""]]},"products_section":{"paragraphs":["",""]},"risks":[{"title":"","body":""}],"intel":[{"type":"외신|공시|뉴스|컨퍼런스콜","date":"YYYY-MM-DD","source":"매체/문서명","title":"","summary":"","implication":""}]}',
       financial: '{"financials":{"years":[],"revenue":[],"op":[],"opm":[],"net":[],"roe":[],"debt":[],"per":[],"pbr":[]},"peers":[{"name":"","per":0,"pbr":0,"opm":0,"marketCap":""}],"valuation":{"method":"","rows":[],"note":""},"growth":[{"driver":"","evidence":"","timing":"","contribution":""}]}',
       designer: '{"segments":{"labels":[],"values":[],"total":"","totalLabel":""},"chart1":{"title":"","subtitle":""},"peersTitle":"","peerSubtitle":""}',
-      editor: '{"sections":{"products":{"paragraphs":["",""]},"financial":{"paragraphs":["",""]},"peers":{"paragraphs":["",""]},"outlook":{"paragraphs":["",""]}},"conclusion":{"title":"","body":""},"intel":[{"type":"","date":"","source":"","title":"","summary":"","implication":""}]}'
+      editor: '{"sections":{"products":{"paragraphs":["",""]},"financial":{"paragraphs":["",""]},"peers":{"paragraphs":["",""]},"outlook":{"paragraphs":["",""]}},"conclusion":{"title":"","body":""},"intel":[{"type":"","date":"","source":"","title":"","summary":"","implication":""}]}',
+      critique: '{"score":0,"critical":0,"defects":[{"gate":"numbers|sources|sector|logic|tables|missing|density|enrich","msg":"","fix":""}]}',
+      refine: '{"headline":"","subhead":"","deck":"","summary":[{"body":""}],"sections":{"company":{"paragraphs":[]},"products":{"paragraphs":[]},"financial":{"paragraphs":[]},"peers":{"paragraphs":[]},"outlook":{"paragraphs":[]}},"conclusion":{"title":"","body":""},"risks":[{"title":"","body":""}]}'
     };
     return ctx + '\n\n아래 JSON 스키마와 동일한 구조로만 응답하세요. 설명 문장, 코드블록 표시 없이 JSON만 출력합니다.\n' + schemas[kind];
   }
@@ -4149,8 +4206,74 @@
     }
 
     applyLive(smart, results);
+
+    /* ---------- Live AI 재귀 자가 개선: LLM 자가 비평 → 개선본 재작성 2회 ---------- */
+    const livePasses = [];
+    const slice = function () {
+      return {
+        company: smart.company, headline: smart.headline, subhead: smart.subhead, deck: smart.deck,
+        summary: smart.summary, sections: (smart.sections || []).map(function (s) {
+          return { key: s.key, title: s.title, paragraphs: s.paragraphs || [] };
+        }),
+        conclusion: smart.conclusion, risks: smart.risks,
+        enrichment: smart.enrichment || null
+      };
+    };
+    for (let round = 0; round < 2; round++) {
+      let crit = null;
+      try {
+        crit = await apiCall('critique', ctxBase + '\n\n[리포트 초안 \u2014 이 안의 사실만 대상으로 비평]\n' + JSON.stringify(slice(), null, 0).slice(0, 16000));
+      } catch (e) {
+        logLine('SELF', 'LLM 자가 비평 호출 실패 · ' + e.message, 'warn');
+        break;
+      }
+      const score = Math.max(0, Math.min(100, Number(crit && crit.score) || 0));
+      const defects = (crit && crit.defects) || [];
+      livePasses.push({ pass: 2 + round, score: score, defects: defects.length });
+      logLine('SELF', 'LLM 자가 비평 ' + (round + 1) + '회차 · ' + score + '점 · 결함 ' + defects.length + '건', score >= 92 ? 'ok' : 'warn');
+      if (score >= 92 && !(Number(crit && crit.critical) || 0)) break;
+      try {
+        const fix = await apiCall('refine', ctxBase + '\n\n[리포트 초안]\n' + JSON.stringify(slice(), null, 0).slice(0, 14000) +
+          '\n\n[자가 비평 \u2014 이 목록만 고친다]\n' + JSON.stringify({ score: score, defects: defects }, null, 0).slice(0, 4000));
+        applyRefine(smart, fix || {});
+        logLine('SELF', 'LLM 개선본 반영 · ' + (round + 1) + '회차', 'ok');
+      } catch (e) {
+        logLine('SELF', 'LLM 개선 호출 실패 · ' + e.message, 'warn');
+        break;
+      }
+    }
+    if (livePasses.length) smart.__livePasses = livePasses;
     setStep(3, 3, true);
     return { report: smart };
+  }
+
+  function applyRefine(report, f) {
+    const s = (v) => (typeof v === 'string' ? v.trim() : '');
+    if (s(f.headline)) report.headline = s(f.headline);
+    if (s(f.subhead)) report.subhead = s(f.subhead);
+    if (s(f.deck)) report.deck = s(f.deck);
+    if (Array.isArray(f.summary)) {
+      f.summary.forEach(function (x, i) {
+        if (report.summary[i] && x && s(x.body)) report.summary[i].body = s(x.body);
+      });
+    }
+    if (f.sections) {
+      (report.sections || []).forEach(function (sec) {
+        const src = f.sections[sec.key];
+        if (src && Array.isArray(src.paragraphs) && src.paragraphs.length) {
+          sec.paragraphs = src.paragraphs.filter(function (p) { return s(p); }).slice(0, 4);
+        }
+      });
+    }
+    if (f.conclusion && (s(f.conclusion.body) || s(f.conclusion.title))) {
+      report.conclusion = report.conclusion || {};
+      if (s(f.conclusion.title)) report.conclusion.title = s(f.conclusion.title);
+      if (s(f.conclusion.body)) report.conclusion.body = s(f.conclusion.body);
+    }
+    if (Array.isArray(f.risks) && f.risks.length) {
+      report.risks = f.risks.filter(function (x) { return x && s(x.title) && s(x.body); }).slice(0, 6);
+    }
+    try { report.editorial = null; SRS.editorialFor(report); } catch (e) { /* noop */ }
   }
 
   function applyLive(report, res) {
@@ -5307,6 +5430,11 @@
     $('#btnEditToggle').addEventListener('click', () => toggleEdit());
     $('#btnRestore').addEventListener('click', restoreOriginal);
     $('#btnAddSection').addEventListener('click', addSection);
+    const siBtn = $('#btnSelfImprove');
+    if (siBtn) siBtn.addEventListener('click', function () {
+      if (window.SRS && SRS.selfImprove) SRS.selfImprove.openModal();
+      else toast('자가 개선 엔진을 불러오지 못했습니다.', 'warn');
+    });
     $('#btnStudio').addEventListener('click', openStudio);
     $('#btnSkipWrite').addEventListener('click', skipWrite);
     $('#btnPdf').addEventListener('click', exportPdf);

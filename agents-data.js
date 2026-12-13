@@ -4342,6 +4342,219 @@
     }
   };
 
+  /* ------------------------------------- 교차검증 데이터 보강 (전 종목)
+     scripts/build_enrichment.py 가 만든 data/enrichment/{kr,us}/{bucket}.json.
+     1순위(SEC 10-K·20-F, 사업개요·집계)에서 비어 있는 품목·재무·경쟁력만
+     증권사 리포트와 2경로 대조를 통과한 값으로 보완한다. 리포트 목록·목표주가 표는
+     이 지면에 넣지 않는다. 필요한 샤드 1개만 지연 로드한다. */
+  SRS.enrichData = {};
+  SRS.enrichLoading = {};
+  SRS.enrichBucket = function (key) {
+    const k = String(key || '').toUpperCase();
+    let s = 0;
+    for (let i = 0; i < k.length; i++) s += k.charCodeAt(i);
+    return ('0' + (s % 64)).slice(-2);
+  };
+  SRS.loadEnrichment = function (key) {
+    key = String(key || '').toUpperCase();
+    if (!key) return Promise.resolve(null);
+    if (SRS.enrichData[key] !== undefined) return Promise.resolve(SRS.enrichData[key]);
+    if (SRS.enrichLoading[key]) return SRS.enrichLoading[key];
+    const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
+    const url = 'data/enrichment/' + market + '/' + SRS.enrichBucket(key) + '.json?v=31';
+    const p = fetch(url).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (j) {
+      const c = (j && j.c) || {};
+      Object.keys(c).forEach(function (k) { SRS.enrichData[k] = c[k]; });
+      if (SRS.enrichData[key] === undefined) SRS.enrichData[key] = null;
+      return SRS.enrichData[key];
+    }).catch(function () {
+      SRS.enrichData[key] = null;
+      return null;
+    }).then(function (v) {
+      delete SRS.enrichLoading[key];
+      return v;
+    });
+    SRS.enrichLoading[key] = p;
+    return p;
+  };
+
+  SRS.prefetchEnrichment = function (parsed) {
+    let key = '';
+    if (parsed && parsed.matchedPreset && parsed.matchedPreset.company) {
+      const c = parsed.matchedPreset.company;
+      key = String(c.code || c.ticker || '').toUpperCase();
+    }
+    if (!key) {
+      const hit = SRS.realLookup(parsed);
+      if (hit && hit.id) key = String(hit.id).toUpperCase();
+    }
+    if (!key) return Promise.resolve(null);
+    return SRS.loadEnrichment(key);
+  };
+
+  SRS.enrichmentRecord = function (r) {
+    if (!r || !r.company) return null;
+    const keys = [String(r.company.code || '').toUpperCase(), String(r.company.ticker || '').toUpperCase()];
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (k && SRS.enrichData[k] && (SRS.enrichData[k].pd || SRS.enrichData[k].cp || SRS.enrichData[k].fq)) return SRS.enrichData[k];
+    }
+    return null;
+  };
+
+  function normName(s) {
+    return String(s || '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/[\s·\/,+\-]/g, '');
+  }
+
+  function eokText(v) {
+    if (v === null || v === undefined || !isFinite(Number(v))) return '미확인';
+    const n = Number(v);
+    if (Math.abs(n) >= 10000) return H.fmt(n / 10000, 2) + '조원';
+    return H.fmt(Math.round(n)) + '억원';
+  }
+
+  /* 보강 레코드를 지면(품목표·경쟁력·재무 각주·확인 범위)에 반영한다 */
+  /* 재조판(editorialFor 재실행) 뒤 deep.prod 설명만 다시 채우는 경량 패치 — 중복 각주 없음 */
+  SRS.applyEnrichmentDeep = function (r) {
+    if (!r) return r;
+    const rec = SRS.enrichmentRecord(r);
+    if (!rec || !rec.pd) return r;
+    const pd = rec.pd;
+    const byName = {};
+    Object.keys(pd).forEach(function (k) { byName[normName(k)] = pd[k]; });
+    let n = 0, t1 = 0, t2 = 0;
+    const deep = r.deep;
+    if (deep && Array.isArray(deep.prod)) {
+      deep.prod.forEach(function (a) {
+        if (!a || !a.n || a.d) return;
+        const hit = byName[normName(a.n)];
+        const desc = hit && (hit.d || (hit.u ? '용도: ' + hit.u : ''));
+        if (!desc) return;
+        a.d = desc; n++;
+        a.src = hit.t === 1 ? '공시·사업개요' : '리포트 교차검증';
+        if (hit.t === 1) t1++; else t2++;
+      });
+    }
+    if (r.productTable && Array.isArray(r.productTable.rows)) {
+      r.productTable.rows = r.productTable.rows.map(function (row) {
+        if (!Array.isArray(row) || row.length < 2) return row;
+        const hit = byName[normName(row[0])];
+        if (!hit || !hit.d) return row;
+        const d = String(row[1] || '');
+        if (d === '—' || d.indexOf('미확인') >= 0 || d.indexOf('매출 구성 항목') === 0 || !d) {
+          n++; row[1] = hit.d + (hit.u ? ' 용도: ' + hit.u : '');
+          if (row[3]) row[3] = hit.t === 1 ? '공시·사업개요' : '리포트 교차검증';
+        }
+        return row;
+      });
+    }
+    if (n) {
+      r.enrichment = r.enrichment || {};
+      r.enrichment.pd = Math.max(r.enrichment.pd || 0, n);
+      if (t1) r.enrichment.t1 = Math.max(r.enrichment.t1 || 0, t1);
+      if (t2) r.enrichment.t2 = Math.max(r.enrichment.t2 || 0, t2);
+    }
+    return r;
+  };
+
+  SRS.applyEnrichment = function (r) {
+    if (!r) return r;
+    const rec = SRS.enrichmentRecord(r);
+    if (!rec) return r;
+    const pd = rec.pd || {}, cp = rec.cp || [], fq = rec.fq || [];
+    let prodN = 0, cpN = 0, fqN = 0, t1 = 0, t2 = 0;
+    const filledNames = {};
+    /* company-extras 의 품목·매출구성(deep.prod)에 설명·용도를 채운다 — 이 표가 실제 지면에 그려진다 */
+    const deep = r.deep;
+    if (deep && Array.isArray(deep.prod)) {
+      const byName = {};
+      Object.keys(pd).forEach(function (k) { byName[normName(k)] = pd[k]; });
+      deep.prod.forEach(function (a) {
+        if (!a || !a.n || a.d) return;
+        const hit = byName[normName(a.n)];
+        if (!hit) return;
+        const desc = hit.d || (hit.u ? '용도: ' + hit.u : '');
+        if (!desc) return;
+        a.d = desc;
+        filledNames[normName(a.n)] = 1;
+        prodN++;
+        if (hit.t === 1) t1++; else t2++;
+      });
+    }
+    const pt = r.productTable;
+    if (pt && Array.isArray(pt.rows)) {
+      const byName = {};
+      Object.keys(pd).forEach(function (k) { byName[normName(k)] = pd[k]; });
+      pt.rows = pt.rows.map(function (row) {
+        if (!Array.isArray(row) || !row.length) return row;
+        const hit = byName[normName(row[0])];
+        if (!hit || filledNames[normName(row[0])]) return row;
+        const cells = row.slice();
+        const desc = String(cells[1] || '');
+        if (hit.d && (desc === '—' || desc.indexOf('미확인') >= 0 || desc.indexOf('매출 구성 항목') === 0 || !desc)) {
+          cells[1] = hit.d + (hit.u ? ' 용도: ' + hit.u : '');
+          prodN++;
+        } else if (hit.u && String(cells[3] || '—') === '—') {
+          cells[3] = hit.u;
+          prodN++;
+        }
+        if (hit.t === 1) t1++; else t2++;
+        return cells;
+      });
+      /* 품목 목록이 비어 있고(부문만 있는 종목) 교차검증 품목이 2개 이상이면 품목표를 채운다 */
+      if ((!pt.rows.length || pt.rows.every(function (x) { return !x || !x[0]; })) && Object.keys(pd).length >= 2) {
+        pt.rows = Object.keys(pd).slice(0, 6).map(function (k) {
+          const v = pd[k];
+          prodN++;
+          if (v.t === 1) t1++; else t2++;
+          return [k, (v.d || '미확인') + (v.u ? ' 용도: ' + v.u : ''), '미확인', v.u || '—'];
+        });
+      }
+      const srcs = [];
+      if (t1) srcs.push('공시·IR ' + t1);
+      if (t2) srcs.push('증권사 리포트 교차검증 ' + t2);
+      if (prodN) pt.note = '자료: ' + (srcs.join(' + ') || '공시·집계') + '. 품목 설명·용도만 보강했고 매출 비중은 공시 값만 사용했습니다.';
+    }
+    /* 경쟁력 — 2곳 이상 일치 또는 숫자 근거가 있는 문장만 이미 채택된 상태 */
+    const peerSec = (r.sections || []).filter(function (s) { return s.key === 'peers'; })[0];
+    if (peerSec && cp.length) {
+      peerSec.bullets = peerSec.bullets || [];
+      cp.slice(0, 2).forEach(function (c) {
+        if (!c || !c.t) return;
+        peerSec.bullets.push(['경쟁력(교차검증)', c.t + ' — ' + (c.src || []).join(', ') +
+          (c.srcN > 1 ? ' · ' + c.srcN + '곳 일치' : ' · 숫자 근거 확인')]);
+        cpN++;
+      });
+    }
+    /* 재무 — 공시에 없던 기간을 2개 리포트가 1% 이내로 일치시킨 경우만 */
+    const finSec = (r.sections || []).filter(function (s) { return s.key === 'financial'; })[0];
+    if (finSec && fq.length) {
+      finSec.bullets = finSec.bullets || [];
+      fq.slice(0, 2).forEach(function (f) {
+        const bits = [];
+        if (f.rev) bits.push('매출 ' + eokText(f.rev));
+        if (f.op) bits.push('영업이익 ' + eokText(f.op));
+        if (!bits.length) return;
+        finSec.bullets.push(['교차검증 보강 재무(' + f.p + ')', bits.join(' · ') + ' — ' + (f.src || []).join(', ') + ' · ' + (f.v || '')]);
+        fqN++;
+      });
+    }
+    /* 확인 범위(00장)에 보강 결과를 한 줄로 남긴다 — 리포트 목록은 싣지 않는다 */
+    const cov = (r.sections || []).filter(function (s) { return s.key === 'coverage'; })[0];
+    if (cov && (prodN || cpN || fqN)) {
+      cov.bullets = cov.bullets || [];
+      cov.bullets.push(['교차검증 보강', '품목 ' + prodN + ' · 재무 ' + fqN + ' · 경쟁력 ' + cpN +
+        ' (1순위 공시 우선, 비어 있는 항목만 증권사 리포트와 2경로 대조 후 채택)']);
+    }
+    const badgeSec = (r.sections || []).filter(function (s) { return s.key === 'products'; })[0];
+    if (badgeSec && prodN) badgeSec.tag = '공시+리포트 교차검증';
+    r.enrichment = { pd: prodN, cp: cpN, fq: fqN, t1: t1, t2: t2, srcN: 2, asOf: rec.asOf || '' };
+    return r;
+  };
+
   /* --------------------------------------------------- competitiveness grid */
   function capToEok(str) {
     const s = String(str || '').replace(/,/g, '');
@@ -5043,8 +5256,8 @@
         blocks: [{ chain: true }, { orders: true }, { table: 'sectorKpi' }]
       },
       intel: {
-        kicker: '증권사 리포트 · 공시',
-        lead: (e.reports && e.reports.length) ? '최근 증권사 리포트 제목을 원문 그대로 옮겼다.' : '수집된 리포트가 없습니다.',
+        kicker: '공시 · 뉴스',
+        lead: '실측 수집된 뉴스·외신·수시공시만 싣는다. 증권사 리포트 목록은 지면에 넣지 않는다.',
         paragraphs: [],
         blocks: [{ intel: true }]
       }
@@ -5068,15 +5281,15 @@
         ['판매 품목·제품 구성', hasProd ? '확인 — ' + (e.sourceGrade === 'primary' ? '10-K Item 1' : '네이버금융 사업보고서 요약') : '미확인 — 공시 본문 미연결'],
         ['사업 개요 문장', hasOview ? '확인 — ' + (usd ? 'SEC 10-K' : '네이버금융 기업개요') : '미확인'],
         ['동종업계 피어', hasPeers ? '확인 — ' + (e.peerBasis === 'naver-industry' ? '네이버금융 동일업종' : '제품 겹침 기준') : '미확인'],
-        ['증권사 리포트·공시', hasReports ? '확인 — ' + e.reports.length + '건' : '미확인 — 수집된 리포트 없음']
+        ['실측 뉴스·공시', (e.intelRealCount || 0) ? '확인 — ' + (e.intelRealCount || 0) + '건(수집 완료 후 표시)' : '수집 결과 반영']
       ];
       const done = rows.filter(function (r) { return r[1].indexOf('확인') === 0; }).length;
       sections.unshift({
-        key: 'coverage', no: '00', tag: done + '/7 확인',
+        key: 'coverage', no: '00', tag: done + '/6 확인',
         title: '이 종목에서 확인된 것 / 확인되지 않은 것',
         kicker: '데이터 확인 범위 · 기준일 ' + (e.asOf || REAL.meta.asOf),
         lead: name + ' — ' + done + '개 항목 확인, ' + (rows.length - done) + '개 항목 미확인. 미확인은 추정으로 채우지 않았습니다.',
-        paragraphs: ['아래 7개 항목 가운데 ' + done + '개가 공개 자료에서 확인됐습니다. 확인되지 않은 항목은 리포트 본문에서도 미확인(—)으로 표시됩니다.'],
+        paragraphs: ['아래 ' + rows.length + '개 항목 가운데 ' + done + '개가 공개 자료에서 확인됐습니다. 확인되지 않은 항목은 리포트 본문에서도 미확인(—)으로 표시됩니다.'],
         bullets: rows.map(function (r) { return [r[0], r[1]]; }),
         blocks: []
       });
@@ -5084,7 +5297,7 @@
       const tagOf = { company: usd ? 'SEC·10-K' : '네이버금융 집계', financial: finSrc,
         products: hasProd ? (e.sourceGrade === 'primary' ? '1차 공시(10-K)' : '집계(네이버금융)') : '자료 부족',
         peers: hasPeers ? (e.peerBasis === 'naver-industry' ? '동일업종(집계)' : '제품 겹침') : '자료 부족',
-        outlook: '수치 기반 추론', intel: hasReports ? '리서치 원문' : '자료 부족' };
+        outlook: '수치 기반 추론', intel: '실측 뉴스·공시' };
       sections.forEach(function (sec) { if (sec.key !== 'coverage' && tagOf[sec.key]) sec.tag = sec.tag || tagOf[sec.key]; });
     })();
 
@@ -5121,15 +5334,10 @@
       };
     }
 
-    /* ---------- 인텔리전스 ---------- */
-    const intelItems = (e.reports || []).slice(0, 6).map(function (r) {
-      const d = String(r.date || '');
-      return {
-        type: '리서치', date: d.length === 8 ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6) : d,
-        source: r.broker || '증권사', title: r.title || '', summary: (r.broker || '') + ' 리포트 제목: "' + (r.title || '') + '"',
-        implication: '시장 참여자의 시각을 그대로 옮긴 자료다. 본문 수치와 대조해 읽어야 한다.', demo: false
-      };
-    });
+    /* ---------- 인텔리전스 ----------
+       증권사 리포트 목록·목표주가 표는 지면에 싣지 않는다(사용자 지시).
+       리포트는 결손 데이터 보강 근거로만 쓰고, 지면에는 실측 뉴스·공시만 남긴다. */
+    const intelItems = [];
 
     /* 차트는 값이 끊기지 않는 마지막 구간만 그린다. 미확인 구간은 캡션에 남긴다. */
     const chartRange = (function () {
@@ -5217,7 +5425,7 @@
       },
       matrix: null,
       kpiStrip: kpiStrip,
-      intel: { title: '증권사 리포트 · 공시', kicker: 'Intelligence', lead: intelItems.length ? '수집된 리포트 제목(원문).' : '수집된 리포트가 없습니다.', items: intelItems },
+      intel: { title: '공시 · 뉴스', kicker: 'Intelligence', lead: '실측 수집된 뉴스·외신·수시공시만 싣습니다. 증권사 리포트 목록은 지면에 넣지 않습니다.', items: intelItems },
       risks: risks.slice(0, 4),
       conclusion: {
         title: '결론: 확인된 것과 확인할 것',
@@ -5256,6 +5464,8 @@
     SRS.applySector(report);
     SRS.applyIntel(report);
     if (SRS.editorialFor) SRS.editorialFor(report);
+    /* editorialFor 가 만든 deep.prod(품목·매출구성)까지 채우려면 그 뒤에 적용한다 */
+    if (SRS.applyEnrichment) SRS.applyEnrichment(report);
     /* 섹션 출처 배지는 편집 단계 뒤에도 유지한다 */
     if (report.sections) {
       const badge = {};
@@ -5266,7 +5476,7 @@
         : '자료 부족';
       badge.peers = peerRows.length ? (e.peerBasis === 'naver-industry' ? '동일업종(집계)' : e.peerBasis === 'sec-sic' ? '동일업종(SIC)' : '제품 겹침') : '자료 부족';
       badge.outlook = '수치 기반 추론';
-      badge.intel = (e.reports || []).length ? '리서치 원문' : '자료 부족';
+      badge.intel = '실측 뉴스·공시';
       report.sections.forEach(function (sec) {
         if (sec.key === 'coverage') return;
         if (badge[sec.key]) sec.tag = badge[sec.key];
@@ -5366,7 +5576,10 @@
     const intent = parsed.intent || 'full';
     const mat = material && material.text ? SRS.parseMaterial(material) : null;
     if (parsed.matchedPreset) {
-      return { report: SRS.sanitizeTables(SRS.buildFromPreset(parsed.matchedPreset, prompt, mode, mat, intent)), parsed, material: mat };
+      const rep = SRS.buildFromPreset(parsed.matchedPreset, prompt, mode, mat, intent);
+      /* 프리셋도 공시에서 비어 있는 품목·경쟁력은 교차검증 보강값으로 채운다 */
+      try { if (SRS.applyEnrichment) SRS.applyEnrichment(rep); } catch (e) { /* noop */ }
+      return { report: SRS.sanitizeTables(rep), parsed, material: mat };
     }
     return { report: SRS.sanitizeTables(SRS.buildGeneric(parsed, mode, mat)), parsed, material: mat };
   };

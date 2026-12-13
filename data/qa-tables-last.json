@@ -1,6 +1,154 @@
 [
  {
-  "case": "267260",
+  "case": "삼성전자(005930)",
+  "ok": true,
+  "agg": {
+   "tables": 19,
+   "overflow": 0,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 19,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 19,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 19,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 19,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {},
+  "error": null
+ },
+ {
+  "case": "코미코(183300)",
+  "ok": true,
+  "agg": {
+   "tables": 9,
+   "overflow": 0,
+   "clip": 0,
+   "pageOver": 0,
+   "splits": 0,
+   "spill": 0,
+   "narrow": 0,
+   "mism": 0,
+   "empty": 0,
+   "middle": 0,
+   "notTable": 0,
+   "errors": 0
+  },
+  "byWidth": {
+   "390": {
+    "tables": 9,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "768": {
+    "tables": 9,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1024": {
+    "tables": 9,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   },
+   "1440": {
+    "tables": 9,
+    "overflow": 0,
+    "clip": 0,
+    "pageOver": 0,
+    "splits": 0,
+    "spill": 0,
+    "narrow": 0,
+    "mism": 0,
+    "empty": 0,
+    "middle": 0,
+    "notTable": 0
+   }
+  },
+  "samples": {},
+  "error": null
+ },
+ {
+  "case": "HD현대일렉트릭(267260)",
   "ok": true,
   "agg": {
    "tables": 10,
@@ -78,11 +226,11 @@
   "error": null
  },
  {
-  "case": "VRT",
+  "case": "NVDA",
   "ok": true,
   "agg": {
-   "tables": 8,
-   "overflow": 0,
+   "tables": 19,
+   "overflow": 1,
    "clip": 0,
    "pageOver": 0,
    "splits": 0,
@@ -96,8 +244,8 @@
   },
   "byWidth": {
    "390": {
-    "tables": 8,
-    "overflow": 0,
+    "tables": 19,
+    "overflow": 1,
     "clip": 0,
     "pageOver": 0,
     "splits": 0,
@@ -109,7 +257,7 @@
     "notTable": 0
    },
    "768": {
-    "tables": 8,
+    "tables": 19,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -122,7 +270,7 @@
     "notTable": 0
    },
    "1024": {
-    "tables": 8,
+    "tables": 19,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -135,7 +283,7 @@
     "notTable": 0
    },
    "1440": {
-    "tables": 8,
+    "tables": 19,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -148,14 +296,18 @@
     "notTable": 0
    }
   },
-  "samples": {},
+  "samples": {
+   "overflow": [
+    "제품·사업 포트폴리오 [rp-table product]:83"
+   ]
+  },
   "error": null
  },
  {
-  "case": "005930",
+  "case": "ASML",
   "ok": true,
   "agg": {
-   "tables": 18,
+   "tables": 9,
    "overflow": 0,
    "clip": 0,
    "pageOver": 0,
@@ -170,7 +322,7 @@
   },
   "byWidth": {
    "390": {
-    "tables": 18,
+    "tables": 9,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -183,7 +335,7 @@
     "notTable": 0
    },
    "768": {
-    "tables": 18,
+    "tables": 9,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -196,7 +348,7 @@
     "notTable": 0
    },
    "1024": {
-    "tables": 18,
+    "tables": 9,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -209,155 +361,7 @@
     "notTable": 0
    },
    "1440": {
-    "tables": 18,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   }
-  },
-  "samples": {},
-  "error": null
- },
- {
-  "case": "068270",
-  "ok": true,
-  "agg": {
-   "tables": 10,
-   "overflow": 0,
-   "clip": 0,
-   "pageOver": 0,
-   "splits": 0,
-   "spill": 0,
-   "narrow": 0,
-   "mism": 0,
-   "empty": 0,
-   "middle": 0,
-   "notTable": 0,
-   "errors": 0
-  },
-  "byWidth": {
-   "390": {
-    "tables": 10,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "768": {
-    "tables": 10,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "1024": {
-    "tables": 10,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "1440": {
-    "tables": 10,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   }
-  },
-  "samples": {},
-  "error": null
- },
- {
-  "case": "KB금융(105560)",
-  "ok": true,
-  "agg": {
-   "tables": 6,
-   "overflow": 0,
-   "clip": 0,
-   "pageOver": 0,
-   "splits": 0,
-   "spill": 0,
-   "narrow": 0,
-   "mism": 0,
-   "empty": 0,
-   "middle": 0,
-   "notTable": 0,
-   "errors": 0
-  },
-  "byWidth": {
-   "390": {
-    "tables": 6,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "768": {
-    "tables": 6,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "1024": {
-    "tables": 6,
-    "overflow": 0,
-    "clip": 0,
-    "pageOver": 0,
-    "splits": 0,
-    "spill": 0,
-    "narrow": 0,
-    "mism": 0,
-    "empty": 0,
-    "middle": 0,
-    "notTable": 0
-   },
-   "1440": {
-    "tables": 6,
+    "tables": 9,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,

@@ -3031,7 +3031,9 @@ html[data-theme="light"] .nnm-d-sum { background: #FBF1DC; border-left-color: #C
 .rp-dr-t { display: block; margin-top: 2pt; font-size: 16pt; font-weight: 800; color: var(--rp-ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .rp-dash-rate i { display: block; margin-top: 1pt; font-size: 6.6pt; font-style: normal; color: var(--rp-muted); }
 
-.rp-dash-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: .6pt solid var(--rp-line); border-left: .6pt solid var(--rp-line); }
+.rp-dash-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: .6pt solid var(--rp-line); border-left: .6pt solid var(--rp-line); }
+.rp-dash-kpis > * { min-width: 0; }
+.rp-dk-v,.rp-dk-s,.rp-dk-l,.rp-dk-src { max-width: 100%; overflow-wrap: break-word; }
 .rp-dk { display: flex; flex-direction: column; min-height: 62pt; padding: 8pt 9pt; border-right: .6pt solid var(--rp-line); border-bottom: .6pt solid var(--rp-line); }
 .rp-dk-l { font-size: 6.8pt; font-weight: 700; color: var(--rp-slate); letter-spacing: .01em; }
 .rp-dk-v { margin-top: 4pt; font-size: 15.5pt; font-weight: 800; color: var(--rp-ink); line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
@@ -3145,4 +3147,44 @@ body.sm-open { overflow: hidden; }
   .sm-row { grid-template-columns: 1.4fr .9fr; row-gap: 3px; }
   .sm-row-sec { display: none; }
   .sm-vb { grid-column: 2; justify-self: start; }
+}
+
+/* ================================================== 재귀적 자가 개선 (self-improve) */
+.si-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid rgba(169,129,47,.45);
+  border-radius:999px;background:rgba(169,129,47,.10);color:#8a6a24;font-size:11px;letter-spacing:-.01em}
+.si-badge b{font-weight:700}
+.si-modal .si-card{max-width:720px;width:calc(100% - 32px)}
+.si-body{max-height:65vh;overflow:auto;padding:4px 2px 8px}
+.si-score{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border:1px solid rgba(31,51,80,.14);border-radius:12px;padding:14px 16px;background:rgba(31,51,80,.03);margin-bottom:14px}
+.si-score-main{display:flex;align-items:baseline;gap:6px}
+.si-score-main span{font-size:12px;color:#5c6776}
+.si-score-main b{font-size:34px;line-height:1;letter-spacing:-.03em;color:#1F3350}
+.si-score-main i{font-style:normal;font-size:12px;color:#8a6a24}
+.si-trail{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#5c6776}
+.si-pass{border:1px solid rgba(31,51,80,.12);border-radius:8px;padding:4px 8px;background:#fff}
+.si-trail em{font-style:normal;color:#a9b2bf}
+.si-table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 14px}
+.si-table th,.si-table td{border-bottom:1px solid rgba(31,51,80,.08);padding:6px 6px;text-align:center}
+.si-table th:first-child,.si-table td:first-child{text-align:left;color:#3d4757}
+.si-table td.ok{color:#1f7a4d;font-weight:700}
+.si-table td.mid{color:#8a6a24;font-weight:600}
+.si-table td.low{color:#b03a3a;font-weight:700}
+.si-body h3{font-size:12.5px;letter-spacing:.02em;margin:16px 0 6px;color:#1F3350}
+.si-fixes,.si-rules,.si-runs{margin:0;padding-left:18px;font-size:12px;line-height:1.7;color:#3d4757}
+.si-fixes b{color:#1F3350}
+.si-rules b{color:#8a6a24}
+.si-runs span{color:#7d8797;margin-left:6px}
+.si-empty{font-size:12px;color:#7d8797;line-height:1.6;margin:4px 0}
+.si-note{font-size:11px;color:#8a94a3;line-height:1.6;margin-top:14px;border-top:1px dashed rgba(31,51,80,.12);padding-top:10px}
+
+/* 교차검증 보강으로 길어진 품목 설명이 좁은 화면에서 표를 밀지 않게 한다 */
+.rp-table.product{max-width:100%}
+.rp-table.product td,.rp-table.product th{white-space:normal;word-break:keep-all;overflow-wrap:break-word;hyphens:none}
+.rp-table.product td.num,.rp-table.product th.num{white-space:normal}
+@media (max-width:560px){
+  /* 6열 제품 라인업 표는 좁은 화면에서 글자·여백을 줄여 가로 넘침을 막는다(데스크톱·PDF는 유지) */
+  .rp-table.product:has(thead th:nth-child(6)){font-size:4.8pt;letter-spacing:-.02em}
+  .rp-table.product:has(thead th:nth-child(6)) th,
+  .rp-table.product:has(thead th:nth-child(6)) td{padding-left:1.6pt;padding-right:1.6pt}
 }

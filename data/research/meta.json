@@ -1,0 +1,76 @@
+{
+ "generatedAt": "2026-12-13T22:13:27",
+ "asOf": "2026-12-13",
+ "sources": [
+  "네이버금융 모바일 리서치 목록(m.stock.naver.com/api/research/stock/{code}) — 증권사·작성일·제목·요약",
+  "네이버금융 리서치 상세(m.stock.naver.com/api/research/company/{id}) — 요약 본문·PDF 링크",
+  "네이버금융 종목 통합(m.stock.naver.com/api/stock/{code}/integration) — 컨센서스 평균 목표가·투자의견 평균",
+  "Nasdaq 공개 분석 API(api.nasdaq.com/api/analyst/{ticker}/targetprice) — 목표가 최저/평균/최고·매수/중립/매도",
+  "Google News RSS(hl=en-US&gl=US) — 애널리스트 리포트·목표주가·상향/하향 보도 제목·매체·날짜·링크"
+ ],
+ "blocked": {
+  "query1/query2.finance.yahoo.com": "HTTP 401 — Yahoo quoteSummary(애널리스트 추천·목표가) 직접 호출 차단(crumb 필요). 대체: Nasdaq 공개 API·Google News RSS.",
+  "marketbeat.com": "HTTP 403 — MarketBeat 페이지 직접 수집 불가. Google News RSS에 색인된 제목·링크만 수록.",
+  "유료 리포트 원문": "증권사 유료/비공개 리포트 본문은 수집하지 않습니다. 네이버금융에 공개된 요약문과 공개 PDF 링크만 수록합니다.",
+  "bloomberg.com / wsj.com / ft.com / barrons.com / seekingalpha.com": "페이월 — 본문 수집 없음. Google News RSS의 제목·매체·날짜·링크만 수록."
+ },
+ "rules": {
+  "maxReportsPerCompany": 8,
+  "detailTop": 3,
+  "reportWindowDays": 400,
+  "newsWindowDays": 45,
+  "targetParse": "리포트 제목·요약문에 \"목표주가 X만원/원\"으로 명시된 값만. 파싱 실패는 미확인(값 없음).",
+  "opinionParse": "리포트 요약문의 투자의견 표기(Buy/매수/중립/Hold/Sell/매도 등)만 정규화.",
+  "implied": "컨센서스가 없는 종목은 미커버(0건)로 저장하며 추정 컨센서스를 만들지 않는다."
+ },
+ "note": "실제 응답이 온 리포트·컨센서스만 저장했습니다. 접근이 막힌 소스는 blocked에 기록했습니다.",
+ "coverage": {
+  "kr": {
+   "companies": 2671,
+   "covered": 1265,
+   "uncovered": 1406,
+   "reports": 4571,
+   "withConsensus": 628,
+   "news": 0,
+   "shards": 38,
+   "bytes": 2578926
+  },
+  "us": {
+   "companies": 5293,
+   "covered": 2826,
+   "uncovered": 2467,
+   "reports": 0,
+   "withConsensus": 2826,
+   "news": 12237,
+   "shards": 64,
+   "bytes": 6719766
+  }
+ },
+ "total": {
+  "companies": 7964,
+  "covered": 4091,
+  "reports": 4571,
+  "news": 12237
+ },
+ "fetch": {
+  "kr_list": {
+   "ok": 0,
+   "fail": 0,
+   "empty": 0,
+   "cache": 2671
+  },
+  "kr_integration": {
+   "ok": 0,
+   "fail": 0,
+   "empty": 0,
+   "cache": 2671
+  },
+  "kr_detail": {
+   "ok": 0,
+   "fail": 0,
+   "empty": 0,
+   "cache": 2609
+  }
+ },
+ "elapsedSec": 4.6
+}

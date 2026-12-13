@@ -1,0 +1,57 @@
+{
+ "generatedAt": "2026-12-13T22:50:29",
+ "asOf": "2026-12-13",
+ "stats": {
+  "selected": 2826,
+  "stocks": 0,
+  "prod": 243,
+  "comp": 1,
+  "fin": 0,
+  "rejNum": 0,
+  "rejSingle": 0,
+  "noPdf": 2826,
+  "pdf": 0,
+  "byMarket": {
+   "us": {
+    "stocks": 130,
+    "prod": 243,
+    "comp": 1,
+    "fin": 0
+   }
+  },
+  "numOk": 0,
+  "totals": {
+   "stocks": 832,
+   "prod": 1215,
+   "prodT1": 650,
+   "prodT2": 565,
+   "comp": 278,
+   "compT1": 75,
+   "compT2": 203,
+   "fin": 12,
+   "numOk": 806,
+   "rejNum": 789,
+   "rejSingle": 1777
+  },
+  "selectedRun": 2826
+ },
+ "rules": {
+  "product": "공시·집계에 있는 품목명 + 리포트 원문 서술이 함께 확인된 것만. 전망·추정 문장 제외.",
+  "finance": "공시 재무와 0.5% 이내 일치 → 검증. 불일치 → 기각. 공시에 없는 기간은 2개 증권사가 1% 이내로 일치할 때만 채택.",
+  "competition": "2개 이상 증권사가 같은 주제를 말하거나, 1개 리포트 + 숫자 근거(점유율·%·순위)가 있을 때만 채택.",
+  "reject": "숫자 불일치·단일 출처·품목 미확인은 저장하지 않고 건수만 기록."
+ },
+ "note": "증권사 리포트는 리포트 지면에 싣지 않고, 결손 데이터 보강 근거로만 사용했습니다.",
+ "written": {
+  "kr": {
+   "stocks": 1265,
+   "shards": 38,
+   "bytes": 690486
+  },
+  "us": {
+   "stocks": 2826,
+   "shards": 64,
+   "bytes": 729290
+  }
+ }
+}
