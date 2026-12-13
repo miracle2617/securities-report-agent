@@ -993,14 +993,6 @@ def product_names_from_page(html):
         if 3 < len(t) <= 45 and 1 <= len(t.split()) <= 5 and re.match(r'^[A-Z0-9]', t):
             if t not in out and not re.search(r'\b(read more|learn more|contact|menu|search|home)\b', t, re.I):
                 out.append(t)
-    for m in re.finditer(r'<li[^>]*>(.*?)</li>', html, re.I | re.S):
-        t = re.sub(r'<[^>]+>', ' ', m.group(1))
-        t = re.sub(r'\s+', ' ', _html.unescape(t)).strip(' .:|\u2013-')
-        if 3 < len(t) <= 45 and 1 <= len(t.split()) <= 5 and re.match(r'^[A-Z0-9]', t):
-            if t not in out:
-                out.append(t)
-        if len(out) >= 24:
-            break
     return out[:24]
 
 
@@ -1053,8 +1045,10 @@ def ir_one(ticker, rec, urec):
             pages.append((r['url'], r['html']))
     prods_site = []
     for url, html in pages[1:]:
+        if not re.search(r'(product|solution)', url, re.I):
+            continue
         for p in product_names_from_page(html):
-            if p not in prods_site:
+            if p not in [x['n'] for x in prods_site]:
                 prods_site.append({'n': p, 'url': url})
     alltext = norm(' '.join(site_text(h) for _, h in pages))
     prods20 = [p['n'] for p in (rec.get('products') or [])]
@@ -1267,6 +1261,50 @@ def merge_partial_ok(r):
     return bool(s.get('revenue') or s.get('assets'))
 
 
+BAD_PROD_APP = re.compile(r'\b(did|does|do|is|are|was|were|will|would|has|have|had|can|could|provides?|'
+                          r'offers?|includes?|collect|engage[sd]?|arrangements?|contractual|wfoes?|however|'
+                          r'therefore|inc\.?|ltd\.?|llc|plc|gmbh|corp\.?)\b', re.I)
+BAD_SITE_PROD = re.compile(r'(\?|[0-9%]|^(why|how|what|who|where|explore|discover|learn|contact|about|our|the|'
+                           r'products?|services?|solutions?|english|deutsch|espa|fran|日本|中国|한국|australia|'
+                           r'canada|india|europe|global|usa|uk)\b|best seller|deals?$|how it works|features?$|'
+                           r'description|learn more|read more|view all|see all|contact|about us|our (story|team)|'
+                           r'news|careers?|menu|search|home|investor|download|password|privacy|cookie|'
+                           r'and services|or any|or our)', re.I)
+
+
+PROD_NOUN = re.compile(r'\b(systems?|devices?|platforms?|solutions?|services?|products?|series|line|kit|'
+                       r'modules?|apis?|engines?|tools?|apps?|cloud|software|hardware|sensors?|equipment|'
+                       r'technology|technologies|networks?|suite|instruments?)\b', re.I)
+
+
+def clean_site_product(p):
+    p = clean_product(p)
+    if not p or BAD_SITE_PROD.search(p):
+        return None
+    if not PROD_NOUN.search(p):
+        return None
+    return p
+
+
+PROD_BLACK = {'directors', 'board', 'board of directors', 'ceo', 'cfo', 'employees', 'subsidiaries',
+              'shareholders', 'corporate profile', 'sec filings', 'announcements', 'customers',
+              'suppliers', 'management', 'advisory board', 'science', 'research', 'filter', 'home',
+              'menu', 'news', 'careers', 'contact', 'prc subsidiaries', 'financial products'}
+
+
+def clean_product(p):
+    p = re.sub(r'\s+', ' ', str(p or '')).strip(' .;:,\u2019\u2018\'"()')
+    if p.lower() in PROD_BLACK:
+        return None
+    if not (2 < len(p) <= 45) or len(p.split()) > 5:
+        return None
+    if BAD_PROD_APP.search(p) or re.search(r'\d{4}', p):
+        return None
+    if p.lower() in GENERIC_PROD:
+        return None
+    return p
+
+
 def good_desc(text, name):
     """사업 설명으로 쓸 수 있는 문장인가 — 회사명/We로 시작하고 업종 역할 명사가 있어야 한다."""
     if not text or len(text) < 55:
@@ -1347,15 +1385,15 @@ def cmd_merge(dry=False):
         ver = {p['n']: p for p in (irr.get('verified') or [])}
         only20 = {p['n'] for p in (irr.get('only20f') or [])}
         for p in (i4.get('products') or []):
-            n = p.get('n')
+            n = clean_product(p.get('n'))
             if not n:
                 continue
             state = '일치(2경로)' if n in ver else ('20-F만' if n in only20 else None)
             prods.append({'n': n, 'source': '20-F Item 4', 'sourceGrade': 'primary',
                           'sourceUrl': (i4.get('filing') or {}).get('url'),
                           'asOf': (i4.get('filing') or {}).get('filed'), 'verify': state})
-        for p in (irr.get('productsSite') or [])[:8]:
-            n = p.get('n')
+        for p in (irr.get('productsSite') or [])[:6]:
+            n = clean_site_product(p.get('n'))
             if not n or any(x['n'].lower() == n.lower() for x in prods):
                 continue
             prods.append({'n': n, 'source': '회사 IR 제품 페이지', 'sourceGrade': 'primary',
