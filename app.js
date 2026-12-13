@@ -840,6 +840,13 @@
   }
 
   const ccyOf = (r) => (r && r.company && r.company.currency) || 'KRW';
+  /* 보고 통화 표기 — USD·KRW 외 통화(EUR·SEK·GBP…)를 원으로 바꾸지 않는다 */
+  const curUnit = (c) => {
+    c = String(c || 'KRW').toUpperCase();
+    if (c === 'KRW') return { unit: 'KRW 억원', short: '억원', money: 'KRW' };
+    if (c === 'USD') return { unit: 'USD $M', short: '$M', money: 'USD' };
+    return { unit: c + ' 백만', short: c + ' 백만', money: c };
+  };
 
   function badgeFor(r) {
     if (r.mode === 'live') return '<span class="rp-badge live">LIVE AI · ' + esc(r.model || 'API') + '</span>';
@@ -1268,7 +1275,7 @@
         } else if (b.segmentTrend && r.segmentTrend) {
           chunks.push(table({
             columns: r.segmentTrend.columns, rows: r.segmentTrend.rows,
-            title: '사업부문별 매출 추이', unit: (ccyOf(r) === 'USD' ? 'USD $M' : 'KRW 억원'), src: '내장 추정', srcKind: 'est',
+            title: '사업부문별 매출 추이', unit: curUnit(ccyOf(r)).unit, src: '내장 추정', srcKind: 'est',
             note: r.segmentTrend.note, path: 'segmentTrend.rows', cls: 'mix',
             align: ['name', 'num', 'num', 'num', 'num']
           }));
@@ -1292,7 +1299,7 @@
         } else if (b.balance && r.balanceTable) {
           chunks.push(table({
             columns: r.balanceTable.columns, rows: r.balanceTable.rows,
-            title: '재무상태표 요약', unit: (ccyOf(r) === 'USD' ? 'USD $M' : 'KRW 억원'), src: finSrc.src, srcKind: finSrc.srcKind,
+            title: '재무상태표 요약', unit: curUnit(ccyOf(r)).unit, src: finSrc.src, srcKind: finSrc.srcKind,
             note: r.balanceTable.note, path: 'balanceTable.rows', cls: 'balance',
             align: ['name', 'num', 'num', 'num']
           }));
@@ -1306,7 +1313,7 @@
         } else if (b.returnTable && r.returnTable) {
           chunks.push(table({
             columns: r.returnTable.columns, rows: r.returnTable.rows,
-            title: '주주환원', unit: (ccyOf(r) === 'USD' ? 'USD' : 'KRW'), src: finSrc.src, srcKind: finSrc.srcKind,
+            title: '주주환원', unit: curUnit(ccyOf(r)).money, src: finSrc.src, srcKind: finSrc.srcKind,
             note: r.returnTable.note, path: 'returnTable.rows', cls: 'return',
             align: ['name', 'num', 'num', 'num']
           }));
@@ -1367,7 +1374,7 @@
                 return typeof v === 'number' ? H.fmt(v, decimalsFor(row.label)) : String(v);
               }));
             }),
-            title: '핵심 지표 요약', unit: (ccy === 'USD' ? 'USD $M · ' : 'KRW 억원 · ') + (r.company.fiscal || '연결 기준'),
+            title: '핵심 지표 요약', unit: curUnit(ccy).unit + ' · ' + (r.company.fiscal || '연결 기준'),
             note: '항목별 재무제표 3종(손익·재무상태·현금흐름)은 부록 A에 있습니다.' + (kt.note ? ' ' + kt.note : ''),
             src: finSrc.src, srcKind: finSrc.srcKind,
             note: kt.note, cls: 'key', emphRow: 0,
@@ -1385,7 +1392,7 @@
           let rows = [];
           let srcLabel = '';
           if (rich.length) {
-            srcLabel = (ccy === 'USD' ? '10-K Item 1 Business' : '사업보고서 주요제품');
+            srcLabel = r.prodSourceLabel || (ccy !== 'KRW' ? '10-K Item 1 Business' : '사업보고서 주요제품');
             rows = rich.slice(0, 8).map(function (x) {
               return [x.n, (x.d || x.u || ''), shareOf(x.n), srcLabel];
             });
@@ -1405,7 +1412,7 @@
             const align = ['name'].concat(withDesc ? ['name'] : []).concat(withShare ? ['num'] : []).concat(['name']);
             chunks.push(table({
               columns: cols, rows: body,
-              title: ccy === 'USD' ? '판매 제품 · 품목' : '판매 품목 · 사업부문',
+              title: (ccy === 'USD' || ccy !== 'KRW') ? '판매 제품 · 품목' : '판매 품목 · 사업부문',
               unit: '매출 비중 기준 · 비중 미공시는 —',
               note: (agg.length > 8 || rich.length > 8 ? '대표 8개만 표시 · ' : '') +
                 (withDesc ? '설명은 공시 원문 요약. ' : '') +
@@ -1416,7 +1423,7 @@
           } else if (r.productTable) {
             chunks.push(table({
               columns: r.productTable.columns, rows: (r.productTable.rows || []).slice(0, 8),
-              title: '제품·사업 포트폴리오', unit: (ccy === 'USD' ? '단위: USD' : '단위: 원'),
+              title: '제품·사업 포트폴리오', unit: '단위: ' + curUnit(ccy).money,
               note: r.productTable.note, path: 'productTable.rows', cls: 'product',
               align: ['name', 'name', 'num', 'name']
             }));
@@ -1424,7 +1431,7 @@
         } else if (b.table === 'peers' && r.peerTable) {
           chunks.push(table({
             columns: r.peerTable.columns, rows: r.peerTable.rows,
-            title: '동종업계 비교', unit: ccy === 'USD' ? 'USD · 배 · %' : '원 · 배 · %',
+            title: '동종업계 비교', unit: curUnit(ccy).money + ' · 배 · %',
             note: r.peerTable.note, path: 'peerTable.rows', cls: 'peer', emphRow: 0,
             align: ['name', 'num', 'num', 'num', 'num', 'name']
           }));
@@ -1672,7 +1679,9 @@
         chunk('<div class="rp-eyebrow">부록 A&nbsp;&nbsp;FINANCIAL STATEMENTS</div>' +
           '<div class="rp-appx-head"><h1 class="rp-h1">재무제표 3종 — ' + (F.periods || []).length + '개년 + 최근 분기</h1>' + vBadge + '</div>' +
           '<p class="rp-lead">손익계산서·재무상태표·현금흐름표를 항목별로 싣었습니다. 단위 ' + esc(F.unit) + ' · ' +
-          (String(r.company.currency) === 'USD' ? 'SEC XBRL(10-K·10-Q)' : 'K-IFRS 연결(네이버금융 재무분석·주요재무정보)') + '.</p>'),
+          (String(r.company.currency) !== 'KRW'
+            ? ('SEC XBRL(' + ((r.company.currency === 'USD') ? '10-K·10-Q·20-F' : '20-F·IFRS') + ') · 보고 통화 ' + SRS.CUR(r.company.currency).code + ' 그대로')
+            : 'K-IFRS 연결(네이버금융 재무분석·주요재무정보)') + '.</p>'),
         chunk(box(F.is, 'is')), chunk(box(F.bs, 'bs')), chunk(box(F.cf, 'cf')),
         chunk('<div class="rp-note rp-appx-note">' + esc(gap) + '</div>')
       ];
@@ -3987,7 +3996,7 @@
       '\n업종 추정: ' + parsed.sector +
       '\n초점: ' + (parsed.focus.join(', ') || '전반') +
       '\n기준일: ' + dateStamp(new Date()) +
-      '\n재무 단위: ' + (ccy === 'USD' ? 'USD $M' : 'KRW 억원') + ' / 비율은 %' +
+      '\n재무 단위: ' + curUnit(ccy).unit + ' / 비율은 %' +
       (material ? '\n\n[사용자 첨부 자료 — 이 원문의 사실을 최우선 근거로 사용]\n' + material.text.slice(0, 6000) : '');
 
     const idxOf = function (id) {
@@ -4071,7 +4080,7 @@
     const f = res.financial || {};
     if (f.financials) {
       const fin = f.financials;
-      const unitLabel = report.company.currency === 'USD' ? '$M' : '억원';
+      const unitLabel = curUnit(report.company.currency).short;
       const map = [
         ['revenue', '매출액 ' + unitLabel, 0], ['op', '영업이익 ' + unitLabel, 0], ['opm', '영업이익률', 1],
         ['net', '순이익 ' + unitLabel, 0], ['roe', 'ROE', 1], ['debt', '부채비율', 0],

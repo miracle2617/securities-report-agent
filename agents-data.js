@@ -257,6 +257,7 @@
     const n = Number(v);
     if (!isFinite(n) || n === 0) return '—';
     if (ccy === 'USD') return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (ccy && ccy !== 'KRW') return ccy + ' ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return H.fmt(n) + '원';
   };
 
@@ -264,9 +265,10 @@
   H.bigMoney = function (v, ccy) {
     const n = Number(v);
     if (!isFinite(n)) return '—';
-    if (ccy === 'USD') {
-      if (Math.abs(n) >= 1000) return '$' + (n / 1000).toFixed(2) + 'T';
-      return '$' + H.fmt(Math.round(n)) + 'B';
+    if (ccy === 'USD' || (ccy && ccy !== 'KRW')) {
+      const p = ccy === 'USD' ? '$' : ccy + ' ';
+      if (Math.abs(n) >= 1000) return p + (n / 1000).toFixed(2) + 'T';
+      return p + H.fmt(Math.round(n)) + 'B';
     }
     if (Math.abs(n) >= 10000) return H.fmt(Math.floor(n / 10000)) + '조 ' + H.fmt(Math.round(n % 10000)) + '억원';
     return H.fmt(Math.round(n)) + '억원';
@@ -279,6 +281,12 @@
     if (unit === '조원') return (Math.round(n * 10) / 10) + '조';
     if (unit === '$B') return '$' + (Math.round(n * 10) / 10) + 'B';
     if (unit === '$M') return Math.abs(n) >= 1000 ? '$' + (n / 1000).toFixed(0) + 'B' : '$' + H.fmt(Math.round(n)) + 'M';
+    const m3 = String(unit || '').match(/^([A-Z]{3})([BM])$/);
+    if (m3) {
+      const p = m3[1] + ' ';
+      return m3[2] === 'B' ? p + (Math.round(n * 10) / 10) + 'B'
+        : p + (Math.abs(n) >= 1000 ? (n / 1000).toFixed(0) + 'B' : H.fmt(Math.round(n)) + 'M');
+    }
     return H.fmt(Math.round(n));
   };
   H.chartLabel = function (v, unit) {
@@ -293,10 +301,13 @@
   /* 통화 기준 기본 단위 결정 (5개년 매출 최대값 기준) */
   H.autoUnit = function (maxRevenue, ccy) {
     if (ccy === 'USD') return maxRevenue >= 1500 ? '$B' : '$M';
+    if (ccy && ccy !== 'KRW') return ccy + (maxRevenue >= 1500 ? 'B' : 'M');
     return maxRevenue >= 50000 ? '조원' : '억원';
   };
   H.toDisplay = function (v, unit, ccy) {
-    if (unit === '조원' || unit === '$B') return +(v / (ccy === 'USD' ? 1000 : 10000)).toFixed(1);
+    if (unit === '조원' || unit === '$B' || /^[A-Z]{3}B$/.test(String(unit || ''))) {
+      return +(v / ((ccy === 'KRW') ? 10000 : 1000)).toFixed(1);
+    }
     return Math.round(v);
   };
 
@@ -2071,6 +2082,8 @@
     const s = String(label || '');
     if (s.indexOf('조원') >= 0 || s.indexOf('조 원') >= 0) return 'jo';
     if (s.indexOf('$M') >= 0 || s.indexOf('USD') >= 0) return 'usd';
+    const m3 = s.match(/([A-Z]{3})\s*백만/);
+    if (m3) return m3[1];
     if (s.indexOf('억원') >= 0 || s.indexOf('억 원') >= 0) return 'eok';
     return 'num';
   }
@@ -2087,6 +2100,11 @@
       return H.fmt(Math.round(n)) + '억';
     }
     if (kind === 'jo') return (Math.round(n * 10) / 10) + '조';
+    if (/^[A-Z]{3}$/.test(String(kind || ''))) {
+      const p3 = kind + ' ';
+      if (Math.abs(n) >= 1000) return p3 + (Math.round((n / 1000) * 10) / 10) + 'B';
+      return p3 + H.fmt(Math.round(n)) + 'M';
+    }
     if (kind === 'usd') {
       if (Math.abs(n) >= 1000) return '$' + (Math.round((n / 1000) * 10) / 10) + 'B';
       return '$' + H.fmt(Math.round(n)) + 'M';
@@ -2583,7 +2601,21 @@
     const ccy = (r && r.company && r.company.currency) || 'KRW';
     if (p && p.kind === 'sec') return { kind: 'sec', label: 'SEC 실측', text: p.note };
     if (p && p.kind === 'filing') return { kind: 'sec', label: p.label || '공시·집계 실측', text: p.note };
-    if (ccy === 'USD') return { kind: 'estimate', label: '추정', text: 'SEC EDGAR 스냅샷에서 이 종목의 재무를 찾지 못했습니다. 표·차트의 수치는 내장 추정이며 실측이 아닙니다.' };
+    if (ccy === 'USD' || ccy !== 'KRW') {
+      const tic = String((r && r.company && (r.company.ticker || r.company.code)) || '').toUpperCase();
+      const noFin = (REAL && REAL.meta && REAL.meta.noFin) || {};
+      const etypes = (REAL && REAL.meta && REAL.meta.entityTypes) || {};
+      const note = noFin[tic];
+      const et = etypes[tic];
+      const KO = { spac: 'SPAC(기업인수목적회사)', trust: '트러스트·펀드형 상장상품', warrant: '워런트',
+        unit: '유닛(주식+워런트 묶음)', right: '라이트(청약권)' };
+      return { kind: 'estimate', label: '추정',
+        text: et
+          ? '이 종목은 ' + (KO[et.type] || et.type) + '입니다 — 운영 실체가 아니라 재무(매출·영업이익)가 없는 것이 정상입니다. ' + (et.reason || '')
+          : (note
+            ? '이 종목의 재무를 싣지 않은 이유: ' + note
+            : 'SEC EDGAR 스냅샷에서 이 종목의 재무를 찾지 못했습니다. 표·차트의 수치는 내장 추정이며 실측이 아닙니다.') };
+    }
     return { kind: 'estimate', label: '추정', text: 'DART 오픈API 인증키가 설정되지 않아 국내 재무 실측을 확인하지 못했습니다. 표·차트의 수치는 내장 추정이며, 공시 원문으로 대체해야 합니다.' };
   };
 
@@ -3012,7 +3044,7 @@
     const c = r.company || {};
     const ccy = c.currency || 'KRW';
     const usd = ccy === 'USD';
-    const unit = usd ? 'USD $M' : '억원';
+    const unit = SRS.CUR(ccy).unit;
     const why = (x && x.why) || {};
     const rec = (x && x.rec) || null;
     const fnum = function (v, d) {
@@ -3035,13 +3067,7 @@
     const opRow = rowOf(kt, '영업이익 ');
     const opmRow = rowOf(kt, '영업이익률');
     const netRow = rowOf(kt, '당기순이익').length ? rowOf(kt, '당기순이익') : rowOf(kt, '순이익');
-    const moneyV = function (v) {
-      const n = Number(v);
-      if (!isFinite(n)) return '—';
-      if (usd) return '$' + H.fmt(Math.round(n)) + 'M';
-      if (Math.abs(n) >= 10000) return (n / 10000).toFixed(2) + '조원';
-      return H.fmt(Math.round(n)) + '억원';
-    };
+    const moneyV = function (v) { return SRS.money(v, ccy); };
     /* 최신 확정 연도: 추정(E) 열을 제외하고 고른다 */
     let actI = curI;
     for (let i = cols.length - 1; i >= 0; i--) {
@@ -3275,8 +3301,8 @@
     const curI = cols.length > 1 ? cols.length - 2 : lastI;
     const curPrev = Math.max(0, curI - 1);
     const coverKpis = eco.kpis || [
-      { value: mk(rev[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 매출', sub: 'YoY ' + yoy(numOf(rev[curI]), numOf(rev[curPrev])) },
-      { value: mk(op[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 영업이익', sub: 'OPM ' + pct(numOf(opm[curI])) },
+      { value: mk(rev[curI]) + (ccy === 'KRW' && !(kRev === 'eok' || kRev === 'jo') ? '원' : ''), label: cols[curI] + ' 매출', sub: 'YoY ' + yoy(numOf(rev[curI]), numOf(rev[curPrev])) },
+      { value: mk(op[curI]) + (ccy === 'KRW' && !(kRev === 'eok' || kRev === 'jo') ? '원' : ''), label: cols[curI] + ' 영업이익', sub: 'OPM ' + pct(numOf(opm[curI])) },
       { value: numOf(opm[curI]) ? H.fmt(numOf(opm[curI]), 1) + '%' : '—', label: '영업이익률 (' + cols[curI] + ')', sub: (isFinite(numOf(rev[lastI])) ? cols[lastI] + ' ' + mk(rev[lastI]) : '피어 비교 참조') },
       { value: String(c.marketCap || '—').replace(/원$/, ''), label: '시가총액', sub: H.price(c.price, ccy) }
     ];
@@ -3322,7 +3348,7 @@
     /* ---- 부록 ---- */
     const standards = (E.standards && E.standards) || (E.appendix && E.appendix.standards) || [
       ['기준일', dateLine + '. 주가는 ' + H.price(c.price, ccy) + ', 시가총액은 ' + (c.marketCap || '—') + '.'],
-      ['회계', (c.fiscal || '12월 결산 · 연결 기준') + '. 통화 단위는 ' + (ccy === 'USD' ? 'USD($M·$B)' : 'KRW(억 원·조 원)') + '이며, 표마다 단위를 표기했다.'],
+      ['회계', (c.fiscal || '12월 결산 · 연결 기준') + '. 통화 단위는 ' + (ccy === 'KRW' ? 'KRW(억 원·조 원)' : (ccy === 'USD' ? 'USD($M·$B)' : ccy + ' 백만(보고 통화 그대로, 환산하지 않음)')) + '이며, 표마다 단위를 표기했다.'],
       ['추정', cols[lastI - 1] + '~' + cols[lastI] + '는 회사 가이던스와 증권사 컨센서스를 구분해 표기했다. 컨센서스는 발표 시점이 다른 리포트를 모은 값으로 이후 수정될 수 있다.'],
       ['출처', '본문·표·그림의 출처는 각 항목 하단과 부록 2에 표기했다. 자체 계산(성장률·점유율·현금전환율)은 산식을 본문에 밝혔다.']
     ];
@@ -3394,7 +3420,7 @@
         about: econt.about || [
           '기준일은 ' + dateLine.replace(' 기준', '') + '이다. ' + (c.fiscal || '12월 결산 연결 기준') + '으로 정리했고, 회사 공시·IR과 증권사 리포트를 함께 사용했다.',
           '확정치·잠정치·추정치를 각 표와 각주에 구분해 표기했다. 추정치는 가정이 바뀌면 달라질 수 있다.',
-          '표와 그림의 단위는 ' + (ccy === 'USD' ? '달러($M·$B)' : '원(억 원·조 원)') + '이며, 비중은 별도 표기가 없으면 매출 기준이다.'
+          '표와 그림의 단위는 ' + (ccy === 'KRW' ? '원(억 원·조 원)' : (ccy === 'USD' ? '달러($M·$B)' : ccy + ' 백만(보고 통화 그대로)')) + '이며, 비중은 별도 표기가 없으면 매출 기준이다.'
         ],
         oneLiner: econt.oneLiner || ((r.conclusion && r.conclusion.title ? r.conclusion.title.replace(/^결론\s*:\s*/, '') + '. ' : '') + firstSentence(r.conclusion && r.conclusion.body, 110))
       },
@@ -3741,7 +3767,7 @@
         parsed.market = p.company.market;
         parsed.currency = p.company.currency;
         parsed.sector = PRESET_SECTOR[p.id] || parsed.sector;
-        parsed.isForeign = p.company.currency === 'USD';
+        parsed.isForeign = !!p.company.currency && p.company.currency !== 'KRW';
         break;
       }
     }
@@ -4184,6 +4210,25 @@
      난수 생성 경로는 없다. 확인되지 않은 숫자는 만들지 않는다.            */
   const REAL = (typeof window !== 'undefined' && window.SRS_REAL) || null;
 
+  /* 통화 표기 — 보고 통화를 환산하지 않고 그대로 보여 준다 (USD·KRW·EUR·SEK …) */
+  SRS.CUR = function (ccy) {
+    ccy = String(ccy || 'KRW').toUpperCase();
+    if (ccy === 'KRW') return { code: 'KRW', unit: '억원', short: '원', sym: '', per: '억원' };
+    if (ccy === 'USD') return { code: 'USD', unit: 'USD $M', short: '$M', sym: '$', per: '$M' };
+    return { code: ccy, unit: ccy + ' 백만', short: ccy + ' 백만', sym: ccy + ' ', per: ccy + ' 백만' };
+  };
+  SRS.money = function (v, ccy, d) {
+    const c = SRS.CUR(ccy);
+    if (!has(v)) return '—';
+    const n = Number(v);
+    if (c.code === 'KRW') {
+      if (Math.abs(n) >= 10000) return H.fmt(n / 10000, 2) + '조원';
+      return H.fmt(Math.round(n), d) + '억원';
+    }
+    if (c.code === 'USD') return '$' + H.fmt(Math.round(n), d) + 'M';
+    return c.code + ' ' + H.fmt(Math.round(n), d) + 'M';
+  };
+
   function has(v) { return v !== null && v !== undefined && v !== '' && isFinite(Number(v)); }
   function dash(v) { return has(v) ? v : '—'; }
   function pctS(v, d) { return has(v) ? H.fmt(Number(v), d === undefined ? 1 : d) + '%' : '—'; }
@@ -4196,19 +4241,37 @@
   function moneyUS(v) { return has(v) ? usdFmt(Number(v)) : '—'; }
 
   /* ------------------------------------------------------------- lookup */
+  /* 큐레이션 엔트리에 재무가 비어 있고 usAll(전 종목 실측)에 값이 있으면 실측을 얹는다.
+     (예: ASML·SNY 같은 ADR은 companies[]에 시세만 있고 fin이 null인 경우가 있다) */
+  function mergeUsAll(code, cur) {
+    const u = REAL && REAL.usAll && REAL.usAll[String(code).toUpperCase()];
+    if (!u) return cur;
+    const fu = (u.fin && (u.fin.revenue || u.fin.assets)) || null;
+    const fc = cur && cur.fin;
+    const curHas = fc && ((fc.revenue || []).some(has) || (fc.assets || []).some(has));
+    if (!fu || curHas) return cur;
+    const base = SRS.entryFromUsAll(String(code).toUpperCase(), u);
+    return Object.assign({}, base, cur, {
+      fin: base.fin, currency: u.currency || base.currency, asOf: base.asOf || cur.asOf,
+      products: (cur.products && cur.products.length) ? cur.products : base.products,
+      business: base.business || cur.business,
+      src: u.src || base.src, ccy: u.currency || base.currency
+    });
+  }
+
   SRS.realLookup = function (parsed) {
     if (!REAL) return null;
     const C = REAL.companies || {};
     const raw = String((parsed && parsed.raw) || '');
     const lower = raw.toLowerCase();
-    if (parsed && parsed.code && C[parsed.code]) return { id: parsed.code, entry: C[parsed.code] };
+    if (parsed && parsed.code && C[parsed.code]) return { id: parsed.code, entry: mergeUsAll(parsed.code, C[parsed.code]) };
     if (parsed && parsed.code && REAL.krIndex && REAL.krIndex[parsed.code]) {
       const idx = REAL.krIndex[parsed.code];
       return { id: parsed.code, entry: { name: idx.name, market: idx.market, currency: 'KRW', country: 'KR', code: parsed.code, price: idx.price, partial: true } };
     }
     if (parsed && parsed.ticker) {
       const t = String(parsed.ticker).toUpperCase();
-      if (C[t]) return { id: t, entry: C[t] };
+      if (C[t]) return { id: t, entry: mergeUsAll(t, C[t]) };
       for (const k of Object.keys(C)) {
         const e = C[k];
         if ((e.code && String(e.code).toUpperCase() === t) || (e.nameEn && String(e.nameEn).toUpperCase() === t)) return { id: k, entry: e };
@@ -4252,15 +4315,18 @@
     const n = years.length;
     const cols = years.map(function (y, i) { return i === n - 1 ? y + 'E' : y; });
     const opm = rev.map(function (r, i) { return (r && op[i] != null) ? +(op[i] / r * 100).toFixed(2) : null; });
+    const ccy = u.currency || 'USD';
+    const form = (u.src || '').match(/(20-F|10-K)/);
     return {
-      name: u.name, nameEn: u.name, market: u.exch || 'US', currency: 'USD', country: 'US',
+      name: u.name, nameEn: u.name, market: u.exch || 'US', currency: ccy, country: /^\d{6}$/.test(String(ticker)) ? 'KR' : 'US',
       code: ticker, ticker: ticker, sector: (REAL.sicNames || {})[u.sic] || ('SIC ' + u.sic),
       sic: u.sic, partial: true, secOnly: true,
-      fin: { cols: cols, consensus: cols.map(function (c) { return /E$/.test(c); }), unit: 'USD 백만',
+      fin: { cols: cols, consensus: cols.map(function (c) { return /E$/.test(c); }),
+        unit: (f.unit || (ccy === 'USD' ? 'USD 백만' : ccy + ' 백만')),
         revenue: rev, op: op, net: net, opm: opm, eps: eps, equity: eq, assets: assets,
         roe: net.map(function (v, i) { return (v != null && eq[i]) ? +(v / eq[i] * 100).toFixed(2) : null; }),
         debt: assets.map(function (v, i) { return (v != null && eq[i]) ? +((v - eq[i]) / eq[i] * 100).toFixed(2) : null; }),
-        per: [], pbr: [], source: 'SEC EDGAR XBRL frames (10-K·10-Q)' },
+        per: [], pbr: [], source: 'SEC EDGAR XBRL companyfacts ' + (form ? '(' + form[1] + ')' : '(10-K·10-Q)') },
       val: u.val || null,
       industryPeers: u.industryPeers || null,
       peerBasis: u.peerBasis || null,
@@ -4324,6 +4390,17 @@
   }
 
   /* ---------------------------------------------------------- 1단계: 품목 */
+  function prodSrcLabel(products, e) {
+    const srcs = (products || []).map(function (p) { return String((p && p.source) || ''); }).join(' ');
+    const has20f = /20-F|40-F/.test(srcs);
+    const hasIR = /IR/.test(srcs);
+    if (has20f && hasIR) return '20-F Item 4 (SEC) + 회사 IR 대조';
+    if (has20f) return '20-F Item 4 (SEC)';
+    if (hasIR) return '회사 IR 제품 페이지';
+    if ((e && e.sourceGrade) === 'primary') return '1차 공시(10-K Item 1)';
+    return '네이버금융 사업보고서 요약(FnGuide) · DART 미대조';
+  }
+
   function productList(entry) {
     const BAD = /^(?:\(?[ivx]{1,4}\)|\(?[a-z]\)|\d+\)|\-|·)/i;
     const ps = (entry.products || []).filter(function (p) {
@@ -4397,7 +4474,7 @@
       values: segs.map(function (s) {
         return has(s.share) && has(rev[lastI]) ? Math.round(Number(s.share) / 100 * Number(rev[lastI])) : 0;
       }),
-      unit: usd ? '$M' : '억원',
+      unit: SRS.CUR(ccy).short,
       total: money(rev[lastI]), totalLabel: (cols[lastI] || '최근') + ' 매출',
       note: segWithShare.length
         ? '자료: 사업보고서 부문 매출 · 합계 ' + money(segSum) + ' (전체 매출의 ' + H.fmt(shareSum, 1) + '%)'
@@ -4448,10 +4525,10 @@
     const keyTable = {
       columns: cols.length ? cols : ['—'],
       rows: [
-        { label: '매출액 (' + (usd ? '$M' : '억원') + ')', values: cellVals(rev), emphasis: true },
-        { label: '영업이익 (' + (usd ? '$M' : '억원') + ')', values: cellVals(op) },
+        { label: '매출액 (' + SRS.CUR(ccy).short + ')', values: cellVals(rev), emphasis: true },
+        { label: '영업이익 (' + SRS.CUR(ccy).short + ')', values: cellVals(op) },
         { label: '영업이익률 (%)', values: cellVals(opm) },
-        { label: '순이익 (' + (usd ? '$M' : '억원') + ')', values: cellVals(net) },
+        { label: '순이익 (' + SRS.CUR(ccy).short + ')', values: cellVals(net) },
         { label: 'ROE (%)', values: cellVals(roe) },
         { label: '부채비율 (%)', values: cellVals(debt) },
         { label: 'PER (배)', values: cellVals(perS) },
@@ -4726,7 +4803,7 @@
         let age = null;
         try { age = Math.floor((Date.now() - new Date(asOf + 'T00:00:00Z').getTime()) / 86400000); } catch (err) { age = null; }
         const stale = (age !== null && age > 30) ? ' · 갱신 필요(' + age + '일 전)' : '';
-        const src = usd && !e.partial ? 'SEC 실측' : (krw ? '네이버금융 집계 · DART 미대조' : '공개 데이터');
+        const src = (!krw) ? ('SEC 실측' + (ccy === 'USD' ? '' : ' · ' + ccy)) : '네이버금융 집계 · DART 미대조';
         return src + ' · ' + asOf + stale;
       })(),
       dataAsOf: e.asOf || REAL.meta.asOf,
@@ -4736,7 +4813,7 @@
         text: '실측·공개 데이터 리포트입니다. 재무는 ' + (usd ? 'SEC EDGAR 10-K·10-Q' : '네이버금융 집계(FnGuide)') + ', 제품·경쟁사는 사업보고서·회사 자료로 확인한 범위만 담았습니다. 값이 없는 항목은 미확인(—)으로 표시했습니다.'
       },
       company: {
-        name: name, code: e.code || hit.id, ticker: e.ticker || hit.id, market: e.market || (usd ? 'US' : 'KRX'), currency: ccy,
+        name: name, code: e.code || hit.id, ticker: e.ticker || hit.id, market: e.market || ((String(ccy) !== 'KRW') ? 'US' : 'KRX'), currency: ccy,
         sector: e.sector || '', price: price || 0, target: target || 0, rating: rating, upside: upside === null ? null : +upside.toFixed(1),
         marketCap: cap, per: per, pbr: pbr, evEbitda: null,
         dividend: has(e.divYield) ? H.fmt(Number(e.divYield), 2) + '%' : (has((f && f.div || [])[lastI]) ? H.fmt(Number(f.div[lastI]), 2) + '%' : '—'),
@@ -4764,7 +4841,7 @@
           return [x.n, '매출 구성 항목 · 개별 설명 미확인', has(x.share) ? H.fmt(Number(x.share), 1) + '%' : '비중 미확인', '—'];
         }),
         note: products.length
-          ? '자료: ' + (e.sourceGrade === 'primary' ? '1차 공시(10-K Item 1)' : '네이버금융 사업보고서 요약(FnGuide) · DART 미대조') + '. 매출 비중이 공시에 없는 품목은 미확인으로 두었습니다.'
+          ? '자료: ' + prodSrcLabel(products, e) + '. 매출 비중이 공시에 없는 품목은 미확인으로 두었습니다.'
           : '품목명은 네이버금융 주요제품 매출구성(FnGuide, DART 미대조)에서 확인된 구성 항목입니다. 개별 제품 설명·고객은 공시 원문이 연결되면 채워집니다.'
       },
       valuation: valuation,
@@ -4792,8 +4869,12 @@
       ],
       figures: [],
       __packV: 4, __noDerive: true,
-      prov: { financial: { kind: usd && !e.partial ? 'sec' : 'filing', verified: true, label: usd && !e.partial ? 'SEC 실측' : '네이버금융 집계 · DART 미대조', asOf: e.asOf || REAL.meta.asOf, note: '재무: ' + (usd ? 'SEC EDGAR 10-K·10-Q' : '네이버금융 집계(FnGuide)') + '. 제품·경쟁사: 사업보고서·회사 자료.' } }
+      prov: { financial: { kind: (!krw) ? 'sec' : 'filing', verified: true,
+        label: (!krw) ? ('SEC 실측' + (ccy === 'USD' ? '' : ' · ' + ccy)) : '네이버금융 집계 · DART 미대조',
+        asOf: e.asOf || REAL.meta.asOf,
+        note: '재무: ' + ((!krw) ? ('SEC EDGAR XBRL ' + (e.filingForm ? e.filingForm : '10-K·10-Q·20-F') + ' · 보고 통화 ' + ccy) : '네이버금융 집계(FnGuide)') + '. 제품·경쟁사: 사업보고서·회사 자료.' } }
     };
+    report.prodSourceLabel = prodSrcLabel(products, e);
     report.sections = sections;
     if (!report.matrix && peerRows.length >= 3) {
       const fullRows = peerRows.filter(function (r) { return has(r.per) && has(r.pbr) && has(r.opm); });
@@ -4832,7 +4913,7 @@
   /* ------------------------------------------------ 확인 불가 종목 리포트 */
   SRS.buildUnverified = function (parsed, mode, material) {
     const name = parsed.name || '대상 기업';
-    const ccy = parsed.isForeign || parsed.currency === 'USD' ? 'USD' : 'KRW';
+    const ccy = parsed.isForeign || (parsed.currency && parsed.currency !== 'KRW') ? (parsed.currency || 'USD') : 'KRW';
     const sect = parsed.sector && parsed.sector !== 'default' ? (SRS.profileFor(parsed.sector).label || '') : '';
     const text = [
       name + H.josa(name, '은는') + ' ' + (sect || '해당 업종') + ' 기업으로 입력되었지만, 이 회사의 판매 품목·재무·경쟁사를 확인할 수 있는 공개 데이터가 아직 연결되지 않았습니다.',

@@ -189,6 +189,54 @@ python3 scripts/qa_numbers.py                   # 수치 게이트
 python3 scripts/report_probe.py --prompts "피노(033790) 기업분석 리포트 작성해줘"
 ```
 
+## 7. ADR·IFRS(20-F) 커버리지 확충 (2026-12-13)
+
+미국 유니버스 4,676종목 중 재무가 붙은 종목은 2,931개뿐이었습니다. 원인은 세 가지였습니다.
+
+1. `api/xbrl/frames`(us-gaap)는 **USD 단위만** 색인 → EUR·SEK·GBP로 보고하는 20-F 제출사 누락
+2. 매출 태그가 `Revenues`가 아닌 회사(전력 `RegulatedAndUnregulatedOperatingRevenue`, 은행 `RevenuesNetOfInterestExpense`, BDC `GrossInvestmentIncomeOperating`) 누락
+3. SPAC·워런트·유닛은 재무가 없는 것이 정상인데 분모에 포함
+
+`scripts/collect_adr_ifrs.py`가 이 셋을 나눠 처리합니다.
+
+```bash
+python3 scripts/collect_adr_ifrs.py --scan        # 누락 종목 submissions(폼 종류·SIC·도메인)
+python3 scripts/collect_adr_ifrs.py --classify    # SPAC·트러스트·워런트·유닛 분리
+python3 scripts/collect_adr_ifrs.py --facts       # companyfacts(us-gaap·ifrs-full, 보고 통화 그대로)
+python3 scripts/collect_adr_ifrs.py --item4       # 20-F Item 4 사업 개요·품목
+python3 scripts/collect_adr_ifrs.py --ir          # 회사 공식 IR·제품 페이지 대조
+python3 scripts/collect_adr_ifrs.py --merge       # company-data.js·extras·coverage-report.json 반영
+python3 scripts/collect_adr_ifrs.py --status      # 수집 현황
+```
+
+### 원칙
+- **환산 금지**: EUR 보고 회사는 `currency: "EUR"`, 표 단위 `EUR 백만`으로 싣고 리포트에 보고 통화를 명시합니다.
+  보고 통화가 바뀐 회사(예: Genmab DKK→USD)는 **최신 연차보고서 통화**만 쓰고 과거 연도는 비웁니다.
+- **지어낸 값 금지**: 매출 태그가 없으면 비우고 `meta.noFin`에 사유를 남깁니다. UI는 그 사유를 그대로 보여 줍니다.
+- **항등식 검증**: 자산=부채+자본, 매출−원가=매출총이익을 통과한 값만 표에 싣습니다. 부채 태그가 없으면 자산−자본으로 채우되 `derived`로 표시합니다.
+- **2경로**: 사업 설명·제품은 ① 20-F `Item 4. Information on the Company` ② 회사 공식 사이트(IR·제품 페이지)를 모두 확인하고,
+  품목별로 `일치(2경로)` / `20-F만` / `IR만`을 기록합니다. 사이트가 403·타임아웃이면 `IR 미확인(사유)`로 남깁니다.
+
+### 결과 (2026-12-13 실행)
+| 항목 | 값 |
+| --- | --- |
+| 유니버스 | 4,676 |
+| 운영 실체 | 3,895 (SPAC·트러스트 264 · 워런트·유닛·라이트 517 제외) |
+| 재무 확보 | **3,712** (2,931 → +781) |
+| 20-F/40-F(IFRS 포함) | 724 |
+| ADR 사업설명(20-F Item 4 / 회사 IR) | 20-F 177 · IR 176 |
+| 20-F 품목을 회사 사이트에서 확인 | 46 |
+
+### 파생 파일
+| 파일 | 내용 |
+| --- | --- |
+| `data/collect-adr/scan.json` | 누락·전체 종목의 SEC 제출 유형·SIC·도메인 |
+| `data/collect-adr/entity-types.json` | 비운영 종목 분류(사유 포함) |
+| `data/collect-adr/facts.json` | companyfacts 추출 시계열(통화·태그·분기) |
+| `data/collect-adr/item4.json` | 20-F Item 4 사업 개요·품목·시장·고객·비중 |
+| `data/collect-adr/ir.json` | 회사 사이트 설명·제품 페이지·20-F 대조 결과 |
+| `data/coverage-report.json` | `us.universeTotal`·`operating`·`matchedFin`·`stillMissing[]` |
+
 ### 자동 갱신 등록 (아직 꺼져 있음)
 `.github/workflows/`에 파일이 없어 **자동 갱신은 실행되지 않습니다.** GitHub App 권한(`workflows`)이 없어 푸시로는 등록할 수 없습니다.
 1. GitHub 웹 → 저장소 → **Add file → Create new file**
