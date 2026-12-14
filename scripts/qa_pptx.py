@@ -11,6 +11,12 @@
 사용: python3 scripts/qa_pptx.py file.pptx ...
 """
 import argparse, glob, os, re, sys, zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import qa_ooxml_schema as _schema
+except Exception:  # pragma: no cover
+    _schema = None
 from lxml import etree
 
 A = 'http://schemas.openxmlformats.org/drawingml/2006/main'
@@ -26,7 +32,7 @@ EMU = 914400
 def check(path):
     z = zipfile.ZipFile(path)
     parts = {n: z.read(n) for n in z.namelist()}
-    res = {k: [] for k in ['P1', 'P2', 'P3', 'P4', 'P5', 'P6']}
+    res = {k: [] for k in ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']}
     xml = {}
     for n, d in parts.items():
         if n.endswith('.xml') or n.endswith('.rels'):
@@ -112,6 +118,12 @@ def check(path):
             t = os.path.normpath(os.path.join(base_dir, rel.get('Target', ''))).replace('\\', '/')
             if t not in parts:
                 res['P6'].append('%s %s -> %s 없음' % (n, rel.get('Id'), t))
+    # P7 — ISO/IEC 29500-4 XSD 엄격 스키마 검증 (PowerPoint '복구' 팝업의 직접 원인)
+    if _schema is not None:
+        sch = _schema.check(path)
+        for k, v in sch.items():
+            for msg in v:
+                res['P7'].append('%s %s' % (k, msg))
     return res
 
 
@@ -125,7 +137,7 @@ def main():
         print('검사할 pptx가 없습니다')
         return 2
     bad = 0
-    tot = {k: 0 for k in ['P1', 'P2', 'P3', 'P4', 'P5', 'P6']}
+    tot = {k: 0 for k in ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7']}
     for f in files:
         r = check(f)
         c = {k: len(v) for k, v in r.items()}

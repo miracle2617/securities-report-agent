@@ -34,18 +34,34 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
   }
 
+  /* srgbClr 은 6자리 RRGGBB 만 허용된다(8자리·#·3자리는 PowerPoint '복구' 원인) */
+  function hex(color) {
+    let s = String(color === null || color === undefined ? '' : color).trim().replace(/^#/, '').toUpperCase();
+    if (/^[0-9A-F]{8}$/.test(s)) s = s.slice(2);
+    else if (/^[0-9A-F]{3}$/.test(s)) s = s.split('').map(function (c) { return c + c; }).join('');
+    return /^[0-9A-F]{6}$/.test(s) ? s : '000000';
+  }
+  /* DrawingML 정렬값은 l·ctr·r·just… 만 받는다('c' 는 규격 위반) */
+  function algnOf(v) {
+    const s = String(v || '').toLowerCase();
+    if (s === 'c' || s === 'center' || s === 'ctr') return 'ctr';
+    if (s === 'r' || s === 'right') return 'r';
+    if (s === 'just' || s === 'justify') return 'just';
+    return 'l';
+  }
+
   function run(text, o) {
     o = o || {};
     const sz = Math.round((o.size || 10) * 100);
     return '<a:r><a:rPr lang="ko-KR" sz="' + sz + '"' + (o.bold ? ' b="1"' : '') + ' dirty="0">' +
-      '<a:solidFill><a:srgbClr val="' + (o.color || INK) + '"/></a:solidFill>' +
+      '<a:solidFill><a:srgbClr val="' + hex(o.color || INK) + '"/></a:solidFill>' +
       '<a:latin typeface="' + FONT + '"/><a:ea typeface="' + FONT_EA + '"/></a:rPr>' +
       '<a:t>' + esc(text) + '</a:t></a:r>';
   }
 
   function para(text, o) {
     o = o || {};
-    const algn = o.align || 'l';
+    const algn = algnOf(o.align || 'l');
     return '<a:p><a:pPr algn="' + algn + '"><a:lnSpc><a:spcPct val="' + Math.round((o.line || 1.12) * 100000) + '"/></a:lnSpc>' +
       '<a:spcBef><a:spcPts val="' + Math.round((o.before || 0) * 100) + '"/></a:spcBef>' +
       '<a:spcAft><a:spcPts val="' + Math.round((o.after || 2) * 100) + '"/></a:spcAft>' +
@@ -57,16 +73,17 @@
     paras = Array.isArray(paras) ? paras : [paras];
     return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="TextBox ' + id + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>' +
       '<p:spPr><a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm>' +
-      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' + (o.fill ? '<a:solidFill><a:srgbClr val="' + o.fill + '"/></a:solidFill>' : '<a:noFill/>') +
-      '<a:ln>' + (o.line ? '<a:solidFill><a:srgbClr val="' + o.line + '"/></a:solidFill>' : '<a:noFill/>') + '</a:ln></p:spPr>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' + (o.fill ? '<a:solidFill><a:srgbClr val="' + hex(o.fill) + '"/></a:solidFill>' : '<a:noFill/>') +
+      '<a:ln>' + (o.line ? '<a:solidFill><a:srgbClr val="' + hex(o.line) + '"/></a:solidFill>' : '<a:noFill/>') + '</a:ln></p:spPr>' +
       '<p:txBody><a:bodyPr wrap="square" anchor="' + (o.anchor || 't') + '" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>' +
-      paras.join('') + '</p:txBody></p:sp>';
+      /* a:p 는 1개 이상 필수 — 빈 텍스트상자도 빈 문단을 반드시 넣는다 */
+      ((function(){var body='';for(var i=0;i<paras.length;i++){if(String(paras[i]).indexOf('<a:p')===0)body+=paras[i];}return body||'<a:p><a:endParaRPr lang="ko-KR"/></a:p>';})()) + '</p:txBody></p:sp>';
   }
 
   function rect(id, x, y, w, h, fill) {
     return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Rect ' + id + '"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>' +
       '<p:spPr><a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm>' +
-      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="' + fill + '"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="' + hex(fill) + '"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>' +
       '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="ko-KR"/></a:p></p:txBody></p:sp>';
   }
 
@@ -89,7 +106,7 @@
         const sz = isHead ? (o.headSize || 7.2) : (o.size || 7.6);
         const color = isHead ? '3A4351' : INK;
         cells.push('<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>' +
-          '<a:p><a:pPr algn="' + (align === 'r' ? 'r' : align === 'c' ? 'ctr' : 'l') + '"><a:buNone/></a:pPr>' +
+          '<a:p><a:pPr algn="' + algnOf(align) + '"><a:buNone/></a:pPr>' +
           run(val, { size: sz, bold: isHead, color: color }) + '</a:p></a:txBody>' +
           '<a:tcPr marL="' + inch(0.05) + '" marR="' + inch(0.05) + '" marT="' + inch(0.02) + '" marB="' + inch(0.02) + '" anchor="ctr">' +
           '<a:lnB w="6350"><a:solidFill><a:srgbClr val="' + (isHead ? 'C8D0DA' : LINE) + '"/></a:solidFill></a:lnB>' +

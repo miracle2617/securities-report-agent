@@ -280,7 +280,7 @@
     const cx = Math.round(wCm * EMU_PER_CM);
     const cy = Math.round(hCm * EMU_PER_CM);
     const id = drawingId++;
-    return '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="60"/></w:pPr><w:r><w:drawing>' +
+    return '<w:p><w:pPr><w:spacing w:before="120" w:after="60"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing>' +
       '<wp:inline distT="0" distB="0" distL="0" distR="0">' +
       '<wp:extent cx="' + cx + '" cy="' + cy + '"/>' +
       '<wp:effectExtent l="0" t="0" r="0" b="0"/>' +
@@ -301,7 +301,7 @@
     const cx = Math.round(wCm * EMU_PER_CM);
     const cy = Math.round(hCm * EMU_PER_CM);
     const id = drawingId++;
-    return '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="40"/></w:pPr><w:r><w:drawing>' +
+    return '<w:p><w:pPr><w:spacing w:before="60" w:after="40"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing>' +
       '<wp:inline distT="0" distB="0" distL="0" distR="0">' +
       '<wp:extent cx="' + cx + '" cy="' + cy + '"/>' +
       '<wp:effectExtent l="0" t="0" r="0" b="0"/>' +
@@ -316,10 +316,10 @@
   function heading(text, o) {
     o = o || {};
     if (o.h1) {
-      return '<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="' + Math.round((o.before || 10) * 20) + '" w:after="' + Math.round((o.after || 6) * 20) + '"/><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="C8D0DA"/></w:pBdr></w:pPr>' +
+      return '<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="C8D0DA"/></w:pBdr><w:spacing w:before="' + Math.round((o.before || 10) * 20) + '" w:after="' + Math.round((o.after || 6) * 20) + '"/></w:pPr>' +
         run(text, { b: true, size: o.size || 14, color: '121721' }) + '</w:p>';
     }
-    return '<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:spacing w:before="' + Math.round((o.before || 9) * 20) + '" w:after="' + Math.round((o.after || 3) * 20) + '"/><w:keepNext/></w:pPr>' +
+    return '<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:keepNext/><w:spacing w:before="' + Math.round((o.before || 9) * 20) + '" w:after="' + Math.round((o.after || 3) * 20) + '"/></w:pPr>' +
       run(text, { b: true, size: o.size || 10.5, color: '121721' }) + '</w:p>';
   }
 
@@ -362,8 +362,16 @@
   function numRef(ref, list) {
     return '<c:numRef><c:f>' + ref + '</c:f><c:numCache>' + cacheNum(list) + '</c:numCache></c:numRef>';
   }
+  /* srgbClr 은 반드시 6자리 RRGGBB 만 받는다. AARRGGBB·#RRGGBB·3자리 축약이
+     들어오면 규격 위반(Word '복구' 팡업)이 되므로 여기서 정규화한다. */
+  function hex(color) {
+    let s = String(color === null || color === undefined ? '' : color).trim().replace(/^#/, '').toUpperCase();
+    if (/^[0-9A-F]{8}$/.test(s)) s = s.slice(2);
+    else if (/^[0-9A-F]{3}$/.test(s)) s = s.split('').map(function (c) { return c + c; }).join('');
+    return /^[0-9A-F]{6}$/.test(s) ? s : '000000';
+  }
   function solid(color) {
-    return '<a:solidFill><a:srgbClr val="' + color + '"/></a:solidFill>';
+    return '<a:solidFill><a:srgbClr val="' + hex(color) + '"/></a:solidFill>';
   }
   function lineOf(color, w) {
     return '<a:ln w="' + (w || 19050) + '">' + solid(color) + '</a:ln>';
@@ -436,6 +444,17 @@
       '</c:chartSpace>';
   }
 
+  /* 콤보 차트(막대+선) 축 배선 — 각 차트 그룹 axId 는 [분류축, 값축] 순이고,
+     값축·분류축은 서로를 crossAx 로 가리켜야 한다. 보조축을 쓰는 그룹은
+     보조 분류축·보조 값축을 따로 내보내고 그 두 축을 참조한다. */
+  function comboAxes(ax, o) {
+    o = o || {};
+    return catAx(ax.a, ax.b, { pos: 'b' }) +
+      valAx(ax.b, ax.a, { pos: o.valPos || 'l', grid: o.grid !== false, fmt: o.fmt }) +
+      (o.secondary ? catAx(ax.a + 5, ax.b + 5, { pos: 'b', hidden: true }) +
+        valAx(ax.b + 5, ax.a + 5, { pos: o.secondPos || 'r', fmt: o.secondFmt }) : '');
+  }
+
   function chartAnnual(r) {
     const ax = axesRight();
     const bars = barSer(0, '매출액', r.chart1.years, r.chart1.revenue, '1F3350', { pointColors: null });
@@ -444,11 +463,8 @@
       '<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>' + bars +
       '<c:gapWidth val="55"/><c:axId val="' + ax.a + '"/><c:axId val="' + ax.b + '"/></c:barChart>' +
       '<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>' + line +
-      '<c:marker val="1"/><c:axId val="' + ax.b + '"/><c:axId val="' + ax.a + '"/></c:lineChart>' +
-      catAx(ax.a, ax.b, { pos: 'b' }) +
-      valAx(ax.b, ax.a, { pos: 'l', grid: true }) +
-      catAx(ax.b + 5, ax.a, { pos: 'b', hidden: true }) +
-      valAx(ax.a + 5, ax.b + 5, { pos: 'r', fmt: '0"%"' });
+      '<c:marker val="1"/><c:axId val="' + (ax.a + 5) + '"/><c:axId val="' + (ax.b + 5) + '"/></c:lineChart>' +
+      comboAxes(ax, { secondary: true, secondFmt: '0"%"' });
     return chartSpace(inner);
   }
 
@@ -518,7 +534,7 @@
       '<c:invertIfNegative val="0"/>' + dPts +
       (o.labels === false ? '<c:dLbls><c:delete val="1"/></c:dLbls>' :
         '<c:dLbls><c:numFmt formatCode="General" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>' +
-        '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="650" b="1"><a:solidFill><a:srgbClr val="' + (o.labelColor || '121721') + '"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="ko-KR"/></a:p></c:txPr>' +
+        '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="650" b="1"><a:solidFill><a:srgbClr val="' + hex(o.labelColor || '121721') + '"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="ko-KR"/></a:p></c:txPr>' +
         '<c:dLblPos val="' + (o.pos || 'outEnd') + '"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>') +
       '<c:cat>' + strRef('Sheet1!$A$2:$A$' + (cats.length + 1), cats) + '</c:cat>' +
       '<c:val>' + numRef('Sheet1!$' + col + '$2:$' + col + '$' + (vals.length + 1), vals) + '</c:val></c:ser>';
@@ -533,7 +549,7 @@
       '<c:spPr><a:ln w="22225">' + solid(color) + '<a:round/></a:ln></c:spPr>' +
       '<c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr>' + solid('FFFFFF') + '<a:ln w="15875">' + solid(color) + '</a:ln></c:spPr></c:marker>' +
       '<c:dLbls><c:numFmt formatCode="General" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>' +
-      '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="650" b="1"><a:solidFill><a:srgbClr val="' + color + '"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="ko-KR"/></a:p></c:txPr>' +
+      '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="650" b="1"><a:solidFill><a:srgbClr val="' + hex(color) + '"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="ko-KR"/></a:p></c:txPr>' +
       '<c:dLblPos val="t"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>' +
       '<c:cat>' + strRef('Sheet1!$A$2:$A$' + (cats.length + 1), cats) + '</c:cat>' +
       '<c:val>' + numRef('Sheet1!$' + col + '$2:$' + col + '$' + (vals.length + 1), vals) + '</c:val>' +
@@ -545,13 +561,13 @@
     const d = r.market;
     const cats = d.years || [];
     const bar = serBar4(0, '시장 규모', cats, d.series || [], 'C7D0DC', { labels: false });
-    const line = serLine4(1, '당사 매출', cats, d.company || [], 'A9812F', { second: true });
+    const line = serLine4(1, '당사 매출', cats, d.company || [], 'A9812F', {});
+    /* 시장 규모와 당사 매출은 같은 단위이므로 보조축 없이 주축을 함께 쓴다 */
     const inner = '<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>' + bar +
       '<c:gapWidth val="70"/><c:axId val="' + ax.a + '"/><c:axId val="' + ax.b + '"/></c:barChart>' +
       '<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>' + line + '<c:marker val="1"/>' +
-      '<c:axId val="' + (ax.b + 5) + '"/><c:axId val="' + (ax.a + 5) + '"/></c:lineChart>' +
-      catAx(ax.a, ax.b, { pos: 'b' }) + valAx(ax.b, ax.a, { pos: 'l', grid: true }) +
-      catAx(ax.a + 5, ax.b + 5, { pos: 'b', hidden: true }) + valAx(ax.b + 5, ax.a + 5, { pos: 'r' });
+      '<c:axId val="' + ax.a + '"/><c:axId val="' + ax.b + '"/></c:lineChart>' +
+      catAx(ax.a, ax.b, { pos: 'b' }) + valAx(ax.b, ax.a, { pos: 'l', grid: true });
     return { xml: chartSpace(inner), rows: [['연도', '시장 규모', '당사 매출']].concat(cats.map(function (y, i) {
       return [String(y), Number(d.series[i]) || 0, Number(d.company[i]) || 0];
     })) };
@@ -605,7 +621,7 @@
     const ys = pts.map(function (p) { return Number(p.y) || 0; });
     const ser = '<c:ser><c:idx val="0"/><c:order val="0"/>' +
       '<c:tx>' + strRef('Sheet1!$B$1', [d.yLabel || '영업이익률']) + '</c:tx>' +
-      '<c:spPr><a:ln w="0">' + solid('00000000') + '</a:ln></c:spPr>' +
+      '<c:spPr><a:ln w="0"><a:noFill/></a:ln></c:spPr>' +
       '<c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr>' + solid('1F3350') + '<a:ln w="9525">' + solid('FFFFFF') + '</a:ln></c:spPr></c:marker>' +
       '<c:xVal>' + numRef('Sheet1!$A$2:$A$' + (pts.length + 1), xs) + '</c:xVal>' +
       '<c:yVal>' + numRef('Sheet1!$B$2:$B$' + (pts.length + 1), ys) + '</c:yVal>' +
@@ -835,7 +851,7 @@
             w: 11.2, borders: { bottom: 'E3E7EC' }, valign: 'top'
           },
           {
-            content: '<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="0"/></w:pPr><w:fldSimple w:instr=" PAGEREF ' + bname + ' \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + (row.pageNo || (i + 1)) + '</w:t></w:r></w:fldSimple></w:p>',
+            content: '<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:fldSimple w:instr=" PAGEREF ' + bname + ' \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + (row.pageNo || (i + 1)) + '</w:t></w:r></w:fldSimple></w:p>',
             w: 1.6, borders: { bottom: 'E3E7EC' }, valign: 'top'
           }
         ]
@@ -847,7 +863,7 @@
         { content: para('부록', { size: 7, b: true, color: '8B95A3', after: 0 }), w: 3.0, borders: { bottom: 'E3E7EC' } },
         { content: [para('데이터 노트와 출처', { size: 11, b: true, color: '121721', after: 1 }), para('기준·회계·인용 자료·용어', { size: 7.6, color: '4C5768', after: 0 })], w: 11.2, borders: { bottom: 'E3E7EC' } },
         {
-          content: '<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="0"/></w:pPr><w:fldSimple w:instr=" PAGEREF _Appendix \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + ((E.contents && E.contents.appendixPage) || tocRows.length + 2) + '</w:t></w:r></w:fldSimple></w:p>',
+          content: '<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:fldSimple w:instr=" PAGEREF _Appendix \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + ((E.contents && E.contents.appendixPage) || tocRows.length + 2) + '</w:t></w:r></w:fldSimple></w:p>',
           w: 1.6, borders: { bottom: 'E3E7EC' }
         }
       ]
@@ -1673,7 +1689,15 @@
 
   /* 파일 저장: 블롭 URL은 다운로드가 끝날 때까지 살려 둔다.
      (모바일·느린 기기에서 1.5초 뒤 revoke로 다운로드가 중단되는 문제를 막는다) */
+  /* 파일명에 OS·모바일에서 거부하는 문자를 남기면 저장이 실패하거나 잘린다 */
+  function safeName(name) {
+    const s = String(name || 'report').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\s+/g, ' ').trim();
+    return (s.length > 120 ? s.slice(0, 117) + (s.slice(-4).indexOf('.') === 0 ? s.slice(-4) : '') : s) || 'report';
+  }
+  D.safeName = safeName;
+
   function saveBlob(blob, filename) {
+    filename = safeName(filename);
     const nav = global.navigator || {};
     if (nav.msSaveOrOpenBlob) {
       try { nav.msSaveOrOpenBlob(blob, filename); return { url: null, filename: filename, size: blob.size }; } catch (e) { /* fall through */ }
@@ -1690,7 +1714,7 @@
     document.body.appendChild(a);
     try { a.click(); } catch (e) { if (global.console) console.error('download click failed', e); }
     setTimeout(function () { try { a.remove(); } catch (e) {} }, 8000);
-    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 180000);
+    setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 300000);
     return { url: url, filename: filename, size: blob.size };
   }
   D.saveBlob = saveBlob;

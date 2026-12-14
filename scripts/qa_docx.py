@@ -20,6 +20,12 @@
 """
 import argparse, glob, os, re, sys, tempfile, zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import qa_ooxml_schema as _schema
+except Exception:  # pragma: no cover
+    _schema = None
+
 from lxml import etree
 
 NS = {
@@ -62,7 +68,7 @@ def resolve(part, target):
 
 def check(path):
     parts = zparts(path)
-    res = {k: [] for k in ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11']}
+    res = {k: [] for k in ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12']}
     xml = {}
     for name, data in parts.items():
         if not (name.endswith('.xml') or name.endswith('.rels')):
@@ -226,6 +232,12 @@ def check(path):
                     kids = [c.tag.split('}')[-1] for c in el if isinstance(c.tag, str)]
                     res['R11'].append('%s %s 순서 %s' % (name, tag, kids[:8]))
 
+    # R12 — ISO/IEC 29500-4 XSD 엄격 스키마 검증 (Word '복구' 팝업의 직접 원인)
+    if _schema is not None:
+        sch = _schema.check(path)
+        for k, v in sch.items():
+            for msg in v:
+                res['R12'].append('%s %s' % (k, msg))
     return res
 
 
@@ -241,7 +253,7 @@ def main():
         print('검사할 docx가 없습니다')
         return 2
     bad = 0
-    total = {k: 0 for k in ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11']}
+    total = {k: 0 for k in ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12']}
     for f in files:
         r = check(f)
         counts = {k: len(v) for k, v in r.items()}
