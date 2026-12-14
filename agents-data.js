@@ -5671,14 +5671,16 @@
       const hasPeers = peerRows.length > 0;
       const hasReports = (e.reports || []).length > 0;
       const g = function (v) { return v ? '확인' : '미확인'; };
-      const finSrc = usd ? 'SEC XBRL 실측'
+      const finSrc = !krw ? ('SEC XBRL 실측' + (ccy === 'USD' ? '' : ' · ' + ccy))
         : (dartInfo && dartInfo.annual ? 'DART 사업보고서 실측' + (dartOk ? ' · 2경로 일치' : '') : '네이버금융 집계 · DART 미대조');
       const rows = [
         ['재무제표(3개년)', hasFin ? '확인 — ' + finSrc : '미확인 — 공시·집계에 값 없음'],
         ['재무상태표(자산·부채·자본)', hasBs ? '확인 — ' + finSrc : '미확인 — 집계에 항목 없음'],
-        ['DART 공시 원문', (dartInfo && dartInfo.annual)
-          ? '확인 — 접수 ' + dartInfo.annual.rceptNo + ' · ' + (dartCheck ? (dartCheck.status === 'match' ? '2경로 일치' : (dartCheck.status === 'diff' ? '집계 차이 ' + (dartCheck.diffCount || 0) + '칸 보정' : 'DART 단독')) : '원문 연결')
-          : '미확인 — 원문 미연결'],
+        [krw ? 'DART 공시 원문' : 'SEC 공시 원문(10-K·10-Q·20-F)', krw
+          ? ((dartInfo && dartInfo.annual)
+            ? '확인 — 접수 ' + dartInfo.annual.rceptNo + ' · ' + (dartCheck ? (dartCheck.status === 'match' ? '2경로 일치' : (dartCheck.status === 'diff' ? '집계 차이 ' + (dartCheck.diffCount || 0) + '칸 보정' : 'DART 단독')) : '원문 연결')
+            : '미확인 — 원문 미연결')
+          : ((e.fin && e.fin.cols && e.fin.cols.length) ? '확인 — SEC XBRL companyfacts' : '미확인 — 원문 미연결')],
         ['밸류에이션(시총·PER·PBR)', hasVal ? '확인 — ' + (usd ? '시세 기반 계산' : '네이버금융 집계') : '미확인'],
         ['판매 품목·제품 구성', hasProd ? '확인 — ' + (e.sourceGrade === 'primary' ? '10-K Item 1' : '네이버금융 사업보고서 요약') : '미확인 — 공시 본문 미연결'],
         ['사업 개요 문장', hasOview ? '확인 — ' + (usd ? 'SEC 10-K' : '네이버금융 기업개요') : '미확인'],
@@ -6147,7 +6149,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=42';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=43';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();

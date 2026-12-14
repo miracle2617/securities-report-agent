@@ -1228,18 +1228,22 @@
     "2026Q1": 4314,
     "2026Q2": 4335,
     "2026Q3": 4306
-   },
-   "src": "SEC companyfacts (10-Q/10-K/20-F XBRL · YTD 차분 · 환산 없음)"
+   }
   },
   "kr": {
    "companies": 2665,
-   "withQuarterlyOCF": 823,
-   "src": "OpenDART fnlttMultiAcnt + fnlttSinglAcntAll(현금흐름)"
+   "withQuarterlyOCF": 2045
   },
   "krDocs": {
-   "companies": 773,
-   "withProductOrOrders": 670,
-   "src": "DART 사업보고서 document.xml"
+   "companies": 798,
+   "withProductOrOrders": 695
+  },
+  "qaUniverse": {
+   "checked": 9135,
+   "us": 6464,
+   "kr": 2671,
+   "violations": 0,
+   "asOf": "2026-12-15"
   }
  }
 }
