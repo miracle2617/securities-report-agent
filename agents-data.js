@@ -5731,7 +5731,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=38';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=39';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -5914,6 +5914,8 @@
     /* ---- 분기 차트 (매출 막대 + 영업이익률 선) ---- */
     r.quarterChart = {
       years: periods.map(label),
+      estimated: periods.map(function () { return false; }),
+      emph: periods.length - 1,
       revenue: periods.map(function (k) { return has((q[k] || {}).rev) ? Math.round(Number(q[k].rev)) : null; }),
       opm: periods.map(function (k) { const v = opm(q[k] || {}); return has(v) ? +Number(v).toFixed(1) : null; }),
       unit: krw ? '억원' : (ccy === 'USD' ? '$M' : ccy + ' 백만'),

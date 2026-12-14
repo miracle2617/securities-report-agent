@@ -289,7 +289,7 @@
           const yF = pad.t + ph - bhF;
           const g = CFX.vbar(x, yF, bw, bhF, pad.t + ph);
           const bh = g.h, y = g.y;
-          const forecast = i >= n - 2;
+          const forecast = Array.isArray(d.estimated) ? !!d.estimated[i] : (i >= n - 2);
           if (forecast) {
             ctx.fillStyle = '#fff';
             ctx.fillRect(x, y, bw, bh);
@@ -297,7 +297,7 @@
             ctx.strokeStyle = COL.rose; ctx.lineWidth = 0.9;
             ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, Math.max(0, bh - 1));
           } else {
-            ctx.fillStyle = i === n - 3 ? barColor2 : barColor;
+            ctx.fillStyle = i === (typeof d.emph === 'number' ? d.emph : n - 3) ? barColor2 : barColor;
             ctx.fillRect(x, y, bw, bh);
           }
           const ap = CFX.a(g.p);
