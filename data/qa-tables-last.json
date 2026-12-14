@@ -152,11 +152,11 @@
   "error": null
  },
  {
-  "case": "373220",
+  "case": "036460",
   "ok": true,
   "agg": {
-   "tables": 9,
-   "overflow": 0,
+   "tables": 11,
+   "overflow": 2,
    "clip": 0,
    "pageOver": 0,
    "splits": 0,
@@ -170,8 +170,8 @@
   },
   "byWidth": {
    "390": {
-    "tables": 9,
-    "overflow": 0,
+    "tables": 11,
+    "overflow": 2,
     "clip": 0,
     "pageOver": 0,
     "splits": 0,
@@ -183,7 +183,7 @@
     "notTable": 0
    },
    "768": {
-    "tables": 9,
+    "tables": 11,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -196,7 +196,7 @@
     "notTable": 0
    },
    "1024": {
-    "tables": 9,
+    "tables": 11,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -209,7 +209,7 @@
     "notTable": 0
    },
    "1440": {
-    "tables": 9,
+    "tables": 11,
     "overflow": 0,
     "clip": 0,
     "pageOver": 0,
@@ -222,7 +222,12 @@
     "notTable": 0
    }
   },
-  "samples": {},
+  "samples": {
+   "overflow": [
+    "수주상황 — 수주총액 · 기납품액 · 수주잔고 (사업보고서 원문) [rp-table orders dense]:372",
+    "동종업계 비교 [rp-table peer]:3"
+   ]
+  },
   "error": null
  }
 ]

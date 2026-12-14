@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-14T12:31",
+ "generatedAt": "2026-12-14T13:15",
  "corpMap": 4029,
  "dartFin": 2582,
  "compared": 2585,
@@ -36,11 +36,11 @@
   }
  },
  "docs": {
-  "companies": 420,
-  "withProductMix": 326,
-  "withOrders": 144,
-  "withRd": 285,
-  "withUtil": 162
+  "companies": 620,
+  "withProductMix": 520,
+  "withOrders": 218,
+  "withRd": 446,
+  "withUtil": 258
  },
  "cash": {
   "companies": 656,
@@ -48,7 +48,7 @@
  },
  "quota": {
   "date": "2026-12-14",
-  "used": 3783,
+  "used": 3966,
   "limit": 10000
  },
  "diffSample": [
@@ -4299,7 +4299,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001619"
    },
-   "products": 0,
+   "products": 11,
    "orders": 0
   },
   "017800": {
@@ -4353,8 +4353,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260701000624"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "457190": {
    "corp_code": "01762569",
@@ -4380,7 +4380,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001027"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "031210": {
@@ -4488,7 +4488,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001268"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "139130": {
@@ -4544,8 +4544,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312000976"
    },
-   "products": 0,
-   "orders": 0
+   "products": 12,
+   "orders": 2
   },
   "007340": {
    "corp_code": "00116949",
@@ -4571,7 +4571,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312001285"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "282330": {
@@ -4625,7 +4625,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001512"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "004170": {
@@ -7252,7 +7252,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001526"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "000640": {
@@ -7279,7 +7279,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001307"
    },
-   "products": 0,
+   "products": 12,
    "orders": 0
   },
   "214320": {
@@ -7306,7 +7306,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260310003051"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "009240": {
@@ -7333,8 +7333,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001167"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "293940": {
    "corp_code": "01276594",
@@ -7398,7 +7398,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000832"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "005880": {
@@ -7446,8 +7446,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001272"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 2
   },
   "071055": {
    "corp_code": "00432102",
@@ -7544,7 +7544,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001009"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "064960": {
@@ -7646,7 +7646,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260514000698"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "094800": {
@@ -7686,7 +7686,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260325001031"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "100090": {
@@ -7713,8 +7713,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323000486"
    },
-   "products": 0,
-   "orders": 0
+   "products": 7,
+   "orders": 2
   },
   "077970": {
    "corp_code": "00480455",
@@ -7740,8 +7740,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323000690"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "036530": {
    "corp_code": "00225159",
@@ -7811,7 +7811,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001544"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "383800": {
@@ -7838,7 +7838,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001295"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "079900": {
@@ -7865,7 +7865,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000902"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "002960": {
@@ -7914,7 +7914,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260327000936"
    },
-   "products": 0,
+   "products": 10,
    "orders": 0
   },
   "006650": {
@@ -7963,8 +7963,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001134"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 2
   },
   "004690": {
    "corp_code": "00128555",
@@ -7990,8 +7990,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312000794"
    },
-   "products": 0,
-   "orders": 0
+   "products": 8,
+   "orders": 1
   },
   "005690": {
    "corp_code": "00145163",
@@ -8039,8 +8039,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001536"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "499790": {
    "corp_code": "01882845",
@@ -8066,7 +8066,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260311003399"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "058650": {
@@ -8093,8 +8093,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001415"
    },
-   "products": 0,
-   "orders": 0
+   "products": 8,
+   "orders": 2
   },
   "001530": {
    "corp_code": "00118345",
@@ -8142,8 +8142,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000753"
    },
-   "products": 0,
-   "orders": 0
+   "products": 6,
+   "orders": 1
   },
   "011810": {
    "corp_code": "00138297",
@@ -8169,8 +8169,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001638"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "017940": {
    "corp_code": "00165583",
@@ -8196,8 +8196,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001298"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "003030": {
    "corp_code": "00124197",
@@ -8223,8 +8223,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316000062"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "005810": {
    "corp_code": "00155531",
@@ -8294,7 +8294,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001337"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "025540": {
@@ -8343,8 +8343,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260220002472"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "448730": {
    "corp_code": "01688896",
@@ -8429,7 +8429,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260325001187"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "460860": {
@@ -8456,8 +8456,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260313000519"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "001500": {
    "corp_code": "00137997",
@@ -8505,8 +8505,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000995"
    },
-   "products": 0,
-   "orders": 0
+   "products": 7,
+   "orders": 2
   },
   "272450": {
    "corp_code": "00653024",
@@ -8532,7 +8532,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260318000946"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "005090": {
@@ -8559,8 +8559,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312001227"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "039130": {
    "corp_code": "00269940",
@@ -8586,7 +8586,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001345"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "003545": {
@@ -8635,7 +8635,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000659"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "161000": {
@@ -8706,8 +8706,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001588"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "004700": {
    "corp_code": "00148939",
@@ -8755,7 +8755,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001585"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "012030": {
@@ -8783,8 +8783,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001119"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "003620": {
    "corp_code": "00138242",
@@ -8832,7 +8832,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001576"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "069260": {
@@ -8925,8 +8925,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20261116001583"
    },
-   "products": 0,
-   "orders": 0
+   "products": 7,
+   "orders": 2
   },
   "114090": {
    "corp_code": "00557508",
@@ -8953,7 +8953,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260608000223"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "019170": {
@@ -8980,7 +8980,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000611"
    },
-   "products": 0,
+   "products": 8,
    "orders": 0
   },
   "001510": {
@@ -9030,8 +9030,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323000907"
    },
-   "products": 0,
-   "orders": 0
+   "products": 6,
+   "orders": 1
   },
   "090435": {
    "corp_code": "00583424",
@@ -9084,8 +9084,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001226"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "008060": {
    "corp_code": "00109189",
@@ -9111,8 +9111,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001087"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "178920": {
    "corp_code": "00767460",
@@ -9160,7 +9160,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260319001021"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "249420": {
@@ -9188,7 +9188,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000787"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "010780": {
@@ -9237,7 +9237,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001221"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "017900": {
@@ -9264,8 +9264,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000424"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "029530": {
    "corp_code": "00135795",
@@ -9291,7 +9291,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260311003722"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "003000": {
@@ -9318,7 +9318,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001273"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "005945": {
@@ -9372,7 +9372,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001343"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "002810": {
@@ -9421,8 +9421,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001183"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "145720": {
    "corp_code": "00526599",
@@ -9448,7 +9448,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260928000355"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "016590": {
@@ -9475,7 +9475,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001044"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "108320": {
@@ -9502,7 +9502,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001308"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "016610": {
@@ -9551,7 +9551,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260326000458"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "192650": {
@@ -9649,8 +9649,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260311004252"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "009160": {
    "corp_code": "00138260",
@@ -9764,7 +9764,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000870"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "009900": {
@@ -9835,7 +9835,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260313001193"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "271940": {
@@ -9884,7 +9884,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001605"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "024720": {
@@ -9911,7 +9911,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001455"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "015360": {
@@ -9938,7 +9938,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000261"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "005610": {
@@ -9966,7 +9966,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001066"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "092230": {
@@ -10015,7 +10015,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260317000736"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "005720": {
@@ -10064,8 +10064,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000948"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 1
   },
   "031430": {
    "corp_code": "00234412",
@@ -10163,7 +10163,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001313"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "005389": {
@@ -10217,8 +10217,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001573"
    },
-   "products": 0,
-   "orders": 0
+   "products": 12,
+   "orders": 2
   },
   "306200": {
    "corp_code": "01325979",
@@ -10244,8 +10244,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312000989"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "002320": {
    "corp_code": "00163512",
@@ -10293,8 +10293,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260318000447"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "060980": {
    "corp_code": "00299002",
@@ -10429,7 +10429,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260813000488"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "105630": {
@@ -10479,8 +10479,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000066"
    },
-   "products": 0,
-   "orders": 0
+   "products": 9,
+   "orders": 1
   },
   "004710": {
    "corp_code": "00157399",
@@ -10506,8 +10506,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260311004024"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "017810": {
    "corp_code": "00155355",
@@ -10534,7 +10534,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001547"
    },
-   "products": 0,
+   "products": 12,
    "orders": 0
   },
   "011760": {
@@ -10561,8 +10561,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001413"
    },
-   "products": 0,
-   "orders": 0
+   "products": 6,
+   "orders": 1
   },
   "001230": {
    "corp_code": "00114792",
@@ -10588,8 +10588,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000823"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "017390": {
    "corp_code": "00130684",
@@ -10615,7 +10615,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000625"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "001750": {
@@ -10691,8 +10691,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260313000002"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "084690": {
    "corp_code": "00539274",
@@ -14794,7 +14794,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001268"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "000490": {
@@ -20655,7 +20655,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000611"
    },
-   "products": 0,
+   "products": 8,
    "orders": 0
   },
   "007120": {
@@ -20958,7 +20958,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260327000936"
    },
-   "products": 0,
+   "products": 10,
    "orders": 0
   },
   "011090": {
@@ -21364,8 +21364,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000995"
    },
-   "products": 0,
-   "orders": 0
+   "products": 7,
+   "orders": 2
   },
   "006200": {
    "corp_code": "00159254",
@@ -21484,7 +21484,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001585"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "071950": {
@@ -21577,7 +21577,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001544"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "019685": {
@@ -21802,7 +21802,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001544"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "044380": {
@@ -22005,7 +22005,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260514000698"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "005965": {
@@ -22584,7 +22584,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000819"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "403870": {
@@ -22638,7 +22638,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000680"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "145020": {
@@ -22854,8 +22854,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260923000536"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "319660": {
    "corp_code": "01365825",
@@ -25093,7 +25093,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000665"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "445680": {
@@ -25121,8 +25121,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20261001000609"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "032190": {
    "corp_code": "00238782",
@@ -25192,8 +25192,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320001146"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "101490": {
    "corp_code": "00411048",
@@ -25242,7 +25242,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260609000370"
    },
-   "products": 0,
+   "products": 8,
    "orders": 0
   },
   "417200": {
@@ -25269,7 +25269,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260604000337"
    },
-   "products": 0,
+   "products": 10,
    "orders": 0
   },
   "024850": {
@@ -25318,8 +25318,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320001337"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 2
   },
   "090360": {
    "corp_code": "00536523",
@@ -25345,7 +25345,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312000793"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "425420": {
@@ -25394,7 +25394,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001522"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "074600": {
@@ -25443,8 +25443,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001653"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "358570": {
    "corp_code": "01351080",
@@ -25518,7 +25518,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260323001684"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "053610": {
@@ -25567,8 +25567,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316000390"
    },
-   "products": 0,
-   "orders": 0
+   "products": 12,
+   "orders": 2
   },
   "290550": {
    "corp_code": "01137903",
@@ -25594,7 +25594,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001382"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "048410": {
@@ -25620,7 +25620,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260330001311"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "033100": {
@@ -25647,8 +25647,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260602000220"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 2
   },
   "038500": {
    "corp_code": "00239639",
@@ -25674,7 +25674,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000882"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "263860": {
@@ -25701,7 +25701,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316000916"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "050890": {
@@ -25729,7 +25729,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260324000935"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "458870": {
@@ -25756,7 +25756,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000571"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "060250": {
@@ -25783,7 +25783,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000635"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "023160": {
@@ -25810,8 +25810,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000407"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "161580": {
    "corp_code": "00938721",
@@ -25837,8 +25837,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260324000644"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "041830": {
    "corp_code": "00269922",
@@ -25864,7 +25864,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001304"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "006730": {
@@ -25891,7 +25891,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000002"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "036810": {
@@ -25940,8 +25940,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260708000008"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 2
   },
   "102710": {
    "corp_code": "00530185",
@@ -25989,7 +25989,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001223"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "476060": {
@@ -26015,7 +26015,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260313000787"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "222080": {
@@ -26044,8 +26044,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20261201000254"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 1
   },
   "052400": {
    "corp_code": "00349732",
@@ -26071,7 +26071,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260311003779"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "042000": {
@@ -26098,7 +26098,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000899"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "125490": {
@@ -26218,8 +26218,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001492"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "448900": {
    "corp_code": "00765897",
@@ -26267,7 +26267,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000853"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "052020": {
@@ -26295,7 +26295,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001399"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "122640": {
@@ -26344,8 +26344,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001224"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 1
   },
   "225570": {
    "corp_code": "01096341",
@@ -26371,7 +26371,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000472"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "119850": {
@@ -26398,7 +26398,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260331003325"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "009520": {
@@ -26425,7 +26425,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260318000807"
    },
-   "products": 0,
+   "products": 10,
    "orders": 0
   },
   "376300": {
@@ -26452,7 +26452,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001246"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "046890": {
@@ -26479,7 +26479,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000003"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "030520": {
@@ -26506,7 +26506,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001305"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "219130": {
@@ -26555,7 +26555,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001498"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "490470": {
@@ -26605,8 +26605,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000890"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "213420": {
    "corp_code": "01061558",
@@ -26632,8 +26632,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001436"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "089890": {
    "corp_code": "00365934",
@@ -26731,7 +26731,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001121"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "034950": {
@@ -26780,8 +26780,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260226007165"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "456010": {
    "corp_code": "01373709",
@@ -26807,8 +26807,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260723000522"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "019210": {
    "corp_code": "00139719",
@@ -26834,7 +26834,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000988"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "015750": {
@@ -26904,7 +26904,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260313000265"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "215200": {
@@ -26932,7 +26932,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000849"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "082270": {
@@ -26981,7 +26981,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312001132"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "060720": {
@@ -27009,7 +27009,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001056"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "174900": {
@@ -27036,7 +27036,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260313000798"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "037460": {
@@ -27063,7 +27063,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000862"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "027360": {
@@ -27156,8 +27156,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320001115"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "399720": {
    "corp_code": "01364747",
@@ -27227,7 +27227,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001002"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "368770": {
@@ -27255,8 +27255,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000249"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "078160": {
    "corp_code": "00453929",
@@ -27283,7 +27283,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001247"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "101160": {
@@ -27381,7 +27381,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000593"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "092730": {
@@ -27409,7 +27409,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001522"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "099190": {
@@ -27436,7 +27436,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001657"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "214430": {
@@ -27464,8 +27464,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260313000025"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "035890": {
    "corp_code": "00219848",
@@ -27558,8 +27558,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260731000634"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "033500": {
    "corp_code": "00231105",
@@ -27608,8 +27608,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001623"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "159010": {
    "corp_code": "00561732",
@@ -27635,7 +27635,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001408"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "013030": {
@@ -27662,8 +27662,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260312001217"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 1
   },
   "044490": {
    "corp_code": "00186799",
@@ -27690,8 +27690,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260318001708"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "093520": {
    "corp_code": "00596677",
@@ -27767,7 +27767,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260319001000"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "203650": {
@@ -27816,7 +27816,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000352"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "486990": {
@@ -27842,8 +27842,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323000987"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 2
   },
   "170920": {
    "corp_code": "00866062",
@@ -27891,8 +27891,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001292"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "078340": {
    "corp_code": "00476498",
@@ -27919,7 +27919,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320001410"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "077360": {
@@ -27995,8 +27995,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000236"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "332570": {
    "corp_code": "01015160",
@@ -28022,7 +28022,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260701000606"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "036800": {
@@ -28071,8 +28071,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000110"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 2
   },
   "095660": {
    "corp_code": "00628860",
@@ -28098,7 +28098,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001284"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "025980": {
@@ -28125,7 +28125,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260311003981"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "389500": {
@@ -28152,8 +28152,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260323000721"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "003800": {
    "corp_code": "00140052",
@@ -28179,7 +28179,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260309001785"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "455900": {
@@ -28206,7 +28206,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260323000858"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "354320": {
@@ -28256,7 +28256,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000649"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "073490": {
@@ -28284,7 +28284,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260325001192"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "278280": {
@@ -28311,7 +28311,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001138"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "054950": {
@@ -28338,8 +28338,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001116"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "138080": {
    "corp_code": "00571483",
@@ -28365,8 +28365,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001159"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "199800": {
    "corp_code": "00547510",
@@ -28392,7 +28392,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001030"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "025320": {
@@ -28419,8 +28419,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001595"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "078020": {
    "corp_code": "00330424",
@@ -28468,7 +28468,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001624"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "079370": {
@@ -28517,8 +28517,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260407001497"
    },
-   "products": 0,
-   "orders": 0
+   "products": 12,
+   "orders": 1
   },
   "394800": {
    "corp_code": "01506617",
@@ -28544,8 +28544,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323000161"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 1
   },
   "206650": {
    "corp_code": "00927558",
@@ -28571,8 +28571,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260317000832"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "089010": {
    "corp_code": "00371485",
@@ -28598,7 +28598,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000934"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "041190": {
@@ -28669,8 +28669,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260617000463"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "234340": {
    "corp_code": "00763701",
@@ -28696,7 +28696,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001380"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "101730": {
@@ -28723,7 +28723,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001649"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "017890": {
@@ -28772,7 +28772,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001036"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "107640": {
@@ -28799,7 +28799,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000730"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "064260": {
@@ -28826,7 +28826,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000938"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "389470": {
@@ -28853,8 +28853,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001390"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "078350": {
    "corp_code": "00488989",
@@ -28902,7 +28902,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000744"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "060280": {
@@ -28956,7 +28956,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000896"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "047920": {
@@ -29010,7 +29010,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001497"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "069510": {

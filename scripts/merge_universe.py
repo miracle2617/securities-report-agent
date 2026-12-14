@@ -360,6 +360,11 @@ def main():
             if k in ('industryPeers', 'peerWhy', 'peerBasis') and not cur.get('curated'):
                 cur[k] = v
                 continue
+            if k == 'dart':
+                # DART 실측 블록은 수집분이 늘 때마다 최신으로 교체한다(빈 칸만 채우면 갱신이 안 됨)
+                if v:
+                    cur['dart'] = v
+                continue
             if k == 'fin':
                 # DART 사업보고서로 교차검증·보정한 재무는 공식 기준이므로 우선한다
                 if (v or {}).get('dartRceptNo') or fin_score(v) > fin_score(cur.get('fin')):

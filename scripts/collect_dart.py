@@ -1126,7 +1126,8 @@ def step_intel(max_items=8):
                 if (it['t'], it['d']) in dart_items_key:
                     continue
                 items.append({'y': '공시', 'c': KIND_CAT.get(it.get('k'), '기타'), 'd': it['d'],
-                              's': 'DART 전자공시', 't': it['t'], 'u': VIEWER + it['r'], 'r': it['r']})
+                              's': 'DART 전자공시', 't': re.sub(r'(\s*(…|\.\.\.))\s*$', '', it['t']).strip(),
+                              'u': VIEWER + it['r'], 'r': it['r']})
                 n_add += 1
             items.sort(key=lambda x: str(x.get('d') or ''), reverse=True)
             # 뉴스는 남기고 공시는 최신 몇 건만

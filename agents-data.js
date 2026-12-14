@@ -4041,7 +4041,7 @@
     if (SRS.sectorData[key] !== undefined) return Promise.resolve(SRS.sectorData[key]);
     if (SRS.sectorLoading[key]) return SRS.sectorLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/sectors/' + market + '/' + SRS.sectorBucket(key) + '.json?v=30';
+    const url = 'data/sectors/' + market + '/' + SRS.sectorBucket(key) + '.json?v=34';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -4139,7 +4139,8 @@
       columns: ['일자', '구분', '수주·계약 내용(원문 제목)', '출처'],
       rows: od.map(function (o) {
         /* 원문 제목의 말줄임표(…) 뒤에서 줄이 끊기지 않도록 공백을 넣는다(글자는 그대로) */
-        const t = String(o[2] || '').replace(/\s*…\s*/g, ' … ').replace(/\s+/g, ' ').trim();
+        const t = String(o[2] || '').replace(/\s*…\s*/g, ' … ').replace(/\s+/g, ' ').trim()
+          .replace(/\s*…$/, '').replace(/\.{2,}$/, '').trim();
         return [o[0] || '—', o[1] || '', t, o[3] || ''];
       }),
       links: od.map(function (o) { return { t: o[2] || '', u: o[4] || '' }; }),
@@ -4212,7 +4213,7 @@
     if (SRS.intelLoading[key]) return SRS.intelLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
     const b = SRS.intelBucket(key);
-    const url = 'data/intel/' + market + '/' + b + '.json?v=33';
+    const url = 'data/intel/' + market + '/' + b + '.json?v=34';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
