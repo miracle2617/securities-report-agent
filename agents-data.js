@@ -5682,8 +5682,8 @@
             : '미확인 — 원문 미연결')
           : ((e.fin && e.fin.cols && e.fin.cols.length) ? '확인 — SEC XBRL companyfacts' : '미확인 — 원문 미연결')],
         ['밸류에이션(시총·PER·PBR)', hasVal ? '확인 — ' + (usd ? '시세 기반 계산' : '네이버금융 집계') : '미확인'],
-        ['판매 품목·제품 구성', hasProd ? '확인 — ' + (e.sourceGrade === 'primary' ? '10-K Item 1' : '네이버금융 사업보고서 요약') : '미확인 — 공시 본문 미연결'],
-        ['사업 개요 문장', hasOview ? '확인 — ' + (usd ? 'SEC 10-K' : '네이버금융 기업개요') : '미확인'],
+        ['판매 품목·제품 구성', hasProd ? '확인 — ' + (krw ? (e.sourceGrade === 'primary' ? '10-K Item 1' : '네이버금융 사업보고서 요약') : '20-F Item 4·회사 IR') : '미확인 — 공시 본문 미연결'],
+        ['사업 개요 문장', hasOview ? '확인 — ' + (krw ? '네이버금융 기업개요' : 'SEC 10-K/20-F·회사 IR') : '미확인'],
         ['동종업계 피어', hasPeers ? '확인 — ' + (e.peerBasis === 'naver-industry' ? '네이버금융 동일업종' : '제품 겹침 기준') : '미확인'],
         ['실측 뉴스·공시', (e.intelRealCount || 0) ? '확인 — ' + (e.intelRealCount || 0) + '건(수집 완료 후 표시)' : '수집 결과 반영']
       ];
@@ -6149,7 +6149,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=43';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=44';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
