@@ -6119,7 +6119,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=40';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=41';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
