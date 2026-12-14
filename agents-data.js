@@ -5723,7 +5723,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=35';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=36';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -5788,7 +5788,7 @@
       let l2 = req.map(function (q) { return pk(Y, q); }).filter(function (k) { return keys.indexOf(k) >= 0; });
       const nxt = String(Number(Y) + 1);
       keys.forEach(function (k) { if (k.slice(0, 4) === nxt && l2.length < 8) l2.push(k); });
-      if (l2.length > 6) l2 = l2.slice(0, 4).concat(l2.slice(-2));   /* 기준연도 4분기 + 최신 2분기 */
+      if (l2.length > 7) l2 = l2.slice(0, 4).concat(l2.slice(-3));   /* 기준연도 4분기 + 최신 3분기 */
       if (l2.length) list = l2;
     } else if (req.length) {
       const base = year || keys[keys.length - 1].slice(0, 4);
@@ -5961,9 +5961,21 @@
           (has(opm(lastRec)) ? ', 영업이익률 ' + pc(opm(lastRec)) : '') + ' (분기 실측)';
       }
     }
-    r.dataBadge = (r.dataBadge || '') + (r.dataBadge ? ' · ' : '') + (krw ? 'DART 분기 실측' : 'SEC 분기 실측');
+    /* 헤더 배지·면책 문구도 분기 실측 기준으로 바꾼다 (연간 열은 집계·추정임을 함께 밝힌다) */
+    const periodTxt = label(periods[0]) + '~' + label(last);
+    r.dataBadge = (krw ? 'DART 분기 실측' : 'SEC 분기 실측') + ' · ' + periodTxt;
+    r.sourceNotice = r.sourceNotice || {};
+    r.sourceNotice.kind = 'real';
+    r.sourceNotice.text = (krw ? 'DART 전자공시 분기보고서 주요계정' : 'SEC EDGAR 10-Q·10-K XBRL') +
+      '에서 뽑은 ' + periodTxt + ' 분기 실측입니다. 연간 열과 전망치는 집계·내장 추정이며, 값이 없는 칸은 미확인(—)으로 두었습니다.';
     r.prov = r.prov || {};
     r.prov.financial = r.prov.financial || {};
+    r.prov.financial.kind = krw ? 'filing' : 'sec';
+    r.prov.financial.verified = true;
+    r.prov.financial.label = krw ? 'DART 분기 실측' : 'SEC 분기 실측';
+    r.prov.financial.asOf = periodTxt;
+    r.prov.financial.note = '분기 손익·재무상태·현금흐름은 ' + (krw ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측') +
+      ', 연간 열은 ' + (krw ? '네이버금융 집계·내장 추정' : 'SEC 10-K 실측') + '입니다. 4Q는 연간−9M 파생입니다.';
     r.prov.financial.quarter = {
       label: krw ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측',
       periods: periods, unit: unit,
