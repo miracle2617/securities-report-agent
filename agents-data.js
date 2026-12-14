@@ -2046,8 +2046,16 @@
       return [{ market: true }, { chart: 'segments' }, { segmentTrend: true }, { region: true }, { chain: true }, { flow: true }, { pull: true }];
     }
     if (key === 'financial') {
-      return [{ chart: 'annual' }, { table: 'key' }, { table: 'quarter' }, { cost: true }, { balance: true }, { kpis: true },
+      const rest = [{ chart: 'annual' }, { table: 'key' }, { cost: true }, { balance: true }, { kpis: true },
         { chart: 'cash' }, { returnTable: true }, { valuation: true }, { consensus: true }, { pull: true }];
+      if (!r || !r.quarterTable) return rest;
+      /* 실측 분기 표·차트·상세 3표를 재조판 뒤에도 유지한다 */
+      const qb = [];
+      if (r.quarterChart && (r.quarterChart.revenue || []).some(function (v) { return v !== null && v !== undefined && isFinite(v); })) qb.push({ chart: 'quarter' });
+      qb.push({ table: 'quarter' });
+      if ((r.quarterDetail || []).length) qb.push({ quarterDetail: true });
+      if (r.quarterMeta && r.quarterMeta.focused) return qb.concat(rest);
+      return [rest[0]].concat(qb, rest.slice(1));
     }
     if (key === 'products') {
       return [{ table: 'product' }, { chart: 'price' }, { brand: true }, { lineage: true }, { pull: true }];
@@ -5723,7 +5731,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=37';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=38';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -5898,7 +5906,7 @@
     }
     r.quarterDetail = detail;
     r.quarterMeta = {
-      periods: periods, latest: last, unit: unit,
+      periods: periods, latest: last, unit: unit, focused: !!(parsed && parsed.isQuarterFocused),
       source: krw ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측',
       prev: prev, yoy: yoyKey
     };
