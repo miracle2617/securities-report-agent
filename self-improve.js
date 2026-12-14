@@ -15,14 +15,18 @@
   const LS = 'ers:selfimprove:v1';
 
   const GATES = [
-    { id: 'numbers', name: '수치 교차검증 일치율', w: 18 },
-    { id: 'sources', name: '출처 연결률', w: 14 },
-    { id: 'sector', name: '섹터 KPI·수주 반영도', w: 10 },
-    { id: 'logic', name: '논리·시나리오 일관성', w: 12 },
-    { id: 'tables', name: '표·차트 구조 정합성', w: 16 },
-    { id: 'missing', name: '미확인·결측 사유 명시', w: 12 },
-    { id: 'density', name: '문장 밀도·중복', w: 8 },
-    { id: 'enrich', name: '데이터 보강·교차검증', w: 10 }
+    { id: 'numbers', name: '수치 교차검증 일치율', w: 16 },
+    { id: 'units', name: '단위 표기·통화 정합성', w: 8 },
+    { id: 'arith', name: '산술 항등식(자산=부채+자본)', w: 4 },
+    { id: 'template', name: '상투어·노이즈 문장', w: 4 },
+    { id: 'sources', name: '출처 연결률', w: 12 },
+    { id: 'sector', name: '섹터 KPI·수주 반영도', w: 8 },
+    { id: 'logic', name: '논리·시나리오 일관성', w: 10 },
+    { id: 'tables', name: '표·차트 구조 정합성', w: 14 },
+    { id: 'missing', name: '미확인·결측 사유 명시', w: 10 },
+    { id: 'density', name: '문장 밀도·중복', w: 6 },
+    { id: 'enrich', name: '데이터 보강·교차검증', w: 5 },
+    { id: 'peer', name: '피어 비교 정합성', w: 3 }
   ];
 
   function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
@@ -143,6 +147,8 @@
     (r.valuation && r.valuation.rows || []).forEach((row) => add(row[1]));
     (r.scenarios || []).forEach((s) => { add(s.value); add(String(s.label || '').replace(/[^0-9.]/g, '')); });
     (r.kpiStrip || []).forEach((k) => add(String(k.sub || '').replace(/[^0-9.]/g, '')));
+    /* 문체 보강(SRS.analystVoice)이 표에서 파생해 인용한 값 — 표·지표에서 계산된 값만 담긴다 */
+    (r.derived || []).forEach(add);
     return vals;
   }
 
@@ -347,7 +353,122 @@
     return { score: clamp(score), defects, detail: e ? ('품목 ' + (e.pd || 0) + ' · 재무 ' + (e.fq || 0) + ' · 경쟁력 ' + (e.cp || 0)) : '보강 데이터 미적용' };
   }
 
-  const FN = { numbers: gateNumbers, sources: gateSources, sector: gateSector, logic: gateLogic, tables: gateTables, missing: gateMissing, density: gateDensity, enrich: gateEnrich };
+  /* ---- 단위·통화 정합성 ------------------------------------------------ */
+  function gateUnits(r) {
+    const cur = String((r.company && r.company.currency) || 'KRW').toUpperCase();
+    const tok = cur === 'KRW' ? /억원|조원|백만원|원\)/ : cur === 'USD' ? /\$M|\$B|USD/ : new RegExp(cur + '\\s*백만|' + cur);
+    const foreign = cur === 'KRW' ? /\$M|\$B|EUR\s*\d|DKK\s*\d/
+      : cur === 'USD' ? /[0-9]\s*억원|조원|EUR\s*[0-9]|[0-9]\s*DKK/
+      : /[0-9]\s*억원|조원|\$[0-9]/;
+    const defects = [];
+    let moneyTables = 0, declared = 0, mixed = 0;
+    tableList(r).forEach(({ key, t }) => {
+      const rows = (t.rows || []).filter(Array.isArray);
+      const flat = rows.flat().join(' ').replace(/\s+/g, ' ');
+      const labels = rows.map((x) => x[0] || '').join(' ');
+      const isMoney = tok.test(flat) || /매출|영업이익|자산|부채|자본|현금/.test(labels);
+      if (!isMoney) return;
+      moneyTables++;
+      if (/EPS|주당|DPS/.test(labels)) return;
+      if (foreign.test(flat)) { mixed++; defects.push({ gate: 'units', msg: (t.title || key) + ' 표에 다른 통화 표기', fix: 'fixUnits' }); }
+      const note = String(t.note || '') + ' ' + String(t.unit || '') + ' ' + labels;
+      if (tok.test(note)) declared++;
+      else defects.push({ gate: 'units', msg: (t.title || key) + ' 표에 단위 표기 없음', fix: 'fixUnits', key: key });
+    });
+    ['chart1', 'quarterChart', 'cashflow', 'segments'].forEach((k) => {
+      const o = r[k];
+      if (!o || !o.unit) return;
+      const u = String(o.unit);
+      const ok = cur === 'KRW' ? /억원|조원/.test(u) : cur === 'USD' ? /\$M|\$B|USD/.test(u) : u.indexOf(cur) >= 0;
+      if (!ok) defects.push({ gate: 'units', msg: k + ' 단위 ' + u + ' ≠ 보고 통화 ' + cur, fix: 'fixUnits', key: k });
+    });
+    const score = moneyTables ? clamp(100 - mixed * 25 - (moneyTables - declared) * 12) : 100;
+    return { score, defects, detail: '금액 표 ' + moneyTables + ' · 단위 표기 ' + declared + ' · 혼입 ' + mixed };
+  }
+
+  /* ---- 산술 항등식 ------------------------------------------------------ */
+  function gateArith(r) {
+    const defects = [];
+    let checked = 0, ok = 0;
+    const kToNum = (s) => {
+      const t = String(s === null || s === undefined ? '' : s);
+      let total = 0, hit = false;
+      const jo = t.match(/([-−]?[\d,.]+)\s*조/), eok = t.match(/([-−]?[\d,.]+)\s*억/);
+      if (jo) { total += parseFloat(jo[1].replace(/,/g, '')) * 10000; hit = true; }
+      if (eok) { total += parseFloat(eok[1].replace(/,/g, '')); hit = true; }
+      return hit ? total : null;
+    };
+    const seen = new Set();
+    tableList(r).forEach(({ key, t }) => {
+      const rows = (t.rows || []).filter(Array.isArray);
+      const find = (rx) => rows.filter((x) => rx.test(String(x[0] || '').trim()))[0];
+      const a = find(/^자산\s*총계$/), l = find(/^부채\s*총계$/), e = find(/^자본\s*총계$/);
+      if (!a || !l || !e) return;
+      for (let ci = 1; ci < a.length; ci++) {
+        const av = kToNum(a[ci]), lv = kToNum(l[ci]), ev = kToNum(e[ci]);
+        if (av === null || lv === null || ev === null) continue;
+        checked++;
+        if (Math.abs(av - (lv + ev)) <= Math.max(1.5, Math.abs(av) * 0.004)) ok++;
+        else { defects.push({ gate: 'arith', msg: (t.title || key) + ' ' + t.columns[ci] + ' 자산≠부채+자본', fix: 'fixArith' }); break; }
+      }
+      seen.add(key);
+    });
+    const score = checked ? clamp((ok / checked) * 100) : 100;
+    return { score, defects, detail: '항등식 ' + ok + '/' + checked };
+  }
+
+  /* ---- 상투어·노이즈 ---------------------------------------------------- */
+  function gateTemplate(r) {
+    const NOISE = /공통 사업 키워드|연결조정|영위함|설립된|있으며\s*[,.]|보유한\s*[,.]|미상|TBD/i;
+    const defects = [];
+    let hits = 0, total = 0;
+    const texts = [];
+    (r.sections || []).forEach((s) => (s.paragraphs || []).forEach((p) => texts.push(String(p))));
+    (r.summary || []).forEach((s) => texts.push(String(s.body || '')));
+    texts.push(String(r.deck || ''), String(r.subhead || ''), String(r.conclusion && r.conclusion.body || ''));
+    tableList(r).forEach(({ t }) => { if (t.note) texts.push(String(t.note)); (t.rows || []).forEach((row) => Array.isArray(row) && row.forEach((c) => texts.push(String(c)))); });
+    texts.forEach((t) => {
+      total++;
+      if (NOISE.test(t)) { hits++; }
+    });
+    tableList(r).forEach(({ key, t }) => {
+      (t.rows || []).forEach((row) => Array.isArray(row) && row.forEach((c) => {
+        const s2 = String(c);
+        if (/…$|\.\.\.$/.test(s2)) { hits++; defects.push({ gate: 'template', msg: (t.title || key) + ' 말줄임 셀', fix: 'fixTemplate' }); }
+      }));
+    });
+    if (hits) defects.unshift({ gate: 'template', msg: '상투어·노이즈 ' + hits + '건 (공통 사업 키워드·조사 파편·말줄임)', fix: 'fixTemplate' });
+    const score = clamp(100 - hits * 8);
+    return { score, defects, detail: '검사 ' + total + '문장 · 노이즈 ' + hits };
+  }
+
+  /* ---- 피어 비교 정합성 ------------------------------------------------- */
+  function gatePeer(r) {
+    const t = r.peerTable;
+    if (!t || !(t.rows || []).length) return { score: 60, defects: [{ gate: 'peer', msg: '동종업계 비교표 없음', fix: 'fixPeer' }], detail: '피어 없음' };
+    const cur = String((r.company && r.company.currency) || 'KRW').toUpperCase();
+    const head = (t.columns || []).join(' ');
+    const defects = [];
+    let bad = 0;
+    const capIdx = (t.columns || []).findIndex((c) => /시가총액/.test(c));
+    if (capIdx > 0) {
+      const foreign = cur === 'KRW' ? /\$/ : cur === 'USD' ? /억원|조원/ : /\$|억원|조원/;
+      const caps = t.rows.map((row) => String(row[capIdx] || ''));
+      if (caps.filter((x) => x && x !== '—').some((x) => foreign.test(x))) { bad++; defects.push({ gate: 'peer', msg: '피어 시가총액 통화 혼합', fix: 'fixPeer' }); }
+    }
+    const names = t.rows.map((row) => String(row[0] || ''));
+    const noise = names.filter((n) => /\b(Inc|Corp|Corporation|plc|Ltd|Limited|Co\.|AG|SE|N\.V\.|S\.A\.|Holdings)\b/.test(n));
+    if (noise.length) { bad++; defects.push({ gate: 'peer', msg: '피어 이름 법인 접미사 ' + noise.length + '건', fix: 'fixPeer' }); }
+    const emptyCells = t.rows.slice(1).flat().filter((c) => String(c) === '—' || String(c) === '').length;
+    const cells = Math.max(1, (t.rows.length - 1) * Math.max(1, t.columns.length - 1));
+    if (emptyCells / cells > 0.6) { bad++; defects.push({ gate: 'peer', msg: '피어 표 결측 ' + Math.round(emptyCells / cells * 100) + '%', fix: 'fixPeer' }); }
+    const score = clamp(100 - bad * 25);
+    return { score, defects, detail: '피어 ' + (t.rows.length - 1) + '개사 · 결측 ' + Math.round(emptyCells / cells * 100) + '%' };
+  }
+
+  const FN = { numbers: gateNumbers, units: gateUnits, arith: gateArith, template: gateTemplate,
+    peer: gatePeer, sources: gateSources, sector: gateSector, logic: gateLogic, tables: gateTables,
+    missing: gateMissing, density: gateDensity, enrich: gateEnrich };
 
   function audit(r) {
     const gates = GATES.map((g) => {
@@ -501,8 +622,99 @@
     return n > 0;
   }
 
+  function fixUnits(r) {
+    let n = 0;
+    const cur = String((r.company && r.company.currency) || 'KRW').toUpperCase();
+    const short = cur === 'KRW' ? '억원' : cur === 'USD' ? '$M' : cur + ' 백만';
+    tableList(r).forEach(({ key, t }) => {
+      if (!t || !t.rows || !t.rows.length) return;
+      const labels = t.rows.filter(Array.isArray).map((x) => x[0] || '').join(' ');
+      if (!/매출|영업이익|자산|부채|자본|현금/.test(labels)) return;
+      const note = String(t.note || '');
+      if (!note.match(new RegExp(short.replace(/[$]/g, '\\$')))) {
+        t.note = (note ? note.replace(/\s*$/, ' ') : '') + '단위 ' + short + '.';
+        n++;
+      }
+    });
+    const fixC = (o) => {
+      if (!o || !o.unit) return;
+      const u = String(o.unit);
+      const ok = cur === 'KRW' ? /억원|조원/.test(u) : cur === 'USD' ? /\$M|\$B|USD/.test(u) : u.indexOf(cur) >= 0;
+      if (!ok) { o.unit = short; n++; }
+    };
+    fixC(r.chart1); fixC(r.quarterChart); fixC(r.segments); fixC(r.cashflow);
+    /* 통화가 섞인 시가총액 열은 비운다 */
+    const t = r.peerTable;
+    if (t && (t.columns || []).length) {
+      const capIdx = t.columns.findIndex((c) => /시가총액/.test(c));
+      if (capIdx > 0) {
+        const foreign = cur === 'KRW' ? /\$/ : cur === 'USD' ? /억원|조원/ : /\$|억원|조원/;
+        const caps = t.rows.map((row) => String(row[capIdx] || ''));
+        if (caps.filter((x) => x && x !== '—').some((x) => foreign.test(x))) {
+          t.rows.forEach((row) => { if (foreign.test(String(row[capIdx] || ''))) row[capIdx] = '—'; });
+          t.note = (t.note || '') + ' 시가총액은 비교 기업의 보고 통화가 달라 표시하지 않았습니다.';
+          n++;
+        }
+      }
+    }
+    return n > 0;
+  }
+
+  function fixArith(r) {
+    if (window.SRS && window.SRS.fixBalance) {
+      const before = JSON.stringify((r.balanceTable || {}).rows || []);
+      window.SRS.fixBalance(r);
+      r.__av = 0;   /* 문체 보강이 부채 값을 다시 인용할 수 있게 */
+      if (window.SRS.analystVoice) window.SRS.analystVoice(r, true);
+      return JSON.stringify((r.balanceTable || {}).rows || []) !== before;
+    }
+    return false;
+  }
+
+  function fixTemplate(r) {
+    let n = 0;
+    const clean = (t) => {
+      let x = String(t);
+      const before = x;
+      x = x.replace(/공통 사업 키워드\s*:[^.]*\.?/g, '');
+      x = x.replace(/\s{2,}/g, ' ').replace(/\.\s*\./g, '.').trim();
+      x = x.replace(/…$/, '');
+      if (x !== before) n++;
+      return x;
+    };
+    (r.sections || []).forEach((s2) => { s2.paragraphs = (s2.paragraphs || []).map(clean); });
+    (r.summary || []).forEach((m) => { m.body = clean(m.body); });
+    if (r.deck) r.deck = clean(r.deck);
+    tableList(r).forEach(({ t }) => {
+      if (t.note) t.note = clean(t.note);
+      (t.rows || []).forEach((row) => Array.isArray(row) && row.forEach((c, i) => { row[i] = clean(c); }));
+    });
+    return n > 0;
+  }
+
+  function fixPeer(r) {
+    const t = r.peerTable;
+    if (!t) return false;
+    let n = 0;
+    const strip = (name) => String(name)
+      .replace(/\b(Inc\.?|Corp\.?|Corporation|plc|PLC|Ltd\.?|Limited|Co\.|Company|AG|SE|N\.V\.|NV|S\.A\.|SA|Holdings?|Group)\b/g, '')
+      .replace(/\s{2,}/g, ' ').trim() || String(name);
+    t.rows.forEach((row) => {
+      const nm = strip(row[0]);
+      if (nm !== row[0]) { row[0] = nm; n++; }
+    });
+    const cur = String((r.company && r.company.currency) || 'KRW').toUpperCase();
+    const capIdx = (t.columns || []).findIndex((c) => /시가총액/.test(c));
+    if (capIdx > 0) {
+      const foreign = cur === 'KRW' ? /\$/ : cur === 'USD' ? /억원|조원/ : /\$|억원|조원/;
+      t.rows.forEach((row) => { if (foreign.test(String(row[capIdx] || ''))) { row[capIdx] = '—'; n++; } });
+    }
+    return n > 0;
+  }
+
   const FIX = { fixNumbers: fixNumbers, fixSources: fixSources, fixSector: fixSector, fixLogic: fixLogic,
-    fixTables: fixTables, fixMissing: fixMissing, fixDensity: fixDensity, fixEnrich: fixEnrich };
+    fixTables: fixTables, fixMissing: fixMissing, fixDensity: fixDensity, fixEnrich: fixEnrich,
+    fixUnits: fixUnits, fixArith: fixArith, fixTemplate: fixTemplate, fixPeer: fixPeer };
 
   function applyFixes(r, defects) {
     const done = [];

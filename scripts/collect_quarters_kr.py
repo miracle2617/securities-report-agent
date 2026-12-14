@@ -312,7 +312,18 @@ def priority(kr, limit):
     return [r['code'] for r in rows[:limit]]
 
 
-def step_cash(limit=300, workers=6):
+def cache_only(name):
+    """API 호출 없이 캐시된 원응답만 읽는다(중단 후 재개용)."""
+    cp = D._cache_path(name)
+    if not os.path.exists(cp):
+        return None
+    try:
+        return json.loads(open(cp, encoding='utf-8').read())
+    except Exception:
+        return None
+
+
+def step_cash(limit=300, workers=6, merge_only=False):
     key = D.dart_key()
     cmap = D.load_corp_map()['map']
     kr = json.load(open(os.path.join(DATA, 'companies-kr.json'), encoding='utf-8'))
@@ -344,6 +355,12 @@ def step_cash(limit=300, workers=6):
     def work(job):
         code, corp, fs, year, reprt = job
         for f in ([fs] if fs else []) + ['CFS', 'OFS']:
+            if merge_only:
+                d = cache_only('qcf-%s-%s-%s-%s' % (year, reprt, corp, f))
+                rows = (d or {}).get('list') or []
+                if rows:
+                    return code, (year, reprt), cf_of(rows)
+                continue
             d = D.api_json('fnlttSinglAcntAll.json',
                            {'crtfc_key': key, 'corp_code': corp, 'bsns_year': year,
                             'reprt_code': reprt, 'fs_div': f},
@@ -416,6 +433,7 @@ def main():
     ap.add_argument('--step', default='multi', choices=['multi', 'cash', 'all'])
     ap.add_argument('--batches', type=int, default=0)
     ap.add_argument('--cash-limit', type=int, default=300)
+    ap.add_argument('--merge-only', action='store_true')
     ap.add_argument('--max-calls', type=int, default=0)
     args = ap.parse_args()
     if args.max_calls:
@@ -423,7 +441,7 @@ def main():
     if args.step in ('multi', 'all'):
         step_multi(args.batches or None)
     if args.step in ('cash', 'all'):
-        step_cash(args.cash_limit)
+        step_cash(args.cash_limit, merge_only=args.merge_only)
 
 
 if __name__ == '__main__':

@@ -32,11 +32,12 @@ def load():
     return json.loads(raw[raw.index('{'):raw.rindex(';')])
 
 
-def close(a, b, tol):
+def close(a, b, tol, abs_tol=1.5):
+    """상대오차 tol 이내이거나, 절대차가 abs_tol(표시 반올림 단위) 이내면 통과."""
     if a is None or b is None:
         return None
     base = max(abs(a), abs(b), 1e-9)
-    return abs(a - b) / base <= tol
+    return abs(a - b) / base <= tol or abs(a - b) <= abs_tol
 
 
 def last(arr):
@@ -127,11 +128,79 @@ def check_us(tic, u, log):
     return checked, fails, warns
 
 
+def fix_all(doc):
+    """실측값 안에서만 보정한다(새 숫자를 만들지 않는다).
+      · KR: 자산·자본이 있으면 부채 = 자산 − 자본 (표의 항등식과 같은 규칙)
+      · US: PER·PBR = 시가총액 ÷ 순이익·자본 (값이 이상하면 미확인 null)
+    """
+    n = {'krBal': 0, 'usPer': 0, 'usPbr': 0, 'null': 0}
+    for code, e in (doc.get('companies') or {}).items():
+        f = e.get('fin') or {}
+        cols = f.get('cols') or []
+        A, L, E = f.get('assets') or [], f.get('liab') or [], f.get('equity') or []
+        for i in range(min(len(cols or []), len(A))):
+            if str(cols[i]).endswith('E'):
+                continue
+            a, l, q = A[i], L[i] if i < len(L) else None, E[i] if i < len(E) else None
+            if a is None or q is None:
+                continue
+            if l is None or abs(a - (l + q)) > max(1.5, abs(a) * 0.015):
+                while len(L) <= i:
+                    L.append(None)
+                L[i] = round(a - q, 2)
+                n['krBal'] += 1
+        if L:
+            f['liab'] = L
+    for tic, u in (doc.get('usAll') or {}).items():
+        val = u.get('val') or {}
+        f = u.get('fin') or {}
+        cap = val.get('marketCapUsd')
+        net, eq = None, None
+        for v in reversed(f.get('net') or []):
+            if v not in (None, 0):
+                net = v
+                break
+        for v in reversed(f.get('equity') or []):
+            if v not in (None, 0):
+                eq = v
+                break
+        if cap and net and net > 0:
+            per = round(cap / (net * 1e6), 2)
+            if 0 < per < 300:
+                if val.get('per') is None or abs(per - val['per']) / max(abs(val['per']), 1e-9) > 0.15:
+                    val['per'] = per
+                    n['usPer'] += 1
+            elif val.get('per') is not None:
+                val['per'] = None
+                n['null'] += 1
+        if eq is not None and eq <= 0:
+            if val.get('pbr') is not None:
+                val['pbr'] = None
+                n['null'] += 1
+        elif cap and eq and eq > 0:
+            pbr = round(cap / (eq * 1e6), 2)
+            if 0 < pbr < 100:
+                if val.get('pbr') is None or abs(pbr - val['pbr']) / max(abs(val['pbr']), 1e-9) > 0.15:
+                    val['pbr'] = pbr
+                    n['usPbr'] += 1
+            elif val.get('pbr') is not None:
+                val['pbr'] = None
+                n['null'] += 1
+        u['val'] = val
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--fix', action='store_true', help='실패 값은 null로 비운다(화면에서 미확인 처리)')
+    ap.add_argument('--fix', action='store_true', help='실측값 안에서만 보정한다(부채=자산−자본, PER·PBR 재계산)')
     args = ap.parse_args()
     doc = load()
+    if getattr(args, 'fix', False):
+        n = fix_all(doc)
+        raw0 = open(DATA, encoding='utf-8').read()
+        head = raw0[:raw0.index('window.SRS_REAL=')]
+        open(DATA, 'w', encoding='utf-8').write(head + 'window.SRS_REAL=' + json.dumps(doc, ensure_ascii=False, separators=(',', ':')) + ';\n')
+        print(json.dumps({'fixed': n}, ensure_ascii=False))
     comp = doc.get('companies') or {}
     us = doc.get('usAll') or {}
     res = {'kr': {'companies': 0, 'withFinancials': 0, 'checkedValues': 0, 'passed': 0, 'failed': 0, 'warned': 0},

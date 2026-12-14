@@ -3148,6 +3148,8 @@
   function finalizeRun(report) {
     /* 어떤 경로로 만들어졌든 실측 인텔리전스 배지를 마지막에 한 번 더 맞춘다 */
     try { if (SRS.intelBadge) SRS.intelBadge(report); } catch (e) { /* noop */ }
+    /* 애널리스트 문체 보강 — 자가 개선 채점 직전에 실측 수치만 인용해 문단을 붙인다 */
+    try { if (SRS.analystVoice) SRS.analystVoice(report, true); } catch (e) { /* noop */ }
     /* 재조판(applySnapshot·editorialFor)으로 deep.prod가 새로 만들어졌으면 보강 설명을 다시 채운다 */
     try { if (SRS.applyEnrichmentDeep) SRS.applyEnrichmentDeep(report); } catch (e) { /* noop */ }
     /* ---------- 재귀적 자가 개선: 8게이트 채점 → 자동 교정 → 재채점(최대 3패스) ---------- */
