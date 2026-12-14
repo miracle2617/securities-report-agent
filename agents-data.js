@@ -5723,7 +5723,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=36';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=37';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -5972,7 +5972,7 @@
     r.prov.financial = r.prov.financial || {};
     r.prov.financial.kind = krw ? 'filing' : 'sec';
     r.prov.financial.verified = true;
-    r.prov.financial.label = krw ? 'DART 분기 실측' : 'SEC 분기 실측';
+    r.prov.financial.label = krw ? '분기 DART 실측 · 연간 추정' : 'SEC 분기·연간 실측';
     r.prov.financial.asOf = periodTxt;
     r.prov.financial.note = '분기 손익·재무상태·현금흐름은 ' + (krw ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측') +
       ', 연간 열은 ' + (krw ? '네이버금융 집계·내장 추정' : 'SEC 10-K 실측') + '입니다. 4Q는 연간−9M 파생입니다.';
