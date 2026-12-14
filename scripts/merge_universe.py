@@ -21,6 +21,7 @@
 """
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -321,9 +322,17 @@ def apply_dart(companies_kr):
                                  'url': doc.get('url') or ''}
             st['docs'] += 1
         if doc.get('orders'):
-            block['orders'] = {'tables': doc['orders'], 'rceptNo': doc.get('rcept_no') or '',
-                               'url': doc.get('url') or ''}
-            st['orders'] += 1
+            # 값이 전부 '-'·공란인 껍데기 표는 싣지 않는다(원문에 수치가 없으면 빈 표가 된다)
+            tables = []
+            for t in doc['orders']:
+                rows = [r for r in (t.get('rows') or [])
+                        if any(re.search(r'\d', str(c)) for c in r)]
+                if rows:
+                    tables.append(dict(t, rows=rows[:12]))
+            if tables:
+                block['orders'] = {'tables': tables, 'rceptNo': doc.get('rcept_no') or '',
+                                   'url': doc.get('url') or ''}
+                st['orders'] += 1
         if doc.get('rd'):
             block['rd'] = doc['rd']
         if doc.get('util'):
