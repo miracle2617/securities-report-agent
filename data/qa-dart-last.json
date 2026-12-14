@@ -1,0 +1,44 @@
+[
+ {
+  "ticker": "현대차(005380)",
+  "ok": true,
+  "hasDart": true,
+  "refs": 5,
+  "uniqRefs": [
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001394",
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261201800598",
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261130800810",
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261130800361"
+  ],
+  "backlog": true,
+  "badge": "DART 실측 · 2경로 일치 · 사업보고서(2025) · 2026-12-11",
+  "tables": 11,
+  "rcept": [
+   "접수 20260318001394",
+   "접수 20260318001394",
+   "접수 20260318001394"
+  ],
+  "errors": []
+ },
+ {
+  "ticker": "SK하이닉스(000660)",
+  "ok": true,
+  "hasDart": true,
+  "refs": 4,
+  "uniqRefs": [
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261210000762",
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261209000475",
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261209000448",
+   "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261208800566"
+  ],
+  "backlog": true,
+  "badge": "DART 실측 · 2경로 일치 · 사업보고서(2025) · 2026-12-11",
+  "tables": 10,
+  "rcept": [
+   "접수 20260317000635",
+   "접수 20260317000635",
+   "접수 20260317000635"
+  ],
+  "errors": []
+ }
+]

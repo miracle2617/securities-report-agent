@@ -873,7 +873,9 @@
   function renderReport(preserveScroll) {
     const r = state.report;
     if (!r) return;
+    window.__r = r;
     if (!r.editorial || r.editorial.v !== 4) SRS.editorialFor(r);
+    if (SRS.ensureBacklog) SRS.ensureBacklog(r);
     const E = r.editorial;
     const c = r.company;
     const ccy = ccyOf(r);
@@ -1394,7 +1396,8 @@
           if (rich.length) {
             srcLabel = r.prodSourceLabel || (ccy !== 'KRW' ? '10-K Item 1 Business' : '사업보고서 주요제품');
             rows = rich.slice(0, 8).map(function (x) {
-              return [x.n, (x.d || x.u || ''), shareOf(x.n), srcLabel];
+              const sh = (x.s === undefined || x.s === null) ? shareOf(x.n) : x.s;
+              return [x.n, (x.d || x.u || ''), sh, srcLabel];
             });
           } else if (agg.length) {
             srcLabel = (ccy === 'USD' ? '10-K Item 1' : '주요제품 매출구성');
@@ -1416,7 +1419,8 @@
               unit: '매출 비중 기준 · 비중 미공시는 —',
               note: (agg.length > 8 || rich.length > 8 ? '대표 8개만 표시 · ' : '') +
                 (withDesc ? '설명은 공시 원문 요약. ' : '') +
-                (withShare ? '' : '품목별 매출 비중은 공시에 없어 표시하지 않았습니다.') ,
+                (withShare ? '' : '품목별 매출 비중은 공시에 없어 표시하지 않았습니다.') +
+                ((c.products && c.products.shareNote) ? ' ' + c.products.shareNote : '') ,
               path: 'deep.prod.rows', cls: 'product', noAudit: true,
               src: srcLabel, srcKind: 'est', align: align
             }));
@@ -1520,6 +1524,30 @@
               ot.columns.map(function (c, ci) { return '<th class="' + (ci === 0 ? 'num' : 'name') + '">' + esc(c) + '</th>'; }).join('') +
               '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
               (ot.note ? '<div class="rp-note">' + esc(ot.note) + '</div>' : ''), 'rp-table-chunk'));
+          }
+          /* DART 사업보고서 수주상황(수주잔고) 표 — 공시 원문 */
+          const bt = r.backlogTable;
+          if (bt && (bt.rows || []).length) {
+            chunks.push(table({
+              columns: bt.columns, rows: bt.rows, title: bt.title || '수주잔고 (사업보고서)',
+              unit: (bt.unit ? '단위: ' + bt.unit + ' · ' : '') + 'DART 접수 ' + (bt.rcept || ''),
+              note: bt.note, path: 'backlogTable.rows', cls: 'orders', align: bt.columns.map(function () { return 'name'; }),
+              src: 'DART 전자공시', srcKind: 'sec'
+            }));
+            if (bt.url) {
+              chunks.push(chunk('<div class="rp-note">DART 원문 링크: <a href="' + esc(bt.url) + '" target="_blank" rel="noopener">' + esc(bt.rcept || bt.url) + '</a></div>', 'rp-srcnote-chunk'));
+            }
+          }
+        } else if (b.backlog && r.backlogTable) {
+          const bt = r.backlogTable;
+          chunks.push(table({
+            columns: bt.columns, rows: bt.rows, title: bt.title || '수주잔고 (사업보고서)',
+            unit: (bt.unit ? '단위: ' + bt.unit + ' · ' : '') + 'DART 접수 ' + (bt.rcept || ''),
+            note: bt.note, path: 'backlogTable.rows', cls: 'orders',
+            align: bt.columns.map(function () { return 'name'; }), src: 'DART 전자공시', srcKind: 'sec'
+          }));
+          if (bt.url) {
+            chunks.push(chunk('<div class="rp-note">DART 원문 링크: <a href="' + esc(bt.url) + '" target="_blank" rel="noopener">' + esc(bt.rcept || bt.url) + '</a></div>', 'rp-srcnote-chunk'));
           }
         } else if (b.table === 'sectorKpi' && r.sectorKpiTable) {
           chunks.push(table({
@@ -3003,6 +3031,7 @@
         if (res && res.ok) {
           built.report.editorial = null;
           SRS.editorialFor(built.report);
+          if (SRS.ensureBacklog) SRS.ensureBacklog(built.report);
           logLine('DATA', res.label + ' 반영 · ' + res.ticker + ' 재무 표·차트 교체', 'ok');
         } else if (res) {
           logLine('DATA', res.label + ' · 표·차트는 추정으로 표기', 'warn');
@@ -3688,7 +3717,7 @@
     const r = state.report;
     const msg = !r
       ? '리포트를 생성하면 에이전트가 실제로 연 페이지의 프레임이 여기에서 재생됩니다.'
-      : '이 종목은 실제 방문 프레임 기록이 없습니다. 국내 종목은 DART 인증키가 없어 공시 원문을 열지 못했고(미확인), 미국 종목도 수집 세션이 아직 없습니다. <b>없는 화면을 지어내지 않습니다.</b>';
+      : '이 종목은 실제 방문 프레임 기록이 없습니다. 국내 종목은 DART 전자공시 원문(사업보고서·수시공시)을 링크로 열 수 있고, 미국 종목도 수집 세션이 아직 없습니다. <b>없는 화면을 지어내지 않습니다.</b>';
     return '<div class="rb-empty' + (kind === 'modal' ? ' rb-empty-big' : '') + '">' + msg + '</div>';
   }
 

@@ -118,7 +118,10 @@
     const out = [];
     keys.forEach((k) => {
       const t = r[k];
-      if (t && Array.isArray(t.columns) && Array.isArray(t.rows)) out.push({ key: k, t: t });
+      if (!t || !Array.isArray(t.columns) || !Array.isArray(t.rows)) return;
+      /* keyTable처럼 행이 객체({label, values})인 표는 칸수·빈행 검사 대상이 아니다 */
+      const objRows = t.rows.some((row) => row && !Array.isArray(row));
+      out.push({ key: k, t: t, objRows: objRows });
     });
     return out;
   }
@@ -260,7 +263,8 @@
     const tabs = tableList(r);
     let bad = 0, empty = 0, total = 0;
     const defects = [];
-    tabs.forEach(({ key, t }) => {
+    tabs.forEach(({ key, t, objRows }) => {
+      if (objRows) return;
       const cols = (t.columns || []).length;
       (t.rows || []).forEach((row) => {
         total++;
@@ -424,7 +428,8 @@
 
   function fixTables(r) {
     let n = 0;
-    tableList(r).forEach(({ t }) => {
+    tableList(r).forEach(({ t, objRows }) => {
+      if (objRows) return;    /* keyTable 등 객체 행 표는 그대로 둔다 */
       const cols = (t.columns || []).length;
       if (!cols) return;
       const rows = (t.rows || []).filter((row) => Array.isArray(row) && row.some((c) => c !== '' && c !== null));

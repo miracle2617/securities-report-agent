@@ -1,0 +1,26 @@
+[
+ {
+  "case": "005930 기업분석 리포트 작성해줘",
+  "pages": 18,
+  "chars": 19397,
+  "emptyPages": [],
+  "captions": 32,
+  "captionsInPdf": 32,
+  "disclaimer": true,
+  "errors": [],
+  "bytes": 3659114,
+  "ok": true
+ },
+ {
+  "case": "005380 기업분석 리포트 작성해줘",
+  "pages": 16,
+  "chars": 15561,
+  "emptyPages": [],
+  "captions": 18,
+  "captionsInPdf": 18,
+  "disclaimer": true,
+  "errors": [],
+  "bytes": 3033735,
+  "ok": true
+ }
+]
