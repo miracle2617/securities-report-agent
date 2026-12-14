@@ -36,7 +36,7 @@ OUT = os.path.join(ROOT, 'data', 'qa-universe')
 os.makedirs(OUT, exist_ok=True)
 
 SWEEP_JS = r"""
-window.__sweepOne = function (ticker, promptOverride) {
+window.__sweepOne = function (ticker, promptOverride, expectCcy) {
   const SRS = window.SRS;
   const out = { ticker: ticker, v: [] };
   const add = (code, detail) => out.v.push(code + ': ' + detail);
@@ -55,6 +55,10 @@ window.__sweepOne = function (ticker, promptOverride) {
   const ccy = String((rep.company && rep.company.currency) || 'KRW').toUpperCase();
   out.ccy = ccy;
   out.name = (rep.company && rep.company.name) || '';
+  /* U9 통화-티커 교차 검증: 샤드(그 CIK의 XBRL) 통화와 리포트 통화가 다르면 오염 */
+  if (expectCcy && String(expectCcy).toUpperCase() !== ccy) {
+    add('U9', '리포트 통화 ' + ccy + ' ≠ 공시 통화 ' + String(expectCcy).toUpperCase());
+  }
   const KR = ccy === 'KRW';
   const wonRx = /[0-9][0-9,.]*\s*(억원|조원|백만원)|[0-9][0-9,.]*\s*원(?![A-Za-z])/;
   const unitTok = KR ? /억원|조원|백만원|원\)|단위\s*원|[\d,]\s*원/ : ccy === 'USD' ? /\$M|\$B|USD/ : new RegExp(ccy + '\\s*백만|' + ccy);
@@ -242,6 +246,14 @@ def main():
         return report()
 
     tickers = args.tickers.split(',') if args.tickers else load_tickers(args.market)
+    expect = {}
+    if args.market == 'kr':
+        expect = {t: 'KRW' for t in tickers}
+    else:
+        for p in glob.glob(os.path.join(ROOT, 'data', 'quarters', 'us', '*.json')):
+            for tk, rec in (json.load(open(p, encoding='utf-8')).get('c') or {}).items():
+                if rec.get('cur'):
+                    expect[tk] = rec['cur']
     batch = tickers[args.offset:args.offset + args.batch]
     if not batch:
         print('no tickers at offset', args.offset)
@@ -259,7 +271,7 @@ def main():
         pg.evaluate(SWEEP_JS)
         for t in batch:
             try:
-                r = pg.evaluate("(t) => window.__sweepOne(t)", t)
+                r = pg.evaluate("([t, c]) => window.__sweepOne(t, null, c)", [t, expect.get(t)])
             except Exception as e:
                 r = {'ticker': t, 'err': str(e)[:140], 'v': []}
             rows.append(r)

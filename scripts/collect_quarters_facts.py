@@ -246,7 +246,7 @@ def build():
     log('분기 샤드: %d티커 (facts %d · 기존유지 %d · 비USD %d)' % (len(out), stats['facts'], stats['fallback'], stats['nonusd']))
     log('커버리지 ' + json.dumps({k: cov[k] for k in periods[-6:]}))
 
-    if new_entries:
+    if new_entries or stats.get('filled'):
         for tk, e in new_entries.items():
             us[tk] = e
         doc['usAll'] = us

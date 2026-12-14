@@ -4012,7 +4012,17 @@
     /* 1) 프리셋 매칭 */
     for (const p of P) {
       const keys = p.aliases.concat([p.company.name, p.company.code]);
-      if (keys.some((k) => k && raw.toLowerCase().includes(String(k).toLowerCase()))) {
+      /* 짧은 영문 별칭(apr 등)은 단어 경계로만 매칭한다 — 'APRE'·'CAPR'이 에이피알로 잡히던 오류 방지 */
+      const hitKey = keys.some(function (k) {
+        if (!k) return false;
+        const str = String(k);
+        if (/^[A-Za-z0-9.\-]{1,6}$/.test(str)) {
+          const esc = str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp('(^|[^A-Za-z0-9])' + esc + '([^A-Za-z0-9]|$)', 'i').test(raw);
+        }
+        return raw.toLowerCase().includes(str.toLowerCase());
+      });
+      if (hitKey) {
         parsed.matchedPreset = p;
         parsed.name = p.company.name;
         parsed.code = p.company.code;
@@ -4027,14 +4037,15 @@
 
     /* 2) 해외 티커/한글 별칭 */
     if (!parsed.matchedPreset) {
-      const upperWords = (raw.match(/\b[A-Z]{1,5}\b/g) || []);
-      const HARD_STOP = ['A', 'I', 'AM', 'IS', 'IT', 'IN', 'ON', 'OF', 'TO', 'AND', 'THE', 'FOR', 'VS', 'Q', 'FY', 'YOY', 'OPM'];
+      const upperWords = (raw.match(/\b[A-Z]{1,5}(?:-[A-Z])?\b/g) || []);
+      const HARD_STOP = ['I', 'IS', 'IT', 'IN', 'ON', 'OF', 'TO', 'AND', 'THE', 'FOR', 'VS', 'Q', 'FY', 'YOY', 'OPM',
+        'AI', 'ML', 'IR', 'ESG', 'SK', 'LG', 'GS', 'CJ', 'KT', 'KB', 'NH', 'DB', 'LS', 'DL', 'HD', 'SM', 'SS', 'OK'];
       let ticker = '';
       for (const w of upperWords) {
-        if (STOP.indexOf(w) >= 0 || HARD_STOP.indexOf(w) >= 0) continue;
-        /* 1~5글자 토큰이 실제 티커(큐레이션·usAll)일 때만 티커로 인정한다 */
+        /* 실제 티커로 확인되면 상용어(HARD_STOP)라도 티커로 쓴다 — IT·FOR·ON 같은 한두 글자 티커 */
         const known = (TICKERS && TICKERS[w]) || (typeof REAL !== 'undefined' && REAL && REAL.usAll && REAL.usAll[w]);
-        if (!known && w.length <= 2) continue;
+        if (known) { ticker = w; break; }
+        if (STOP.indexOf(w) >= 0 || HARD_STOP.indexOf(w) >= 0) continue;
         ticker = w; break;
       }
       let aliasKey = '';
@@ -4545,7 +4556,7 @@
     const items = rec.items.slice(0, 8).map(function (it) {
       return {
         type: it.y || '뉴스', date: it.d || '', source: it.s || '', title: it.t || '',
-        summary: it.m || '', url: it.u || '', cat: it.c || '기타',
+        summary: String(it.m || '').replace(/\s*(…|\.\.\.)\s*$/, ''), url: it.u || '', cat: it.c || '기타',
         implication: SRS.INTEL_CAT_IMP[it.c] || SRS.INTEL_CAT_IMP['기타'],
         demo: false, real: true
       };
@@ -5148,6 +5159,9 @@
         const u = REAL.usAll[t];
         return { id: t, entry: SRS.entryFromUsAll(t, u) };
       }
+      /* 해외 티커로 해석됐지만 그 티커의 데이터가 없으면, 국내 종목 이름 매칭으로
+         넘어가지 않는다 — 다른 시장·다른 종목 데이터가 섞이는 경로를 막는다. */
+      if (parsed && parsed.isForeign) return null;
     }
     /* 이름·별칭 매칭 — ① 정확히 같은 이름 ② 이름이 토큰으로 시작 ③ 긴 부분일치 순 */
     const cand = [];
@@ -5363,7 +5377,8 @@
     const cagr = (lastI > 0 && rev[0] && cols.length > 1) ? (Math.pow(rev[lastI] / rev[0], 1 / (cols.length - 1)) - 1) * 100 : null;
     const per = has(e.per) ? Number(e.per) : (function () { for (let i = perS.length - 1; i >= 0; i--) if (has(perS[i])) return Number(perS[i]); return null; })();
     const pbr = has(e.pbr) ? Number(e.pbr) : (function () { for (let i = pbrS.length - 1; i >= 0; i--) if (has(pbrS[i])) return Number(pbrS[i]); return null; })();
-    const cap = capText(e);
+    /* 시가총액은 달러로만 수집돼 있어, 보고 통화가 KRW·USD가 아니면 표시하지 않는다(통화 혼입 방지) */
+    const cap = (krw || usd) ? capText(e) : '—';
     const price = has(e.price) ? Number(e.price) : null;
     const target = has((e.consensus || {}).priceTargetMean) ? Number(String(e.consensus.priceTargetMean).replace(/[^0-9.]/g, '')) : null;
     const upside = (target && price) ? (target / price - 1) * 100 : null;
@@ -5949,6 +5964,7 @@
     ];
     const report = {
       schema: 'ers-report-v3', key: 'unverified', presetId: null, mode: mode || 'smart', isPreset: false,
+      __noDerive: true, __packV: 4,   /* 확인되지 않은 종목에 추정 표·가격을 만들지 않는다 */
       prompt: parsed.raw, parsed: { name: name, ticker: parsed.ticker, code: parsed.code, market: parsed.market, currency: ccy, sector: parsed.sector, focus: parsed.focus, intent: parsed.intent },
       intent: parsed.intent, intentLabel: (SRS.INTENTS[parsed.intent] || SRS.INTENTS.full).label,
       generatedAt: new Date().toISOString(), dataBadge: '미확인 · 데이터 미연결',
@@ -6012,6 +6028,18 @@
           sec.blocks = (sec.blocks || []).filter(function (b) { return !(b && (b.table === k.replace(/Table$/, '') || b[k])); });
         });
       }
+    });
+    /* 말줄임(…) 셀은 지면에 남기지 않는다 — 문장을 자르지 않고 표기만 정리 */
+    keys.forEach(function (k) {
+      const t = r[k];
+      if (!t || !Array.isArray(t.rows)) return;
+      t.rows.forEach(function (row) {
+        const arr = Array.isArray(row) ? row : (row && row.values) || [];
+        arr.forEach(function (c, i) {
+          const s2 = String(c === null || c === undefined ? '' : c);
+          if (/…$|\.\.\.$/.test(s2.trim())) arr[i] = s2.replace(/\s*(…|\.\.\.)\s*$/, '');
+        });
+      });
     });
     /* 금액이 있는데 단위 표기가 없는 표는 각주에 단위를 붙인다(전 종목 단위 누락 0) */
     const ccy0 = String((r.company && r.company.currency) || 'KRW').toUpperCase();
@@ -6119,7 +6147,7 @@
     if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
     if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
     const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
-    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=41';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=42';
     const p = fetch(url).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();

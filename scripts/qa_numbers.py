@@ -75,10 +75,11 @@ PROBE = r"""() => {
     const chunkText = chunk ? chunk.textContent.replace(/\s+/g, ' ') : '';
     const heads = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim());
     const rows = [...t.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(c => c.textContent.trim()));
-    const flat = rows.flat().join(' ');
+    const flat = rows.flat().join(' ').replace(/[^.。]*환율[^.。]*/g, ' ').replace(/원\/달러[^.。]*/g, ' ');
     const labelText = rows.map(x => x[0] || '').join(' ');
-    /* N4 통화·단위 혼입 */
-    if (otherCur(flat) && !/EPS|주당|DPS/.test(labelText)) out.units.push(title);
+    /* N4 통화·단위 혼입 — 리스크·성장 서술 표는 금액 표가 아니라 검사에서 제외 */
+    const textTable = /리스크|매트릭스|성장 축|촉매|모니터링/.test(title) || /리스크|모니터링/.test(labelText);
+    if (!textTable && otherCur(flat) && !/EPS|주당|DPS/.test(labelText)) out.units.push(title);
     /* N5 금액이 있는데 단위 표기가 없다 */
     const moneyCells = rows.flat().filter(x => unitTok.test(String(x)) || (cur !== 'KRW' && cur !== 'USD' && /[\d],[\d]{3}/.test(String(x))));
     const declaresUnit = unitTok.test(chunkText) || unitTok.test(labelText);
