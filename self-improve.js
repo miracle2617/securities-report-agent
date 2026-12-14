@@ -133,9 +133,10 @@
   function evidenceNumbers(r) {
     const vals = [];
     const add = (v) => { const n = numOf(v); if (isFinite(n) && n !== 0) vals.push(Math.abs(n)); };
-    tableList(r).forEach(({ t }) => t.rows.forEach((row) => (row || []).forEach((c) => {
-      if (c !== null && c !== undefined && String(c).match(/\d/)) add(c);
-    })));
+    tableList(r).forEach(({ t }) => t.rows.forEach((row) => {
+      const cells = Array.isArray(row) ? row : (row && row.values) || [];
+      cells.forEach((c) => { if (c !== null && c !== undefined && String(c).match(/\d/)) add(c); });
+    }));
     (r.keyTable && r.keyTable.rows || []).forEach((row) => (row.values || []).forEach(add));
     (r.kpiStrip || []).forEach((k) => add(k.value));
     (r.chart1 && r.chart1.revenue || []).forEach(add);
@@ -302,9 +303,10 @@
     const tabs = tableList(r);
     const withNote = tabs.filter(({ t }) => t.note && String(t.note).length > 8).length;
     const missCells = [];
-    tabs.forEach(({ t }) => (t.rows || []).forEach((row) => (row || []).forEach((c) => {
-      if (String(c) === '미확인' || String(c) === '—') missCells.push(1);
-    })));
+    tabs.forEach(({ t }) => (t.rows || []).forEach((row) => {
+      const cells = Array.isArray(row) ? row : (row && row.values) || [];
+      cells.forEach((c) => { if (String(c) === '미확인' || String(c) === '—') missCells.push(1); });
+    }));
     let score = 0;
     score += hasCov ? 40 : 0;
     score += 40 * pct(withNote, tabs.length || 1);
@@ -354,6 +356,21 @@
   }
 
   /* ---- 단위·통화 정합성 ------------------------------------------------ */
+  /* 금액 표 판정 — 셀에 통화 토큰이 있거나, 금액 성격 열에 숫자 셀이 2개 이상 있을 때만 */
+  function moneyTablesOf(r, tok) {
+    const out = [];
+    tableList(r).forEach(({ key, t }) => {
+      const rows = (t.rows || []).filter(Array.isArray);
+      const heads = (t.columns || []).map((c) => String(c));
+      const flat = rows.flat().join(' ');
+      const moneyCol = heads.some((h, ci) => ci > 0 && /매출|영업이익|자산|부채|자본|현금|시가총액|금액|투자|환원/.test(h)
+        && rows.filter((row) => /^[\s\d,.\-−]+$/.test(String(row[ci] || '').replace(/[\uC6D0\uC870\uC5B5$%]/g, ''))).length >= 2);
+      const hasTok = tok.test(flat);
+      if (hasTok || moneyCol) out.push({ key, t, rows, flat });
+    });
+    return out;
+  }
+
   function gateUnits(r) {
     const cur = String((r.company && r.company.currency) || 'KRW').toUpperCase();
     const tok = cur === 'KRW' ? /억원|조원|백만원|원\)/ : cur === 'USD' ? /\$M|\$B|USD/ : new RegExp(cur + '\\s*백만|' + cur);
@@ -362,16 +379,12 @@
       : /[0-9]\s*억원|조원|\$[0-9]/;
     const defects = [];
     let moneyTables = 0, declared = 0, mixed = 0;
-    tableList(r).forEach(({ key, t }) => {
-      const rows = (t.rows || []).filter(Array.isArray);
-      const flat = rows.flat().join(' ').replace(/\s+/g, ' ');
+    moneyTablesOf(r, tok).forEach(({ key, t, rows, flat }) => {
       const labels = rows.map((x) => x[0] || '').join(' ');
-      const isMoney = tok.test(flat) || /매출|영업이익|자산|부채|자본|현금/.test(labels);
-      if (!isMoney) return;
       moneyTables++;
       if (/EPS|주당|DPS/.test(labels)) return;
       if (foreign.test(flat)) { mixed++; defects.push({ gate: 'units', msg: (t.title || key) + ' 표에 다른 통화 표기', fix: 'fixUnits' }); }
-      const note = String(t.note || '') + ' ' + String(t.unit || '') + ' ' + labels;
+      const note = String(t.note || '') + ' ' + String(t.unit || '') + ' ' + (t.columns || []).join(' ');
       if (tok.test(note)) declared++;
       else defects.push({ gate: 'units', msg: (t.title || key) + ' 표에 단위 표기 없음', fix: 'fixUnits', key: key });
     });
@@ -472,7 +485,8 @@
 
   function audit(r) {
     const gates = GATES.map((g) => {
-      const res = safe(() => FN[g.id](r), { score: 70, defects: [], detail: '' });
+      let res;
+      try { res = FN[g.id](r); } catch (e) { res = { score: 70, defects: [], detail: '오류: ' + (e && e.message ? e.message : e) }; }
       return { id: g.id, name: g.name, w: g.w, score: Math.round(res.score), detail: res.detail, defects: res.defects || [] };
     });
     const total = gates.reduce((a, g) => a + g.score * g.w / 100, 0);
@@ -626,12 +640,11 @@
     let n = 0;
     const cur = String((r.company && r.company.currency) || 'KRW').toUpperCase();
     const short = cur === 'KRW' ? '억원' : cur === 'USD' ? '$M' : cur + ' 백만';
-    tableList(r).forEach(({ key, t }) => {
+    const tok = cur === 'KRW' ? /억원|조원/ : cur === 'USD' ? /\$M|\$B/ : new RegExp(cur);
+    moneyTablesOf(r, tok).forEach(({ t }) => {
       if (!t || !t.rows || !t.rows.length) return;
-      const labels = t.rows.filter(Array.isArray).map((x) => x[0] || '').join(' ');
-      if (!/매출|영업이익|자산|부채|자본|현금/.test(labels)) return;
       const note = String(t.note || '');
-      if (!note.match(new RegExp(short.replace(/[$]/g, '\\$')))) {
+      if (!tok.test(note + ' ' + (t.columns || []).join(' '))) {
         t.note = (note ? note.replace(/\s*$/, ' ') : '') + '단위 ' + short + '.';
         n++;
       }

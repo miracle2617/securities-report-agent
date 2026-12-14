@@ -2729,6 +2729,7 @@
         ['당사 매출 (SOM)', bigMoney(revView), (isFinite(Number(rev[lastI])) && isFinite(Number(rev[curI])) ? yoy(Number(rev[lastI]), Number(rev[curI])) : '—'),
           bigMoney(revView), M.share || shareOf(tamWon), '최근 회계연도 연결 매출 기준']
       ],
+      unit: SRS.CUR(ccy).short,
       note: (M.note || '자료: 사업보고서·업계 통계, 내장 추정.') + fxNote
     };
 
@@ -2836,7 +2837,8 @@
         ['영업이익률', H.fmt(Number(opm[Math.max(0, curI - 1)]) || opmNow, 1) + '%', H.fmt(opmNow, 1) + '%', (opmNow - (Number(opm[Math.max(0, curI - 1)]) || opmNow) > 0 ? '+' : '') + H.fmt(opmNow - (Number(opm[Math.max(0, curI - 1)]) || opmNow), 1) + '%p', '규모의 레버리지 여부'],
         ['R&D / 매출', H.fmt(rdPrev, 1) + '%', H.fmt(rdNow, 1) + '%', (rdNow - rdPrev > 0 ? '+' : '') + H.fmt(rdNow - rdPrev, 1) + '%p', '차세대 제품 투자']
       ],
-      note: '자료: 사업보고서·내장 추정. 매출원가율은 매출 대비 비율. 환율 민감도는 원/달러 10% 변동 시 영업이익 변화율 ±' + fxSens + '%.'
+      unit: '매출 대비 %',
+      note: '자료: 사업보고서·내장 추정. 매출원가율은 매출 대비 비율. 단위 %(매출 대비). 환율 민감도는 원/달러 10% 변동 시 영업이익 변화율 ±' + fxSens + '%.'
     };
 
     /* ---- 재무상태표 ----------------------------------------------------
@@ -2881,7 +2883,7 @@
       unit: SRS.CUR(ccy).unit,
       note: '자료: ' + (bsAssets.some(function (v) { return v != null; }) ? '공시 재무상태표(자산·자본 실측)' : '사업보고서·집계 기반 내장 추정')
         + '. 자산 = 부채 + 자본(부채는 자산 − 자본으로 계산). 순현금은 현금성 자산 − 이자부 부채의 42% 가정. 단위 '
-        + SRS.CUR(ccy).short + '.'
+        + SRS.CUR(ccy).unit + '.'
     };
 
     /* ---- KPI 4종 ------------------------------------------------------- */
@@ -3484,6 +3486,7 @@
 
   SRS.editorialFor = function (r) {
     if (r && SRS.enrich) SRS.enrich(r);
+    if (r && SRS.sanitizeTables) { try { SRS.sanitizeTables(r); } catch (e) {} }
     if (r) SRS.fixBalance(r);
     if (r && SRS.analystVoice) { try { SRS.analystVoice(r); } catch (e) { /* 서술 보강 실패는 지면을 막지 않는다 */ } }
     const c = r.company || {};
@@ -3546,14 +3549,21 @@
 
     /* ---- Executive Summary ---- */
     const sum = r.summary || [];
-    const three = eex.three || sum.map(function (s) { return s.title; });
+    const threeSrc = (eex.three || sum.map(function (s, i) {
+      return s.title || s.metricLabel || firstSentence(s.body, 60) || ('핵심 지표 ' + (i + 1));
+    }));
+    const three = threeSrc
+      .map(function (t) { return String(t === null || t === undefined ? '' : t).trim(); })
+      .filter(function (t) { return t.length > 1 && !/^[\d.\s]+$/.test(t); })
+      .slice(0, 3);
+    while (three.length < 3) three.push(['매출·이익률 추이', '현금흐름과 재무구조', '밸류에이션과 리스크'][three.length]);
     const curGrowth = (isFinite(numOf(rev[curI])) && isFinite(numOf(rev[curPrev]))) ? (numOf(rev[curI]) / numOf(rev[curPrev]) - 1) * 100 : NaN;
     const finLabel = (r.prov && r.prov.financial && r.prov.financial.kind === 'sec') ? 'SEC 실측'
       : (r.prov && r.prov.financial && r.prov.financial.kind === 'filing') ? (r.prov.financial.label || '공시·집계 실측')
       : (r.isPreset ? '프리셋 추정' : '내장 추정');
     const execKpis = eex.kpis || [
-      { value: mk(rev[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 매출', sub: 'YoY ' + yoy(numOf(rev[curI]), numOf(rev[curPrev])) + (isFinite(numOf(rev[lastI])) ? ' · ' + cols[lastI] + ' ' + mk(rev[lastI]) : ''), src: finLabel },
-      { value: mk(op[curI]) + (kRev === 'eok' || kRev === 'usd' ? '' : '원'), label: cols[curI] + ' 영업이익', sub: 'OPM ' + pct(numOf(opm[curI])) + ' · YoY ' + yoy(numOf(op[curI]), numOf(op[curPrev])), src: finLabel },
+      { value: mk(rev[curI]) + (ccy === 'KRW' && !(kRev === 'eok' || kRev === 'jo') ? '원' : ''), label: cols[curI] + ' 매출', sub: 'YoY ' + yoy(numOf(rev[curI]), numOf(rev[curPrev])) + (isFinite(numOf(rev[lastI])) ? ' · ' + cols[lastI] + ' ' + mk(rev[lastI]) : ''), src: finLabel },
+      { value: mk(op[curI]) + (ccy === 'KRW' && !(kRev === 'eok' || kRev === 'jo') ? '원' : ''), label: cols[curI] + ' 영업이익', sub: 'OPM ' + pct(numOf(opm[curI])) + ' · YoY ' + yoy(numOf(op[curI]), numOf(op[curPrev])), src: finLabel },
       { value: numOf(opm[curI]) ? H.fmt(numOf(opm[curI]), 1) + '%' : '—', label: '영업이익률 (' + cols[curI] + ')', sub: (isFinite(numOf(opm[curPrev])) ? pp(numOf(opm[curI]) - numOf(opm[curPrev])) + ' vs ' + cols[curPrev] : '피어 비교 참조'), src: '내장 계산' },
       { value: isFinite(curGrowth) ? (curGrowth > 0 ? '+' : '') + H.fmt(curGrowth, 1) + '%' : '—', label: cols[curI] + ' 매출 성장률', sub: '5개년 CAGR ' + (function () { const a = numOf(rev[0]), b = numOf(rev[curI]); return isFinite(a) && isFinite(b) && a > 0 ? H.fmt((Math.pow(b / a, 1 / Math.max(1, curI)) - 1) * 100, 1) + '%' : '—'; })(), src: '내장 계산' },
       { value: c.marketCap || '—', label: '시가총액 · PER', sub: H.price(c.price, ccy) + (isFinite(Number(c.per)) ? ' · PER ' + H.fmt(c.per, 1) + '배' : ''), src: finLabel + ' · 거래소' },
@@ -4017,10 +4027,14 @@
 
     /* 2) 해외 티커/한글 별칭 */
     if (!parsed.matchedPreset) {
-      const upperWords = (raw.match(/\b[A-Z]{2,5}\b/g) || []);
+      const upperWords = (raw.match(/\b[A-Z]{1,5}\b/g) || []);
+      const HARD_STOP = ['A', 'I', 'AM', 'IS', 'IT', 'IN', 'ON', 'OF', 'TO', 'AND', 'THE', 'FOR', 'VS', 'Q', 'FY', 'YOY', 'OPM'];
       let ticker = '';
       for (const w of upperWords) {
-        if (STOP.indexOf(w) >= 0) continue;
+        if (STOP.indexOf(w) >= 0 || HARD_STOP.indexOf(w) >= 0) continue;
+        /* 1~5글자 토큰이 실제 티커(큐레이션·usAll)일 때만 티커로 인정한다 */
+        const known = (TICKERS && TICKERS[w]) || (typeof REAL !== 'undefined' && REAL && REAL.usAll && REAL.usAll[w]);
+        if (!known && w.length <= 2) continue;
         ticker = w; break;
       }
       let aliasKey = '';
@@ -5080,7 +5094,7 @@
       return H.fmt(Math.round(n), d) + '억원';
     }
     if (c.code === 'USD') return '$' + H.fmt(Math.round(n), d) + 'M';
-    return H.fmt(Math.round(n), d) + ' ' + c.code + '백만';
+    return c.code + ' ' + H.fmt(Math.round(n), d) + '백만';
   };
 
   function has(v) { return v !== null && v !== undefined && v !== '' && isFinite(Number(v)); }
@@ -5135,19 +5149,37 @@
         return { id: t, entry: SRS.entryFromUsAll(t, u) };
       }
     }
-    /* 이름·별칭 매칭 */
-    let best = null;
+    /* 이름·별칭 매칭 — ① 정확히 같은 이름 ② 이름이 토큰으로 시작 ③ 긴 부분일치 순 */
+    const cand = [];
     for (const k of Object.keys(C)) {
       const e = C[k];
-      const names = [k, e.name, e.nameEn].concat(e.aliases || []).filter(Boolean);
-      for (const nm of names) {
-        const n = String(nm).toLowerCase();
-        if (n.length >= 2 && lower.indexOf(n) >= 0) {
-          if (!best || n.length > best.len) best = { id: k, entry: e, len: n.length };
-        }
+      const names = [e.name, e.nameEn].concat(e.aliases || []).filter(Boolean);
+      names.forEach(function (nm) {
+        const n = String(nm).toLowerCase().trim();
+        if (n.length >= 3) cand.push({ id: k, entry: e, n: n });
+      });
+    }
+    const exact = cand.filter(function (x) { return x.n === lower; });
+    if (exact.length === 1) return { id: exact[0].id, entry: exact[0].entry };
+    const starts = cand.filter(function (x) { return x.n.length >= 4 && lower.indexOf(x.n) === 0; });
+    if (starts.length) { starts.sort(function (a, b) { return b.n.length - a.n.length; }); return { id: starts[0].id, entry: starts[0].entry }; }
+    let best = null;
+    cand.forEach(function (x) {
+      if (x.n.length >= 4 && lower.indexOf(x.n) >= 0) {
+        if (!best || x.n.length > best.len) best = { id: x.id, entry: x.entry, len: x.n.length };
+      }
+    });
+    if (best) return { id: best.id, entry: best.entry };
+    /* usAll(전 종목) 이름으로 시작하는 경우 — Citigroup → CITIGROUP INC 같은 영문 상호 */
+    const firstWord = String(lower).split(/[\s,()\[\]·]+/).filter(function (x) { return x.length >= 4; })[0];
+    if (firstWord && REAL.usAll) {
+      const keys = Object.keys(REAL.usAll);
+      for (let i = 0; i < keys.length; i++) {
+        const u = REAL.usAll[keys[i]];
+        const nm = String(u.name || '').toLowerCase();
+        if (nm.indexOf(firstWord) === 0) return { id: keys[i], entry: SRS.entryFromUsAll(keys[i], u) };
       }
     }
-    if (best) return { id: best.id, entry: best.entry };
     /* 국내 전 종목 이름 색인 */
     if (REAL.krIndex) {
       for (const code of Object.keys(REAL.krIndex)) {
@@ -5425,10 +5457,10 @@
     const keyTable = {
       columns: cols.length ? cols : ['—'],
       rows: [
-        { label: '매출액 (' + SRS.CUR(ccy).short + ')', values: cellVals(rev), emphasis: true },
-        { label: '영업이익 (' + SRS.CUR(ccy).short + ')', values: cellVals(op) },
+        { label: '매출액 (' + SRS.CUR(ccy).unit + ')', values: cellVals(rev), emphasis: true },
+        { label: '영업이익 (' + SRS.CUR(ccy).unit + ')', values: cellVals(op) },
         { label: '영업이익률 (%)', values: cellVals(opm) },
-        { label: '순이익 (' + SRS.CUR(ccy).short + ')', values: cellVals(net) },
+        { label: '순이익 (' + SRS.CUR(ccy).unit + ')', values: cellVals(net) },
         { label: 'ROE (%)', values: cellVals(roe) },
         { label: '부채비율 (%)', values: cellVals(debt) },
         { label: 'PER (배)', values: cellVals(perS) },
@@ -5445,7 +5477,7 @@
       group.forEach(function (pair) {
         const arr = (f && f[pair[0]]) || [];
         if (arr.some(function (v) { return v !== null && v !== undefined; })) {
-          keyTable.rows.push({ label: pair[1] + ' (' + SRS.CUR(ccy).short + ')', values: cellVals(arr) });
+          keyTable.rows.push({ label: pair[1] + ' (' + SRS.CUR(ccy).unit + ')', values: cellVals(arr) });
         }
       });
     });
@@ -5542,10 +5574,17 @@
       if (!dord || !(dord.tables || []).length) return null;
       const t0 = dord.tables[0];
       if (!(t0.rows || []).length) return null;
-      return { columns: t0.header || [], rows: (t0.rows || []).slice(0, 8), unit: t0.unit || '',
+      const cleanRows = (t0.rows || []).slice(0, 8).map(function (row) {
+        return (row || []).map(function (c) {
+          const v = String(c === null || c === undefined ? '' : c).trim();
+          return v === '' || v === '-' ? '—' : v;
+        });
+      });
+      return { columns: t0.header || [], rows: cleanRows, unit: t0.unit || '',
                rcept: dord.rceptNo || '', url: dord.url || '',
                title: '수주상황 — 수주총액 · 기납품액 · 수주잔고 (사업보고서 원문)',
-               note: '자료: DART 전자공시 사업보고서 수주상황 표(접수 ' + (dord.rceptNo || '') + '), 원문 셀 그대로. 단위·수량 열은 원문 표기.' };
+               note: '자료: DART 전자공시 사업보고서 수주상황 표(접수 ' + (dord.rceptNo || '') + '), 원문 셀 그대로. 단위 '
+                 + (t0.unit || '원(사업보고서 표기)') + ' · 수량 열은 원문 표기.' };
     })();
     const sections = makeSections({
       company: {
@@ -5960,6 +5999,59 @@
     if (!r) return r;
     const keys = ['keyTable', 'quarterTable', 'marketTable', 'segmentTrend', 'costTable', 'balanceTable', 'returnTable',
       'consensus', 'productTable', 'brandTable', 'peerTable', 'growthTable', 'riskMatrix', 'regionTable', 'matrix', 'flowTable'];
+    /* 행이 하나도 없는 표는 지면·내보내기에 빈 표로 남기지 않는다(빈 표 0) */
+    keys.forEach(function (k) {
+      const t = r[k];
+      const allBlank = t && Array.isArray(t.rows) && t.rows.length && t.rows.every(function (row) {
+        const cells = Array.isArray(row) ? row : (row && row.values) || [];
+        return cells.every(function (c) { const s = String(c === null || c === undefined ? '' : c).trim(); return s === '' || s === '—' || s === 'null' || s === 'NaN'; });
+      });
+      if (t && Array.isArray(t.rows) && (!t.rows.length || allBlank)) {
+        r[k] = null;
+        (r.sections || []).forEach(function (sec) {
+          sec.blocks = (sec.blocks || []).filter(function (b) { return !(b && (b.table === k.replace(/Table$/, '') || b[k])); });
+        });
+      }
+    });
+    /* 금액이 있는데 단위 표기가 없는 표는 각주에 단위를 붙인다(전 종목 단위 누락 0) */
+    const ccy0 = String((r.company && r.company.currency) || 'KRW').toUpperCase();
+    const unit0 = ccy0 === 'KRW' ? '억원' : ccy0 === 'USD' ? '$M' : ccy0 + ' 백만';
+    const tok0 = ccy0 === 'KRW' ? /억원|조원/ : ccy0 === 'USD' ? /\$M|\$B|USD/ : new RegExp(ccy0);
+    keys.forEach(function (k) {
+      const t = r[k];
+      if (!t || !Array.isArray(t.rows) || !t.rows.length) return;
+      const cells = [];
+      t.rows.forEach(function (row) {
+        const arr = Array.isArray(row) ? row : (row && row.values) || [];
+        if (row && row.label) cells.push(String(row.label));
+        arr.forEach(function (c) { if (c !== null && c !== undefined) cells.push(String(c)); });
+      });
+      const digit = cells.filter(function (c) { return /[0-9]/.test(c); });
+      const pct = digit.filter(function (c) { return /%/.test(c); });
+      const pctOnly = digit.length > 0 && pct.length / digit.length > 0.8;
+      const moneyLike = !pctOnly && (tok0.test(cells.join(' ')) || /시가총액|매출|영업이익|자산|부채|자본|현금/.test(t.columns.join(' ')));
+      if (moneyLike) {
+        const declared = tok0.test(String(t.note || '')) || tok0.test(String(t.unit || '')) || tok0.test(t.columns.join(' '));
+        if (!declared) t.note = (String(t.note || '').replace(/\s*$/, ' ') || '') + '단위 ' + unit0 + '.';
+      }
+      /* 한 표 안의 통화 혼입 제거 — 보고 통화와 다른 통화의 가격 셀은 비우고 각주에 남긴다 */
+      if (String((r.company && r.company.currency) || 'KRW').toUpperCase() === 'KRW') {
+        let dropped = 0;
+        t.rows.forEach(function (row) {
+          const arr = Array.isArray(row) ? row : null;
+          if (!arr) return;
+          arr.forEach(function (c, i) {
+            if (/^\$\s?[\d,.]+\s?[TBM]?$/.test(String(c || '').trim())) { arr[i] = '—'; dropped++; }
+          });
+        });
+        if (dropped) t.note = (String(t.note || '').replace(/\s*$/, ' ') || '') + '달러 표기 가격은 통화 혼입을 피하려 표에서 비웠습니다.';
+      }
+      /* 가격표(정가·실판매가) — 원 단위 표기가 없으면 붙인다 */
+      const priceLike = cells.some(function (c) { return /[\d,]\s*원/.test(c); });
+      if (priceLike && !/원/.test(String(t.note || '') + String(t.unit || ''))) {
+        t.note = (String(t.note || '').replace(/\s*$/, ' ') || '') + '단위 원(가격).';
+      }
+    });
     keys.forEach(function (k) {
       const t = r[k];
       if (!t || !t.columns || !t.rows) return;

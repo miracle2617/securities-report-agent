@@ -202,10 +202,26 @@ def build():
         elif tk in old:
             out[tk] = old[tk]
             stats['fallback'] += 1
-        # 새 ADR 회사 데이터
-        if facts and facts.get('a') and not facts.get('none') and tk not in us:
+        # 새 ADR 회사 데이터 / 기존 항목의 결손 재무 보강
+        if facts and facts.get('a') and not facts.get('none'):
             cur = facts['cur']
-            if cur != 'USD' or tk in CURATED_NYSE:
+            has_fin = bool((facts.get('a') or {}).get('rev'))
+            if tk in us and has_fin:
+                e = us[tk]
+                f = e.get('fin') or {}
+                stale = (not f.get('cols')) or (str(e.get('currency') or 'USD').upper() != cur) \
+                    or not any(v not in (None, 0) for v in (f.get('revenue') or []))
+                if stale:
+                    fixed = adr_entry(tk, t, facts)
+                    keep = {k: e.get(k) for k in ('name', 'products', 'productGrade', 'business', 'segments', 'peers',
+                                                  'peerWhy', 'sector', 'cik', 'exch', 'description', 'oneLiner') if e.get(k)}
+                    keep.update({'fin': fixed['fin'], 'currency': cur, 'asOf': fixed['asOf']})
+                    if not (e.get('val') or {}).get('price') and fixed.get('val'):
+                        keep['val'] = fixed['val']
+                    us[tk] = dict(e, **keep)
+                    stats.setdefault('filled', 0)
+                    stats['filled'] += 1
+            elif tk not in us and (cur != 'USD' or tk in CURATED_NYSE):
                 new_entries[tk] = adr_entry(tk, t, facts)
                 stats['newAdr'] += 1
 
