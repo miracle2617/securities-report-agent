@@ -1,62 +1,144 @@
 {
- "generatedAt": "2026-12-13T17:25:00",
- "asOf": "2026-12-13",
+ "generatedAt": "2026-12-14T09:23:06",
  "sources": [
-  "네이버금융 종목뉴스 API (m.stock.naver.com/api/news/stock/{code}) — 제목·요약·원문 링크",
-  "네이버금융 공시 API (m.stock.naver.com/api/stock/{code}/disclosure) — KOSCOM 공시 목록",
-  "Google News RSS (hl=ko&gl=KR / hl=en-US&gl=US) — 매체·날짜·링크",
-  "Yahoo Finance RSS (feeds.finance.yahoo.com/rss/2.0/headline?s=TICKER) — 요약 스니펫·원문 링크",
-  "SEC EDGAR full-text search (efts.sec.gov) — 최근 8-K·6-K와 보고 항목 코드"
+  "네이버금융 종목뉴스",
+  "네이버금융 공시(KOSCOM)",
+  "Google News RSS(ko)",
+  "Yahoo Finance RSS",
+  "Google News RSS(en)",
+  "SEC EDGAR full-text(8-K·6-K)"
  ],
- "blocked": {
-  "investing.com": "HTTP 403 — Investing.com 기사 원문 직접 수집 불가. Google News RSS에 색인된 Investing.com 기사 제목·링크만 수록.",
-  "bloomberg.com": "유료 페이월 — 본문 수집 없음. Google News RSS의 제목·매체·날짜·링크만 수록.",
-  "wsj.com / ft.com / barrons.com": "유료 페이월 — 제목·링크만 수록."
- },
- "rules": {
-  "maxPerCompany": 6,
-  "maxPerCategory": 2,
-  "maxFilingsPerCompany": 2,
-  "newsWindowDays": {
-   "kr": 150,
-   "us": 120
-  },
-  "filingWindowDays": {
-   "kr": 300,
-   "us": 210
-  },
-  "implied": "요약이 없는 항목은 요약 없이 저장(앱은 \"요약 미수집 — 원문에서 확인\"으로 표시). 기사 본문을 추정해 쓰지 않는다."
- },
- "coverage": {
-  "kr": {
-   "companies": 2671,
-   "withItems": 2670,
-   "empty": 1,
-   "items": 14520,
-   "shards": 38,
-   "bytes": 6456876,
-   "byType": {
-    "뉴스": 10424,
-    "공시": 4096
-   }
-  },
-  "us": {
-   "companies": 6125,
-   "withItems": 5939,
-   "empty": 186,
-   "items": 29338,
-   "shards": 64,
-   "bytes": 13205308,
-   "byType": {
-    "공시": 9611,
-    "뉴스": 18559,
-    "외신": 1168
-   }
+ "stats": {
+  "sec_fts": {
+   "ok": 225,
+   "fail": 0,
+   "empty": 0
   }
  },
- "total": {
-  "companies": 8796,
-  "items": 43858
+ "blocked": {},
+ "coverage": {
+  "kr": {
+   "targets": 2671,
+   "processed": 2671,
+   "withItems": 2670,
+   "items": 14520,
+   "empty": 1,
+   "shards": {
+    "00.json": 14,
+    "01.json": 14,
+    "02.json": 6,
+    "03.json": 6,
+    "04.json": 2,
+    "05.json": 1,
+    "06.json": 1,
+    "33.json": 2,
+    "34.json": 5,
+    "35.json": 8,
+    "36.json": 16,
+    "37.json": 27,
+    "38.json": 29,
+    "39.json": 36,
+    "40.json": 49,
+    "41.json": 50,
+    "42.json": 80,
+    "43.json": 87,
+    "44.json": 94,
+    "45.json": 127,
+    "46.json": 135,
+    "47.json": 145,
+    "48.json": 148,
+    "49.json": 157,
+    "50.json": 158,
+    "51.json": 149,
+    "52.json": 170,
+    "53.json": 162,
+    "54.json": 144,
+    "55.json": 148,
+    "56.json": 105,
+    "57.json": 96,
+    "58.json": 87,
+    "59.json": 59,
+    "60.json": 53,
+    "61.json": 34,
+    "62.json": 26,
+    "63.json": 41
+   },
+   "bytes": 6456876
+  },
+  "us": {
+   "targets": 6125,
+   "processed": 6125,
+   "withItems": 5939,
+   "items": 27948,
+   "empty": 186,
+   "shards": {
+    "00.json": 84,
+    "01.json": 76,
+    "02.json": 65,
+    "03.json": 68,
+    "04.json": 65,
+    "05.json": 71,
+    "06.json": 57,
+    "07.json": 47,
+    "08.json": 41,
+    "09.json": 53,
+    "10.json": 45,
+    "11.json": 49,
+    "12.json": 61,
+    "13.json": 47,
+    "14.json": 47,
+    "15.json": 52,
+    "16.json": 46,
+    "17.json": 40,
+    "18.json": 59,
+    "19.json": 50,
+    "20.json": 49,
+    "21.json": 60,
+    "22.json": 59,
+    "23.json": 73,
+    "24.json": 79,
+    "25.json": 77,
+    "26.json": 84,
+    "27.json": 99,
+    "28.json": 86,
+    "29.json": 99,
+    "30.json": 97,
+    "31.json": 105,
+    "32.json": 119,
+    "33.json": 114,
+    "34.json": 146,
+    "35.json": 120,
+    "36.json": 141,
+    "37.json": 121,
+    "38.json": 116,
+    "39.json": 118,
+    "40.json": 154,
+    "41.json": 132,
+    "42.json": 164,
+    "43.json": 147,
+    "44.json": 160,
+    "45.json": 141,
+    "46.json": 143,
+    "47.json": 149,
+    "48.json": 133,
+    "49.json": 150,
+    "50.json": 157,
+    "51.json": 109,
+    "52.json": 133,
+    "53.json": 105,
+    "54.json": 115,
+    "55.json": 105,
+    "56.json": 120,
+    "57.json": 118,
+    "58.json": 101,
+    "59.json": 93,
+    "60.json": 111,
+    "61.json": 92,
+    "62.json": 97,
+    "63.json": 111
+   },
+   "bytes": 13116741
+  }
  },
- "note": "실제 응답이 온 기사·공시만 저장했습니다. 접근이 막힌 매체는 blocked에 기록했습니다."
+ "note": "실제 응답이 온 기사·공시만 저장했습니다. 요약이 없는 항목은 요약 없이(원문 링크만) 저장했습니다."
 }

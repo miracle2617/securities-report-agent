@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-13T22:13:27",
- "asOf": "2026-12-13",
+ "generatedAt": "2026-12-14T09:25:35",
+ "asOf": "2026-12-14",
  "sources": [
   "네이버금융 모바일 리서치 목록(m.stock.naver.com/api/research/stock/{code}) — 증권사·작성일·제목·요약",
   "네이버금융 리서치 상세(m.stock.naver.com/api/research/company/{id}) — 요약 본문·PDF 링크",
@@ -70,7 +70,19 @@
    "fail": 0,
    "empty": 0,
    "cache": 2609
+  },
+  "us_target": {
+   "ok": 0,
+   "fail": 0,
+   "empty": 0,
+   "cache": 5293
+  },
+  "news_en": {
+   "ok": 0,
+   "fail": 0,
+   "empty": 0,
+   "cache": 4279
   }
  },
- "elapsedSec": 4.6
+ "elapsedSec": 11.7
 }

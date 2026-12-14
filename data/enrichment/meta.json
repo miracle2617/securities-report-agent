@@ -1,39 +1,39 @@
 {
- "generatedAt": "2026-12-13T22:50:29",
- "asOf": "2026-12-13",
+ "generatedAt": "2026-12-14T09:26:34",
+ "asOf": "2026-12-14",
  "stats": {
-  "selected": 2826,
+  "selected": 120,
   "stocks": 0,
-  "prod": 243,
-  "comp": 1,
+  "prod": 0,
+  "comp": 0,
   "fin": 0,
-  "rejNum": 0,
-  "rejSingle": 0,
-  "noPdf": 2826,
-  "pdf": 0,
+  "rejNum": 47,
+  "rejSingle": 82,
+  "noPdf": 1,
+  "pdf": 299,
   "byMarket": {
-   "us": {
-    "stocks": 130,
-    "prod": 243,
-    "comp": 1,
+   "kr": {
+    "stocks": 0,
+    "prod": 0,
+    "comp": 0,
     "fin": 0
    }
   },
-  "numOk": 0,
+  "numOk": 54,
   "totals": {
-   "stocks": 832,
-   "prod": 1215,
-   "prodT1": 650,
-   "prodT2": 565,
-   "comp": 278,
+   "stocks": 835,
+   "prod": 1217,
+   "prodT1": 648,
+   "prodT2": 569,
+   "comp": 279,
    "compT1": 75,
-   "compT2": 203,
+   "compT2": 204,
    "fin": 12,
-   "numOk": 806,
-   "rejNum": 789,
-   "rejSingle": 1777
+   "numOk": 814,
+   "rejNum": 792,
+   "rejSingle": 1791
   },
-  "selectedRun": 2826
+  "selectedRun": 120
  },
  "rules": {
   "product": "공시·집계에 있는 품목명 + 리포트 원문 서술이 함께 확인된 것만. 전망·추정 문장 제외.",
@@ -46,12 +46,12 @@
   "kr": {
    "stocks": 1265,
    "shards": 38,
-   "bytes": 690486
+   "bytes": 692012
   },
   "us": {
    "stocks": 2826,
    "shards": 64,
-   "bytes": 729290
+   "bytes": 728898
   }
  }
 }
