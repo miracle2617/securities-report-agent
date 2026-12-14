@@ -452,8 +452,15 @@
           chartSlide(label, report.chart1.title + (report.chart1.unit ? ' (' + report.chart1.unit + ')' : ''), 'annual', report.chart1.source);
         } else if (b.table === 'key' && report.keyTable) {
           tableSlide(label, '손익 요약', { columns: ['구분'].concat(report.keyTable.columns), rows: report.keyTable.rows.map(function (r) { return [r.label].concat(r.values); }), note: report.keyTable.note }, { widths: [3.6, 2.1, 2.1, 2.1, 2.1, 2.1], size: 7.8 });
+        } else if (b.chart === 'quarter' && hasChart('quarter')) {
+          chartSlide(label, report.quarterChart.title + (report.quarterChart.unit ? ' (' + report.quarterChart.unit + ')' : ''), 'quarter', report.quarterChart.source);
         } else if (b.table === 'quarter' && report.quarterTable) {
-          tableSlide(label, '분기 손익', report.quarterTable, { widths: [3.4, 2.2, 2.2, 2.2, 2.2] });
+          tableSlide(label, '분기 손익 (3개월 단독)', report.quarterTable, { size: 8 });
+        } else if (b.quarterDetail && (report.quarterDetail || []).length) {
+          report.quarterDetail.forEach(function (t) {
+            if (!t || !t.columns || !(t.rows || []).length) return;
+            tableSlide(label, t.title, { columns: t.columns, rows: t.rows, note: t.note }, { size: 7.6 });
+          });
         } else if (b.cost && report.costTable) {
           tableSlide(label, '원가 · 판관비 구조', report.costTable, { align: ['l', 'r', 'r', 'r', 'l'], widths: [2.6, 2.0, 2.0, 2.0, 5.6] });
         } else if (b.balance && report.balanceTable) {

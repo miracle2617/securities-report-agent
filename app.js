@@ -246,7 +246,7 @@
       CFX.begin();
       const { ctx, w, h } = Charts.setup(canvas);
       const st = data.style || {};
-      if (type === 'annual') Charts.annual(ctx, w, h, data, st);
+      if (type === 'annual' || type === 'quarter') Charts.annual(ctx, w, h, data, st);
       else if (type === 'segments' || type === 'region') Charts.segments(ctx, w, h, data, st);
       else if (type === 'peers') Charts.peers(ctx, w, h, data, st);
       else if (type === 'market') Charts.market(ctx, w, h, data, st);
@@ -1358,6 +1358,30 @@
         } else if (b.chart === 'annual') {
           if (!r.chart1 || !(r.chart1.revenue || []).some(function (v) { return v !== null && v !== undefined && isFinite(v); })) return;
           chunks.push(fig('annual', r.chart1.title, (r.chart1.unit ? '단위: ' + r.chart1.unit + ' · ' : '') + (r.chart1.source || ''), 'chart1.title', 'chart1.source'));
+        } else if (b.chart === 'quarter') {
+          const qc = r.quarterChart;
+          if (!qc || !(qc.revenue || []).some(function (v) { return v !== null && v !== undefined && isFinite(v); })) return;
+          chunks.push(fig('quarter', qc.title, (qc.unit ? '단위: ' + qc.unit + ' · ' : '') + (qc.source || ''), 'quarterChart.title', 'quarterChart.source'));
+        } else if (b.table === 'quarter' && r.quarterTable) {
+          const qt = r.quarterTable;
+          chunks.push(table({
+            columns: qt.columns, rows: qt.rows,
+            title: '분기 손익 (3개월 단독)', unit: qt.unit || curUnit(ccyOf(r)).unit,
+            src: (r.company.currency === 'KRW' ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측'), srcKind: 'sec',
+            note: qt.note, path: 'quarterTable.rows', cls: 'quarter', emphRow: 0,
+            align: ['name'].concat(qt.columns.slice(1).map(function () { return 'num'; }))
+          }));
+        } else if (b.quarterDetail && (r.quarterDetail || []).length) {
+          r.quarterDetail.forEach(function (t, qi) {
+            if (!t || !t.columns || !(t.rows || []).length) return;
+            chunks.push(table({
+              columns: t.columns, rows: t.rows, title: t.title,
+              unit: (r.quarterTable && r.quarterTable.unit) || curUnit(ccyOf(r)).unit,
+              src: (r.company.currency === 'KRW' ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측'), srcKind: 'sec',
+              note: t.note, path: 'quarterDetail.' + qi + '.rows', cls: 'quarter', emphRow: 0, noAudit: true,
+              align: ['name'].concat(t.columns.slice(1).map(function () { return 'num'; }))
+            }));
+          });
         } else if (b.chart === 'segments') {
           if (!r.segments || !(r.segments.values || []).some(function (v) { return Number(v) > 0; })) return;
           chunks.push(fig('segments', r.segments.title || '사업부문별 매출 비중', r.segments.source || r.segments.note || '', 'segments.title', 'segments.source'));
@@ -2212,7 +2236,8 @@
     if (!r) return null;
     const map = {
       annual: r.chart1, segments: r.segments, peers: r.peers, region: r.region,
-      market: r.market, cash: r.cashflow, price: r.priceMap, scatter: r.scatter
+      market: r.market, cash: r.cashflow, price: r.priceMap, scatter: r.scatter,
+      quarter: r.quarterChart
     };
     return map[key] || null;
   }
@@ -3015,6 +3040,21 @@
       }
     } catch (e) {
       logLine('DATA', '교차검증 보강 로드 실패 · ' + (e && e.message ? e.message : e), 'warn');
+    }
+
+    /* 분기 재무제표 샤드 — 필요한 1개만 지연 로드 (초기 로딩 속도 유지) */
+    try {
+      const qrec = await SRS.prefetchQuarters(parsed);
+      if (qrec && qrec.q) {
+        const ks = Object.keys(qrec.q).sort();
+        const isKr = /^\d{6}$/.test(String(parsed.code || (SRS.realLookup(parsed) || {}).id || ''));
+        logLine('DATA', '분기 재무제표 ' + ks.length + '개 분기 로드 · ' + ks[0] + '~' + ks[ks.length - 1] +
+          ' · ' + (qrec.u || '') + ' · ' + (isKr ? 'DART 분기보고서' : 'SEC 10-Q·10-K') + (parsed.isQuarterFocused ? ' · 프롬프트 요청 분기 ' + parsed.quartersRequested.join('·') : ''), 'ok');
+      } else if (parsed.isQuarterFocused) {
+        logLine('DATA', '이 종목은 분기 재무제표 샤드가 없어 연간 실측으로 대체합니다', 'warn');
+      }
+    } catch (e) {
+      logLine('DATA', '분기 재무제표 로드 실패 · ' + (e && e.message ? e.message : e), 'warn');
     }
 
     toast(SRS.AGENTS.length + '개 에이전트가 역할을 나눠 리포트를 만들고 있습니다.', '', 2600);
@@ -4022,6 +4062,9 @@
       'productTable', 'brandTable', 'peerTable', 'growthTable', 'riskMatrix', 'regionTable', 'matrix'].forEach((k) => {
       if (r[k] && r[k].columns && r[k].rows) tables.push({ key: k, t: r[k] });
     });
+    if (Array.isArray(r.quarterDetail)) {
+      r.quarterDetail.forEach(function (t) { if (t && t.columns && t.rows) tables.push({ key: 'quarterDetail', t: t }); });
+    }
     let countBad = 0, emptyBad = 0, trunc = 0, unitBad = 0, sumBad = 0;
     tables.forEach(({ key, t }) => {
       const cols = t.columns.length;

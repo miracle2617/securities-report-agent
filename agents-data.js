@@ -3840,6 +3840,43 @@
       if (words.some((w) => lower.includes(w.toLowerCase()))) parsed.focus.push(focus);
     }
 
+    /* 4-2) 분기·재무제표 요청 (1분기~4분기 · 1Q~4Q · 상반기/하반기 · 분기별) */
+    const qs = [];
+    const allFour = /(1\s*[~\-–]\s*4\s*분기|1\s*분기\s*(부터|에서|~)?\s*4\s*분기|전\s*분기|분기\s*별|분기별|4\s*개\s*분기|사분기)/.test(raw);
+    const generalQuarterly = /분기\s*(실적|재무|손익|보고서|법인)|분기\s*데이터|quarterly/i.test(raw);
+    if (allFour) qs.push('1Q', '2Q', '3Q', '4Q');
+    else {
+      if (/상반기/.test(raw)) qs.push('1Q', '2Q');
+      if (/하반기/.test(raw)) qs.push('3Q', '4Q');
+      const reQ = /([1-4])\s*(분기|[Qq](?![A-Za-z]))/g;
+      let qm;
+      while ((qm = reQ.exec(raw))) {
+        const t = qm[1] + 'Q';
+        if (qs.indexOf(t) < 0) qs.push(t);
+      }
+    }
+    if (!qs.length && generalQuarterly) qs.push('1Q', '2Q', '3Q', '4Q');
+    parsed.quartersRequested = qs.sort();
+    const yearM = raw.match(/(20\d{2})\s*년/);
+    parsed.quarterYear = yearM ? yearM[1] : null;
+    parsed.quarterSingle = qs.length === 1 ? qs[0] : null;
+    parsed.isQuarterFocused = qs.length > 0 && /분기|[1-4]\s*[Qq](?![A-Za-z])/.test(raw);
+    const TOPIC_RULES = [
+      ['orders', ['수주', '수주잔고', '백로그', '계약']],
+      ['cost', ['원가', '판관비', '마진 구조', '매출원가']],
+      ['cashflow', ['현금흐름', 'FCF', '현금창출', 'CAPEX', '설비투자']],
+      ['peers', ['경쟁사', '동종업계', '피어']],
+      ['risk', ['리스크', '위험', '하방']],
+      ['valuation', ['밸류에이션', '목표주가', '멀티플', 'PER', 'PBR']],
+      ['products', ['제품', '품목', '라인업']],
+      ['dividend', ['배당', '주주환원', '자사주']],
+      ['growth', ['성장', '신사업', '확장']]
+    ];
+    parsed.promptTopics = [];
+    TOPIC_RULES.forEach(function (t) {
+      if (t[1].some(function (w) { return lower.indexOf(String(w).toLowerCase()) >= 0; })) parsed.promptTopics.push(t[0]);
+    });
+
     /* 5) 의도 */
     for (const [intent, words] of INTENT_RULES) {
       if (words.some((w) => lower.includes(w.toLowerCase()))) { parsed.intent = intent; break; }
@@ -5552,6 +5589,8 @@
     }
     SRS.ensureBacklog(report);
     SRS.intelBadge(report);
+    /* 분기 재무제표(프롬프트가 1~4분기를 지정하면 표·차트·서술을 분기 기준으로) */
+    try { if (SRS.applyQuarters) SRS.applyQuarters(report, parsed); } catch (e) { /* noop */ }
     return report;
   };
 
@@ -5648,9 +5687,289 @@
       const rep = SRS.buildFromPreset(parsed.matchedPreset, prompt, mode, mat, intent);
       /* 프리셋도 공시에서 비어 있는 품목·경쟁력은 교차검증 보강값으로 채운다 */
       try { if (SRS.applyEnrichment) SRS.applyEnrichment(rep); } catch (e) { /* noop */ }
+      try { if (SRS.applyQuarters) SRS.applyQuarters(rep, parsed); } catch (e) { /* noop */ }
       return { report: SRS.sanitizeTables(rep), parsed, material: mat };
     }
     return { report: SRS.sanitizeTables(SRS.buildGeneric(parsed, mode, mat)), parsed, material: mat };
+  };
+
+
+  /* ======================================================= 분기 재무제표 (v35)
+     프롬프트가 1분기·2분기·3분기·4분기(또는 1Q~4Q·분기별)를 지정하면
+     DART·SEC 실측 분기 재무제표 샤드(data/quarters/{kr,us}/{00..63}.json)를
+     그 종목만 지연 로드해 표·차트·서술을 분기 기준으로 유동 재구성한다.
+     값이 없는 칸은 만들지 않고 —로 남긴다. */
+
+  SRS.quarterData = {};
+  SRS.quarterLoading = {};
+  SRS.quarterMeta = null;
+
+  SRS.quarterBucket = function (key) {
+    const k = String(key || '').toUpperCase();
+    let s = 0;
+    for (let i = 0; i < k.length; i++) s += k.charCodeAt(i);
+    return ('0' + (s % 64)).slice(-2);
+  };
+
+  SRS.quarterKeyOf = function (r) {
+    if (!r || !r.company) return '';
+    const c = r.company;
+    return String(c.code || c.ticker || '').toUpperCase();
+  };
+
+  SRS.loadQuarters = function (key) {
+    key = String(key || '').toUpperCase();
+    if (!key) return Promise.resolve(null);
+    if (SRS.quarterData[key] !== undefined) return Promise.resolve(SRS.quarterData[key]);
+    if (SRS.quarterLoading[key]) return SRS.quarterLoading[key];
+    const market = /^\d{6}$/.test(key) ? 'kr' : 'us';
+    const url = 'data/quarters/' + market + '/' + SRS.quarterBucket(key) + '.json?v=35';
+    const p = fetch(url).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (j) {
+      const c = (j && j.c) || {};
+      Object.keys(c).forEach(function (k) { SRS.quarterData[k.toUpperCase()] = c[k]; });
+      if (j && j.m) SRS.quarterMeta = j.m;
+      if (SRS.quarterData[key] === undefined) SRS.quarterData[key] = null;
+      return SRS.quarterData[key];
+    }).catch(function () {
+      SRS.quarterData[key] = null;
+      return null;
+    }).then(function (v) {
+      delete SRS.quarterLoading[key];
+      return v;
+    });
+    SRS.quarterLoading[key] = p;
+    return p;
+  };
+
+  SRS.prefetchQuarters = function (parsed) {
+    let key = '';
+    if (parsed && parsed.matchedPreset && parsed.matchedPreset.company) {
+      const c = parsed.matchedPreset.company;
+      key = String(c.code || c.ticker || '').toUpperCase();
+    }
+    if (!key) {
+      const hit = SRS.realLookup(parsed);
+      if (hit && hit.id) key = String(hit.id).toUpperCase();
+    }
+    if (!key) return Promise.resolve(null);
+    return SRS.loadQuarters(key);
+  };
+
+  SRS.quartersRecord = function (r) {
+    if (!r || !r.company) return null;
+    const keys = [String(r.company.code || '').toUpperCase(), String(r.company.ticker || '').toUpperCase()];
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (k && SRS.quarterData[k] && SRS.quarterData[k].q) return SRS.quarterData[k];
+    }
+    return null;
+  };
+
+  /* 프롬프트가 요청한 분기 → 실제 데이터가 있는 기간 목록 */
+  SRS.quarterPick = function (rec, parsed) {
+    const keys = Object.keys((rec && rec.q) || {})
+      .filter(function (k) { return /^\d{4}Q[1-4]$/.test(k); }).sort();
+    if (!keys.length) return [];
+    let list = keys.slice(-6);
+    const req = (parsed && parsed.quartersRequested) || [];
+    const year = (parsed && parsed.quarterYear) || '';
+    const pk = function (y, q) { return String(y) + 'Q' + String(q).charAt(0); };
+    if (req.length >= 3) {
+      /* 1~4분기 요청: 네 분기가 모두 있는 가장 최근 연도를 기준으로, 다음 해 진행분기를 뒤에 붙인다 */
+      const byYear = {};
+      keys.forEach(function (k) { (byYear[k.slice(0, 4)] = byYear[k.slice(0, 4)] || []).push(k.slice(5, 6)); });
+      const full = Object.keys(byYear).filter(function (y) {
+        return req.every(function (q) { return byYear[y].indexOf(String(q).charAt(0)) >= 0; });
+      }).sort();
+      const Y = year && byYear[year] ? year : (full.length ? full[full.length - 1] : keys[keys.length - 1].slice(0, 4));
+      let l2 = req.map(function (q) { return pk(Y, q); }).filter(function (k) { return keys.indexOf(k) >= 0; });
+      const nxt = String(Number(Y) + 1);
+      keys.forEach(function (k) { if (k.slice(0, 4) === nxt && l2.length < 8) l2.push(k); });
+      if (l2.length > 6) l2 = l2.slice(0, 4).concat(l2.slice(-2));   /* 기준연도 4분기 + 최신 2분기 */
+      if (l2.length) list = l2;
+    } else if (req.length) {
+      const base = year || keys[keys.length - 1].slice(0, 4);
+      let pick = req.map(function (q) { return pk(base, q); }).filter(function (k) { return keys.indexOf(k) >= 0; });
+      if (pick.length === 1) {
+        const prev = pk(Number(base) - 1, req[0]);
+        if (keys.indexOf(prev) >= 0) pick = [prev].concat(pick);
+      }
+      if (!pick.length && year) {
+        /* 지정 연도에 아직 공시가 없으면 가장 최근 연도의 같은 분기로 대체 */
+        const lastYear = keys[keys.length - 1].slice(0, 4);
+        pick = req.map(function (q) { return pk(lastYear, q); }).filter(function (k) { return keys.indexOf(k) >= 0; });
+      }
+      if (pick.length) list = pick.slice(-6);
+    } else if (year) {
+      const pick = ['1Q', '2Q', '3Q', '4Q'].map(function (q) { return pk(year, q); })
+        .filter(function (k) { return keys.indexOf(k) >= 0; });
+      if (pick.length) list = pick;
+    }
+    return list;
+  };
+
+  SRS.applyQuarters = function (r, parsed) {
+    if (!r || !r.company) return r;
+    const rec = SRS.quartersRecord(r);
+    if (!rec || !rec.q) return r;
+    parsed = parsed || (SRS.parsePrompt ? SRS.parsePrompt(r.prompt || '') : {});
+    const ccy = r.company.currency || 'KRW';
+    const krw = ccy === 'KRW';
+    const unit = rec.u || (krw ? '억원' : (ccy === 'USD' ? 'USD $M' : ccy + ' 백만'));
+    const periods = SRS.quarterPick(rec, parsed);
+    if (periods.length < 2) return r;
+    const q = rec.q;
+    const label = function (k) { return k.slice(2, 4) + '.' + k.slice(5, 6) + 'Q'; };
+    const has = function (v) { return v !== null && v !== undefined && isFinite(Number(v)); };
+    const n = function (v) { return has(v) ? H.fmt(Math.round(Number(v))) : '—'; };
+    const pc = function (v) { return has(v) ? H.fmt(Math.round(Number(v) * 10) / 10, 1) + '%' : '—'; };
+    const chg = function (a, b) { return (has(a) && has(b) && Number(b) !== 0) ? (Number(a) / Number(b) - 1) * 100 : null; };
+    const sgn = function (v) { return has(v) ? (Number(v) > 0 ? '+' : '') + H.fmt(Math.round(Number(v) * 10) / 10, 1) + '%' : '미확인'; };
+    const opm = function (v) { return (has(v.rev) && has(v.op) && Number(v.rev) !== 0) ? Number(v.op) / Number(v.rev) * 100 : null; };
+    const npm = function (v) { return (has(v.rev) && has(v.net) && Number(v.rev) !== 0) ? Number(v.net) / Number(v.rev) * 100 : null; };
+    const debt = function (v) { return (has(v.equity) && Number(v.equity) !== 0 && has(v.liab)) ? Number(v.liab) / Number(v.equity) * 100 : null; };
+
+    const last = periods[periods.length - 1];
+    const lastRec = q[last] || {};
+    const rowsQ = function (field, fmt) {
+      const fn = fmt || n;
+      return periods.map(function (k) { return fn(q[k] ? q[k][field] : null); });
+    };
+    const cols = ['구분'].concat(periods.map(label));
+
+    r.quarterTable = {
+      columns: cols,
+      rows: [
+        ['매출액', ].concat(rowsQ('rev')),
+        ['영업이익', ].concat(rowsQ('op')),
+        ['영업이익률', ].concat(periods.map(function (k) { return pc(opm(q[k] || {})); })),
+        ['당기순이익', ].concat(rowsQ('net')),
+        ['순이익률', ].concat(periods.map(function (k) { return pc(npm(q[k] || {})); }))
+      ],
+      note: '자료: ' + (krw ? 'DART 전자공시 분기·반기·사업보고서 주요계정 실측' : 'SEC EDGAR XBRL 분기·연간 실측') +
+        '. 단위 ' + unit + '. 분기보고서의 3개월 단독 금액이며 누적이 아닙니다.' +
+        (periods.some(function (k) { return q[k] && q[k].d; }) ? ' 4Q는 연간 − 9개월 누적(사업보고서 − 3분기보고서)으로 계산했습니다.' : ''),
+      unit: unit
+    };
+
+    /* ---- 상세: 손익 증감 / 재무상태 / 현금흐름 ---- */
+    const allKeys = Object.keys(q).filter(function (k) { return /^\d{4}Q[1-4]$/.test(k); }).sort();
+    const prev = allKeys.indexOf(last) > 0 ? allKeys[allKeys.indexOf(last) - 1] : null;
+    const yoyKey = (function () {
+      const y = String(Number(last.slice(0, 4)) - 1) + last.slice(4);
+      return q[y] ? y : null;
+    })();
+    const detail = [];
+    detail.push({
+      title: '분기 손익 증감 (' + label(last) + ' 기준)',
+      columns: ['구분', label(last), prev ? label(prev) : '전분기', 'QoQ', yoyKey ? label(yoyKey) : '전년동기', 'YoY'],
+      rows: [
+        ['매출액'].concat([n(lastRec.rev), prev ? n(q[prev].rev) : '—',
+          sgn(chg(lastRec.rev, prev ? q[prev].rev : null)), yoyKey ? n(q[yoyKey].rev) : '—', sgn(chg(lastRec.rev, yoyKey ? q[yoyKey].rev : null))]),
+        ['영업이익'].concat([n(lastRec.op), prev ? n(q[prev].op) : '—',
+          sgn(chg(lastRec.op, prev ? q[prev].op : null)), yoyKey ? n(q[yoyKey].op) : '—', sgn(chg(lastRec.op, yoyKey ? q[yoyKey].op : null))]),
+        ['당기순이익'].concat([n(lastRec.net), prev ? n(q[prev].net) : '—',
+          sgn(chg(lastRec.net, prev ? q[prev].net : null)), yoyKey ? n(q[yoyKey].net) : '—', sgn(chg(lastRec.net, yoyKey ? q[yoyKey].net : null))])
+      ],
+      note: '자료: ' + (krw ? 'DART 분기보고서' : 'SEC 10-Q·10-K') + ' 실측. QoQ는 직전 분기, YoY는 전년 동일 분기 대비입니다. 단위 ' + unit + '.'
+    });
+    detail.push({
+      title: '분기 재무상태표 (분기말 잔액)',
+      columns: cols,
+      rows: [
+        ['자산총계'].concat(rowsQ('assets')),
+        ['부채총계'].concat(rowsQ('liab')),
+        ['자본총계'].concat(rowsQ('equity')),
+        ['부채비율'].concat(periods.map(function (k) { return pc(debt(q[k] || {})); }))
+      ],
+      note: '자산·부채·자본은 각 분기말 시점 잔액입니다(3개월 합산이 아님). 부채비율 = 부채총계 ÷ 자본총계. 단위 ' + unit + '.'
+    });
+    const anyOcf = periods.some(function (k) { return has((q[k] || {}).ocf); });
+    if (anyOcf) {
+      detail.push({
+        title: '분기 현금흐름 (영업활동)',
+        columns: cols,
+        rows: [['영업활동현금흐름'].concat(rowsQ('ocf'))],
+        note: '현금흐름표는 누적 공시만 있는 경우 누적 보고서를 빼서 분기 단독으로 계산했습니다. 값이 없는 분기는 —입니다. 단위 ' + unit + '.'
+      });
+    }
+    r.quarterDetail = detail;
+    r.quarterMeta = {
+      periods: periods, latest: last, unit: unit,
+      source: krw ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측',
+      prev: prev, yoy: yoyKey
+    };
+
+    /* ---- 분기 차트 (매출 막대 + 영업이익률 선) ---- */
+    r.quarterChart = {
+      years: periods.map(label),
+      revenue: periods.map(function (k) { return has((q[k] || {}).rev) ? Math.round(Number(q[k].rev)) : null; }),
+      opm: periods.map(function (k) { const v = opm(q[k] || {}); return has(v) ? +Number(v).toFixed(1) : null; }),
+      unit: krw ? '억원' : (ccy === 'USD' ? '$M' : ccy + ' 백만'),
+      title: '분기 매출액과 영업이익률 (' + label(periods[0]) + '~' + label(last) + ')',
+      source: '자료: ' + (krw ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측') + (periods.some(function (k) { return q[k] && q[k].d; }) ? ' · 4Q는 연간−9M 파생' : '')
+    };
+
+    /* ---- 서술 ---- */
+    const money = function (v) {
+      if (!has(v)) return '—';
+      if (krw) {
+        const num = Number(v);
+        return Math.abs(num) >= 10000
+          ? H.fmt(Math.round(num / 100) / 100, 2) + '조원'
+          : H.fmt(Math.round(num)) + '억원';
+      }
+      return SRS.money(v, ccy);
+    };
+    const yoyTxt = yoyKey ? sgn(chg(lastRec.rev, q[yoyKey].rev)) : '미확인';
+    const qoqTxt = prev ? sgn(chg(lastRec.rev, q[prev].rev)) : '미확인';
+    const qLead = label(last) + ' 매출 ' + money(lastRec.rev) +
+      (has(opm(lastRec)) ? ', 영업이익 ' + money(lastRec.op) + '(영업이익률 ' + pc(opm(lastRec)) + ')' : '') +
+      '. 전년동기 대비 ' + yoyTxt + (prev ? ', 전분기 대비 ' + qoqTxt : '') + '.';
+    const qPara = (parsed.isQuarterFocused ? '프롬프트에서 요청한 분기(' + periods.map(label).join(' · ') + ')를 실측 분기 재무제표로 다시 계산했습니다. ' : '분기 실적을 함께 실었습니다. ') +
+      (yoyKey ? label(yoyKey) + ' 대비 매출 ' + yoyTxt + ', 영업이익 ' + sgn(chg(lastRec.op, q[yoyKey].op)) + '입니다. ' : '') +
+      (anyOcf ? label(last) + ' 영업활동현금흐름은 ' + (has(lastRec.ocf) ? money(lastRec.ocf) : '미확인') + '입니다. ' : '') +
+      (krw ? 'DART 분기보고서 주요계정 실측이며, 4Q는 사업보고서 연간에서 3분기 누적을 뺀 값입니다.' : 'SEC XBRL 실측이며, 4분기는 연간에서 1~3분기를 뺀 값입니다.') +
+      (periods.some(function (k) { return !has((q[k] || {}).rev); }) ? ' 일부 분기는 공시 전이라 —로 남겼습니다.' : '');
+
+    const fin = (r.sections || []).filter(function (s) { return s.key === 'financial'; })[0];
+    if (fin) {
+      const qblocks = [{ chart: 'quarter' }, { table: 'quarter' }, { quarterDetail: true }];
+      const rest = (fin.blocks || []).filter(function (b) {
+        return !(b && (b.chart === 'quarter' || b.table === 'quarter' || b.quarterDetail));
+      });
+      fin.blocks = parsed.isQuarterFocused ? qblocks.concat(rest) : [rest[0] || { chart: 'annual' }].concat(qblocks).concat(rest.slice(1));
+      if (parsed.isQuarterFocused) {
+        fin.lead = qLead;
+        fin.paragraphs = [qPara].concat(fin.paragraphs || []).slice(0, 3);
+      } else if ((fin.paragraphs || []).length) {
+        fin.paragraphs = fin.paragraphs.slice(0, 2).concat([qPara]);
+      } else {
+        fin.paragraphs = [qPara];
+      }
+      fin.tag = (krw ? 'DART 분기 실측' : 'SEC 분기 실측') + ' · ' + label(periods[0]) + '~' + label(last);
+    }
+    /* 재무 섹션 헤드라인도 분기 기준으로 (요청이 분기 중심일 때) */
+    if (parsed.isQuarterFocused && fin && has(lastRec.rev)) {
+      fin.headline = label(last) + ' 매출 ' + money(lastRec.rev) +
+        (has(opm(lastRec)) ? ' · 영업이익률 ' + pc(opm(lastRec)) : '') + ' — 분기 실측';
+      if (!/분기/.test(String(r.headline || ''))) {
+        r.subhead = (r.company.name || '') + ' ' + label(last) + ' 매출 ' + money(lastRec.rev) +
+          (has(opm(lastRec)) ? ', 영업이익률 ' + pc(opm(lastRec)) : '') + ' (분기 실측)';
+      }
+    }
+    r.dataBadge = (r.dataBadge || '') + (r.dataBadge ? ' · ' : '') + (krw ? 'DART 분기 실측' : 'SEC 분기 실측');
+    r.prov = r.prov || {};
+    r.prov.financial = r.prov.financial || {};
+    r.prov.financial.quarter = {
+      label: krw ? 'DART 분기보고서 실측' : 'SEC 10-Q·10-K 실측',
+      periods: periods, unit: unit,
+      note: '분기보고서 주요계정(3개월 단독) 실측. 4Q는 연간−9M 파생, 재무상태는 분기말 잔액.'
+    };
+    return r;
   };
 
   global.SRS_OK = true;

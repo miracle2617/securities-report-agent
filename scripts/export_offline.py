@@ -100,6 +100,28 @@ def main():
     load(ctx, 'pptx-exporter.js')
 
     ctx.eval("var __prompt = " + json.dumps(args.prompt) + ";")
+
+    # 분기 샤드를 미리 주입 (브라우저의 fetch 대신)
+    parsed = json.loads(ctx.eval("JSON.stringify(SRS.parsePrompt(__prompt))"))
+    key = ''
+    if parsed.get('matchedPreset'):
+        c = (parsed.get('matchedPreset') or {}).get('company') or {}
+        key = str(c.get('code') or c.get('ticker') or '')
+    if not key:
+        hit = json.loads(ctx.eval("JSON.stringify(SRS.realLookup(SRS.parsePrompt(__prompt)) || {})"))
+        key = str(hit.get('id') or parsed.get('code') or parsed.get('ticker') or '')
+    key = key.upper()
+    if key:
+        import string
+        bucket = '%02d' % (sum(ord(ch) for ch in key) % 64)
+        market = 'kr' if key.isdigit() and len(key) == 6 else 'us'
+        qp = os.path.join(ROOT, 'data', 'quarters', market, bucket + '.json')
+        if os.path.exists(qp):
+            pay = json.load(open(qp, encoding='utf-8'))
+            rec = (pay.get('c') or {}).get(key)
+            if rec:
+                ctx.eval("SRS.quarterData[" + json.dumps(key) + "] = " + json.dumps(rec, ensure_ascii=False) + ";")
+                print('quarter shard:', market, bucket, key, len(rec.get('q') or {}), 'periods')
     if args.report_json:
         with open(args.report_json, encoding='utf-8') as f:
             rep = json.load(f)

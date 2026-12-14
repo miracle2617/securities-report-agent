@@ -468,6 +468,25 @@
     return chartSpace(inner);
   }
 
+  /* 분기 콤보 차트 — 매출 막대 + 영업이익률 선 (분기 실측) */
+  function chartQuarter(r) {
+    const ax = axesRight();
+    const q = r.quarterChart || {};
+    const years = q.years || [];
+    const rev = (q.revenue || []).map(function (v) { return v === null || v === undefined || !isFinite(v) ? 0 : Number(v); });
+    const opm = (q.opm || []).map(function (v) { return v === null || v === undefined || !isFinite(v) ? 0 : Number(v); });
+    const bars = barSer(0, '매출액', years, rev, '1F3350', { pointColors: null });
+    const line = lineSer(1, '영업이익률(%)', years, opm, 'A9812F');
+    const inner =
+      '<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>' + bars +
+      '<c:gapWidth val="45"/><c:axId val="' + ax.a + '"/><c:axId val="' + ax.b + '"/></c:barChart>' +
+      '<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>' + line +
+      '<c:marker val="1"/><c:axId val="' + (ax.a + 5) + '"/><c:axId val="' + (ax.b + 5) + '"/></c:lineChart>' +
+      comboAxes(ax, { secondary: true, secondFmt: '0"%"' });
+    return { xml: chartSpace(inner), rows: [['분기', '매출액(' + (q.unit || '') + ')', '영업이익률(%)']].concat(
+      years.map(function (y, i) { return [String(y), rev[i], opm[i]]; })) };
+  }
+
   function chartSegments(r) {
     const ax = axesRight();
     const colors = ['A9812F', '1F3350', '8FA0B8', 'C7D0DC', 'E7C6D2', 'B9C4D2'];
@@ -641,7 +660,8 @@
     region: chartRegion,
     cash: chartCash,
     price: chartPrice,
-    scatter: chartScatter
+    scatter: chartScatter,
+    quarter: chartQuarter
   };
 
   function chartAvailable(key, r) {
@@ -653,6 +673,7 @@
     if (key === 'cash') return !!(r.cashflow && (r.cashflow.op || []).length);
     if (key === 'price') return !!(r.priceMap && (r.priceMap.ours || []).length);
     if (key === 'scatter') return !!(r.scatter && (r.scatter.points || []).length);
+    if (key === 'quarter') return !!(r.quarterChart && (r.quarterChart.revenue || []).some(function (v) { return v !== null && v !== undefined && isFinite(v); }));
     return false;
   }
 
@@ -851,7 +872,7 @@
             w: 11.2, borders: { bottom: 'E3E7EC' }, valign: 'top'
           },
           {
-            content: '<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:fldSimple w:instr=" PAGEREF ' + bname + ' \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + (row.pageNo || (i + 1)) + '</w:t></w:r></w:fldSimple></w:p>',
+            content: '<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:fldSimple w:instr=" PAGEREF ' + bname + ' \\h "><w:r><w:rPr><w:b/><w:color w:val="4C5768"/><w:sz w:val="18"/></w:rPr><w:t>' + (row.pageNo || (i + 1)) + '</w:t></w:r></w:fldSimple></w:p>',
             w: 1.6, borders: { bottom: 'E3E7EC' }, valign: 'top'
           }
         ]
@@ -863,7 +884,7 @@
         { content: para('부록', { size: 7, b: true, color: '8B95A3', after: 0 }), w: 3.0, borders: { bottom: 'E3E7EC' } },
         { content: [para('데이터 노트와 출처', { size: 11, b: true, color: '121721', after: 1 }), para('기준·회계·인용 자료·용어', { size: 7.6, color: '4C5768', after: 0 })], w: 11.2, borders: { bottom: 'E3E7EC' } },
         {
-          content: '<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:fldSimple w:instr=" PAGEREF _Appendix \\h "><w:r><w:rPr><w:b/><w:sz w:val="18"/><w:color w:val="4C5768"/></w:rPr><w:t>' + ((E.contents && E.contents.appendixPage) || tocRows.length + 2) + '</w:t></w:r></w:fldSimple></w:p>',
+          content: '<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:fldSimple w:instr=" PAGEREF _Appendix \\h "><w:r><w:rPr><w:b/><w:color w:val="4C5768"/><w:sz w:val="18"/></w:rPr><w:t>' + ((E.contents && E.contents.appendixPage) || tocRows.length + 2) + '</w:t></w:r></w:fldSimple></w:p>',
           w: 1.6, borders: { bottom: 'E3E7EC' }
         }
       ]
@@ -1052,6 +1073,26 @@
       (sec.blocks || []).forEach(function (b) {
         if (b.chart === 'annual' && charts.annual) {
           drawChart('annual', report.chart1.title + (report.chart1.unit ? ' (' + report.chart1.unit + ')' : ''), report.chart1.source || '', 16, 8.6);
+        } else if (b.chart === 'quarter' && charts.quarter) {
+          drawChart('quarter', report.quarterChart.title + (report.quarterChart.unit ? ' (' + report.quarterChart.unit + ')' : ''), report.quarterChart.source || '', 16, 8.2);
+        } else if (b.table === 'quarter' && report.quarterTable) {
+          const qt = report.quarterTable;
+          displayTable({
+            columns: qt.columns,
+            rows: qt.rows,
+            note: qt.note
+          }, { title: '분기 손익 (3개월 단독)', emphFirst: true, unit: qt.unit,
+               align: ['left'].concat(qt.columns.slice(1).map(function () { return 'right'; })),
+               widths: [3.6].concat(new Array(Math.max(1, qt.columns.length - 1)).fill((W - 3.6) / Math.max(1, qt.columns.length - 1))) });
+        } else if (b.quarterDetail && (report.quarterDetail || []).length) {
+          report.quarterDetail.forEach(function (t) {
+            if (!t || !t.columns || !(t.rows || []).length) return;
+            displayTable({
+              columns: t.columns, rows: t.rows, note: t.note
+            }, { title: t.title, emphFirst: true, unit: (report.quarterTable && report.quarterTable.unit) || '',
+                 align: ['left'].concat(t.columns.slice(1).map(function () { return 'right'; })),
+                 widths: [3.8].concat(new Array(Math.max(1, t.columns.length - 1)).fill((W - 3.8) / Math.max(1, t.columns.length - 1))) });
+          });
         } else if (b.chart === 'segments' && charts.segments) {
           drawChart('segments', (report.segments.title || '사업부문별 매출 비중') + (report.segments.unit ? ' (' + report.segments.unit + ')' : ''), report.segments.source || report.segments.note || '', 16, 7.2);
         } else if (b.chart === 'peers' && charts.peers) {
@@ -1467,9 +1508,9 @@
       '<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="E3E7EC"/></w:pBdr><w:jc w:val="center"/></w:pPr>' +
       run(BRAND + '  ·  ' + report.company.name + ' (' + (report.company.ticker || report.company.code) + ')  ·  ' +
         report.company.rating + ' / 목표주가 ' + price + '  ·  ', { size: 7, color: '8B95A3' }) +
-      '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="8B95A3"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>' +
-      '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="8B95A3"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
-      '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="8B95A3"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>' +
+      '<w:r><w:rPr><w:color w:val="8B95A3"/><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>' +
+      '<w:r><w:rPr><w:color w:val="8B95A3"/><w:sz w:val="14"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
+      '<w:r><w:rPr><w:color w:val="8B95A3"/><w:sz w:val="14"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>' +
       '</w:p></w:ftr>';
   }
 
