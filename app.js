@@ -873,7 +873,6 @@
   function renderReport(preserveScroll) {
     const r = state.report;
     if (!r) return;
-    window.__r = r;
     if (!r.editorial || r.editorial.v !== 4) SRS.editorialFor(r);
     if (SRS.ensureBacklog) SRS.ensureBacklog(r);
     const E = r.editorial;
