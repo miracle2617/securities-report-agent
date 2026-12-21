@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-14T13:15",
+ "generatedAt": "2026-12-21T09:09",
  "corpMap": 4029,
  "dartFin": 2582,
  "compared": 2585,
@@ -36,19 +36,19 @@
   }
  },
  "docs": {
-  "companies": 620,
-  "withProductMix": 520,
-  "withOrders": 218,
-  "withRd": 446,
-  "withUtil": 258
+  "companies": 798,
+  "withProductMix": 691,
+  "withOrders": 278,
+  "withRd": 589,
+  "withUtil": 335
  },
  "cash": {
-  "companies": 656,
-  "withCfo": 643
+  "companies": 751,
+  "withCfo": 736
  },
  "quota": {
-  "date": "2026-12-14",
-  "used": 3966,
+  "date": "2026-12-21",
+  "used": 115,
   "limit": 10000
  },
  "diffSample": [
@@ -531,8 +531,12 @@
     "rcept_no": "20261116000662",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "cfo": 1310.0,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001369"
+   },
+   "products": 4,
    "orders": 0
   },
   "121440": {
@@ -597,9 +601,14 @@
     "rcept_no": "20261113001355",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 140.3,
+    "cfo": -7.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323000959"
+   },
+   "products": 5,
+   "orders": 2
   },
   "060310": {
    "corp_code": "00378363",
@@ -4707,7 +4716,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000781"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "023530": {
@@ -4891,9 +4900,14 @@
     "rcept_no": "20261116001491",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 1476.0,
+    "cfo": 4046.0,
+    "fsDiv": "CFS",
+    "rcept_no": "20260814002527"
+   },
+   "products": 12,
+   "orders": 1
   },
   "089860": {
    "corp_code": "00545716",
@@ -10664,7 +10678,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001310"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "286940": {
@@ -10718,8 +10732,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260327001423"
    },
-   "products": 0,
-   "orders": 0
+   "products": 10,
+   "orders": 2
   },
   "091810": {
    "corp_code": "00671376",
@@ -10745,7 +10759,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260430001376"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "096760": {
@@ -10772,7 +10786,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001363"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "002020": {
@@ -10865,7 +10879,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001405"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "044820": {
@@ -10893,7 +10907,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000869"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "126720": {
@@ -10920,8 +10934,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001320"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "002900": {
    "corp_code": "00117230",
@@ -10947,7 +10961,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001226"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "025860": {
@@ -11062,7 +11076,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260407003277"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "037710": {
@@ -11090,7 +11104,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260316001014"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "134380": {
@@ -11138,8 +11152,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000780"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 2
   },
   "026890": {
    "corp_code": "00117498",
@@ -11188,7 +11202,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001219"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "317400": {
@@ -11238,8 +11252,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260319001196"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "004310": {
    "corp_code": "00164706",
@@ -11292,7 +11306,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260316001338"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "000430": {
@@ -11386,7 +11400,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000366"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "123890": {
@@ -11440,7 +11454,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260814002486"
    },
-   "products": 0,
+   "products": 9,
    "orders": 0
   },
   "005680": {
@@ -11467,7 +11481,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001319"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "077500": {
@@ -11571,7 +11585,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001235"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "004430": {
@@ -11642,7 +11656,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001224"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "381970": {
@@ -11718,7 +11732,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000542"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "002310": {
@@ -11745,7 +11759,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001362"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "010690": {
@@ -11919,8 +11933,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000713"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "003120": {
    "corp_code": "00146214",
@@ -11946,7 +11960,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260318001342"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "001460": {
@@ -12049,9 +12063,15 @@
     "rcept_no": "20261116001919",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 196.1,
+    "cfo": 991.8,
+    "da": 212.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316001238"
+   },
+   "products": 8,
+   "orders": 2
   },
   "025000": {
    "corp_code": "00191472",
@@ -12115,9 +12135,14 @@
     "rcept_no": "20261113001346",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 347.1,
+    "cfo": 271.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20261113001266"
+   },
+   "products": 3,
+   "orders": 2
   },
   "092790": {
    "corp_code": "00220613",
@@ -12137,9 +12162,13 @@
     "rcept_no": "20261113001682",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "cfo": 237.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260414002511"
+   },
+   "products": 1,
+   "orders": 2
   },
   "078520": {
    "corp_code": "00400857",
@@ -12159,8 +12188,13 @@
     "rcept_no": "20261112000689",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 5.4,
+    "cfo": 356.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320000406"
+   },
+   "products": 1,
    "orders": 0
   },
   "217590": {
@@ -12181,9 +12215,14 @@
     "rcept_no": "20261113001153",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 52.2,
+    "cfo": 102.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000642"
+   },
+   "products": 8,
+   "orders": 1
   },
   "010820": {
    "corp_code": "00148522",
@@ -12203,9 +12242,14 @@
     "rcept_no": "20261116000975",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 26.7,
+    "cfo": -202.4,
+    "fsDiv": "OFS",
+    "rcept_no": "20260312000931"
+   },
+   "products": 1,
+   "orders": 1
   },
   "001390": {
    "corp_code": "00101220",
@@ -12247,8 +12291,13 @@
     "rcept_no": "20261116002161",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 790.0,
+    "cfo": 1952.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316001555"
+   },
+   "products": 3,
    "orders": 0
   },
   "003960": {
@@ -12269,8 +12318,14 @@
     "rcept_no": "20261116000980",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 531.5,
+    "cfo": 627.1,
+    "da": 579.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001283"
+   },
+   "products": 6,
    "orders": 0
   },
   "028100": {
@@ -12313,9 +12368,15 @@
     "rcept_no": "20261116000291",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 96.6,
+    "cfo": 62.8,
+    "da": 151.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000658"
+   },
+   "products": 8,
+   "orders": 1
   },
   "011500": {
    "corp_code": "00160861",
@@ -12379,8 +12440,14 @@
     "rcept_no": "20261116001384",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 133.2,
+    "cfo": -205.4,
+    "da": 229.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000986"
+   },
+   "products": 6,
    "orders": 0
   },
   "037270": {
@@ -12401,8 +12468,13 @@
     "rcept_no": "20261116000643",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 8.2,
+    "cfo": 273.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319000816"
+   },
+   "products": 4,
    "orders": 0
   },
   "475560": {
@@ -12423,9 +12495,14 @@
     "rcept_no": "20261113001544",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 143.4,
+    "cfo": -290.0,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323000930"
+   },
+   "products": 12,
+   "orders": 1
   },
   "000320": {
    "corp_code": "00113508",
@@ -12445,9 +12522,14 @@
     "rcept_no": "20261116001578",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 213.1,
+    "cfo": 800.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260312001302"
+   },
+   "products": 6,
+   "orders": 2
   },
   "051905": {
    "corp_code": "00356370",
@@ -12495,8 +12577,12 @@
     "rcept_no": "20261112000742",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "cfo": 1289.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320000571"
+   },
+   "products": 6,
    "orders": 0
   },
   "001340": {
@@ -12539,8 +12625,13 @@
     "rcept_no": "20261112000084",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "cfo": 90.4,
+    "da": 82.2,
+    "fsDiv": "CFS",
+    "rcept_no": "20260312001200"
+   },
+   "products": 6,
    "orders": 0
   },
   "339770": {
@@ -12561,8 +12652,13 @@
     "rcept_no": "20261113001502",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 298.0,
+    "cfo": 392.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323000879"
+   },
+   "products": 3,
    "orders": 0
   },
   "334890": {
@@ -12662,7 +12758,13 @@
     "rcept_no": "20261130001083",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
+   "cash": {
+    "capex": 45.7,
+    "cfo": 7473.9,
+    "da": 293.4,
+    "fsDiv": "OFS",
+    "rcept_no": "20260319001047"
+   },
    "products": 0,
    "orders": 0
   },
@@ -12805,8 +12907,13 @@
     "rcept_no": "20261116002123",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 558.4,
+    "cfo": 760.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001530"
+   },
+   "products": 7,
    "orders": 0
   },
   "053690": {
@@ -12849,8 +12956,14 @@
     "rcept_no": "20261112000695",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "rd": 94.8,
+    "capex": 455.9,
+    "cfo": 768.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319001055"
+   },
+   "products": 3,
    "orders": 0
   },
   "053210": {
@@ -12871,8 +12984,13 @@
     "rcept_no": "20261116000237",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 9.9,
+    "cfo": 999.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001593"
+   },
+   "products": 12,
    "orders": 0
   },
   "000680": {
@@ -12937,8 +13055,13 @@
     "rcept_no": "20261116000825",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 216.4,
+    "cfo": 495.9,
+    "fsDiv": "OFS",
+    "rcept_no": "20260318001167"
+   },
+   "products": 1,
    "orders": 0
   },
   "001130": {
@@ -12959,8 +13082,13 @@
     "rcept_no": "20261116001526",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 276.3,
+    "cfo": 1401.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319001278"
+   },
+   "products": 1,
    "orders": 0
   },
   "000140": {
@@ -12981,8 +13109,14 @@
     "rcept_no": "20261113000805",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 1455.5,
+    "cfo": 2120.2,
+    "da": 1223.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001474"
+   },
+   "products": 6,
    "orders": 0
   },
   "003650": {
@@ -13025,9 +13159,14 @@
     "rcept_no": "20261113000349",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 148.0,
+    "cfo": -20.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316000450"
+   },
+   "products": 3,
+   "orders": 2
   },
   "900140": {
    "corp_code": "00838500",
@@ -13097,9 +13236,14 @@
     "rcept_no": "20261116000537",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 50.9,
+    "cfo": 83.7,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319000867"
+   },
+   "products": 1,
+   "orders": 2
   },
   "000860": {
    "corp_code": "00100939",
@@ -13119,8 +13263,13 @@
     "rcept_no": "20261116001009",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 277.3,
+    "cfo": 386.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001400"
+   },
+   "products": 4,
    "orders": 0
   },
   "033530": {
@@ -13185,8 +13334,13 @@
     "rcept_no": "20261113000790",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 298.0,
+    "cfo": 423.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001398"
+   },
+   "products": 2,
    "orders": 0
   },
   "000300": {
@@ -13227,8 +13381,13 @@
     "rcept_no": "20261116000553",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 194.3,
+    "cfo": 377.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319001251"
+   },
+   "products": 6,
    "orders": 0
   },
   "234080": {
@@ -13249,9 +13408,14 @@
     "rcept_no": "20261116000400",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 125.5,
+    "cfo": 405.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001371"
+   },
+   "products": 5,
+   "orders": 1
   },
   "035150": {
    "corp_code": "00122551",
@@ -13293,8 +13457,13 @@
     "rcept_no": "20261116001162",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 36.5,
+    "cfo": 240.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319001288"
+   },
+   "products": 3,
    "orders": 0
   },
   "004980": {
@@ -13315,8 +13484,12 @@
     "rcept_no": "20261116000662",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "cfo": 1310.0,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001369"
+   },
+   "products": 4,
    "orders": 0
   },
   "002100": {
@@ -13513,7 +13686,12 @@
     "rcept_no": "20261113001586",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
+   "cash": {
+    "capex": -79.2,
+    "cfo": 14.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320001314"
+   },
    "products": 0,
    "orders": 0
   },
@@ -18633,7 +18811,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001235"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "006125": {
@@ -21215,8 +21393,13 @@
     "rcept_no": "20261116002161",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 790.0,
+    "cfo": 1952.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316001555"
+   },
+   "products": 3,
    "orders": 0
   },
   "004105": {
@@ -21287,7 +21470,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000542"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "000087": {
@@ -21413,8 +21596,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260327001423"
    },
-   "products": 0,
-   "orders": 0
+   "products": 10,
+   "orders": 2
   },
   "465770": {
    "corp_code": "01784394",
@@ -21774,9 +21957,14 @@
     "rcept_no": "20261116001578",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 213.1,
+    "cfo": 800.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260312001302"
+   },
+   "products": 6,
+   "orders": 2
   },
   "001065": {
    "corp_code": "00149947",
@@ -21933,7 +22121,13 @@
     "rcept_no": "20261130001083",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
+   "cash": {
+    "capex": 45.7,
+    "cfo": 7473.9,
+    "da": 293.4,
+    "fsDiv": "OFS",
+    "rcept_no": "20260319001047"
+   },
    "products": 0,
    "orders": 0
   },
@@ -21955,8 +22149,14 @@
     "rcept_no": "20261113000805",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 1455.5,
+    "cfo": 2120.2,
+    "da": 1223.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001474"
+   },
+   "products": 6,
    "orders": 0
   },
   "009415": {
@@ -22881,7 +23081,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323000017"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "095340": {
@@ -22908,7 +23108,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000018"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "141080": {
@@ -28929,8 +29129,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000027"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "049070": {
    "corp_code": "00226866",
@@ -28983,7 +29183,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000010"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "439090": {
@@ -29037,8 +29237,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316001663"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "091580": {
    "corp_code": "00480783",
@@ -29064,7 +29264,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260602000490"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "068930": {
@@ -29091,7 +29291,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000608"
    },
-   "products": 0,
+   "products": 3,
    "orders": 0
   },
   "080580": {
@@ -29140,7 +29340,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260602000219"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "272290": {
@@ -29167,7 +29367,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001197"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "136480": {
@@ -29195,7 +29395,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000871"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "267980": {
@@ -29222,7 +29422,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001065"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "489460": {
@@ -29250,7 +29450,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001721"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "477850": {
@@ -29301,8 +29501,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320000835"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "046970": {
    "corp_code": "00296005",
@@ -29329,7 +29529,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001068"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "488900": {
@@ -29356,7 +29556,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260714000375"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "309710": {
@@ -29383,8 +29583,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260407003281"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "200470": {
    "corp_code": "00667425",
@@ -29432,8 +29632,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20261118000236"
    },
-   "products": 0,
-   "orders": 0
+   "products": 5,
+   "orders": 2
   },
   "023410": {
    "corp_code": "00184667",
@@ -29459,7 +29659,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320001208"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "377450": {
@@ -29508,7 +29708,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000474"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "053030": {
@@ -29535,8 +29735,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260313001124"
    },
-   "products": 0,
-   "orders": 0
+   "products": 9,
+   "orders": 2
   },
   "900290": {
    "corp_code": "01170962",
@@ -29656,7 +29856,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001291"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "084110": {
@@ -29683,7 +29883,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20261204000660"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "051500": {
@@ -29710,7 +29910,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000895"
    },
-   "products": 0,
+   "products": 6,
    "orders": 0
   },
   "110990": {
@@ -29759,7 +29959,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001728"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "121800": {
@@ -29808,8 +30008,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260320000801"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "043150": {
    "corp_code": "00264255",
@@ -29835,7 +30035,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318000636"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "377460": {
@@ -29884,8 +30084,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001238"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "340450": {
    "corp_code": "01432598",
@@ -29911,7 +30111,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260316001070"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "098120": {
@@ -29960,7 +30160,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260316000751"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "033160": {
@@ -30031,7 +30231,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260319001242"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "304360": {
@@ -30057,7 +30257,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260324000025"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "294570": {
@@ -30084,7 +30284,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260319001041"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "100120": {
@@ -30111,7 +30311,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001685"
    },
-   "products": 0,
+   "products": 5,
    "orders": 0
   },
   "043370": {
@@ -30159,7 +30359,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000594"
    },
-   "products": 0,
+   "products": 7,
    "orders": 0
   },
   "199430": {
@@ -30185,8 +30385,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320001331"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 2
   },
   "441270": {
    "corp_code": "01686755",
@@ -30212,8 +30412,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260318001161"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 1
   },
   "071200": {
    "corp_code": "00435969",
@@ -30240,7 +30440,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260320001365"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "094360": {
@@ -30288,7 +30488,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260320000422"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "352480": {
@@ -30315,7 +30515,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001238"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "389260": {
@@ -30342,8 +30542,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319000900"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "348210": {
    "corp_code": "01080252",
@@ -30391,8 +30591,8 @@
     "fsDiv": "OFS",
     "rcept_no": "20260319000970"
    },
-   "products": 0,
-   "orders": 0
+   "products": 3,
+   "orders": 1
   },
   "452430": {
    "corp_code": "01676642",
@@ -30440,7 +30640,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260727000339"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "393890": {
@@ -30466,7 +30666,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001310"
    },
-   "products": 0,
+   "products": 1,
    "orders": 0
   },
   "200130": {
@@ -30493,7 +30693,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000761"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "304100": {
@@ -30520,8 +30720,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001029"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 2
   },
   "424870": {
    "corp_code": "01203659",
@@ -30575,8 +30775,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323000806"
    },
-   "products": 0,
-   "orders": 0
+   "products": 4,
+   "orders": 2
   },
   "011560": {
    "corp_code": "00133876",
@@ -30645,7 +30845,7 @@
     "fsDiv": "OFS",
     "rcept_no": "20260319001077"
    },
-   "products": 0,
+   "products": 4,
    "orders": 0
   },
   "471800": {
@@ -30696,8 +30896,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260319001250"
    },
-   "products": 0,
-   "orders": 0
+   "products": 7,
+   "orders": 1
   },
   "425040": {
    "corp_code": "01301252",
@@ -30746,8 +30946,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260317000848"
    },
-   "products": 0,
-   "orders": 0
+   "products": 1,
+   "orders": 1
   },
   "099440": {
    "corp_code": "00580056",
@@ -30773,8 +30973,8 @@
     "fsDiv": "CFS",
     "rcept_no": "20260323001679"
    },
-   "products": 0,
-   "orders": 0
+   "products": 2,
+   "orders": 1
   },
   "023760": {
    "corp_code": "00149594",
@@ -30821,9 +31021,14 @@
     "rcept_no": "20261116002194",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 644.1,
+    "cfo": 339.0,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319001249"
+   },
+   "products": 2,
+   "orders": 1
   },
   "025900": {
    "corp_code": "00173032",
@@ -30849,7 +31054,7 @@
     "fsDiv": "CFS",
     "rcept_no": "20260608000293"
    },
-   "products": 0,
+   "products": 2,
    "orders": 0
   },
   "114810": {
@@ -30914,9 +31119,14 @@
     "rcept_no": "20261113000147",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 14.9,
+    "cfo": 315.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320000711"
+   },
+   "products": 3,
+   "orders": 2
   },
   "065710": {
    "corp_code": "00220622",
@@ -30936,9 +31146,14 @@
     "rcept_no": "20261113001089",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 0.6,
+    "cfo": 362.7,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319000025"
+   },
+   "products": 1,
+   "orders": 2
   },
   "484590": {
    "corp_code": "00141583",
@@ -30958,8 +31173,13 @@
     "rcept_no": "20261112000208",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 73.9,
+    "cfo": 177.0,
+    "fsDiv": "OFS",
+    "rcept_no": "20260326001251"
+   },
+   "products": 1,
    "orders": 0
   },
   "158430": {
@@ -30980,8 +31200,13 @@
     "rcept_no": "20261202000090",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 3.2,
+    "cfo": 15.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320001370"
+   },
+   "products": 6,
    "orders": 0
   },
   "200710": {
@@ -31046,8 +31271,13 @@
     "rcept_no": "20261116001997",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 263.3,
+    "cfo": 954.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319001346"
+   },
+   "products": 1,
    "orders": 0
   },
   "378340": {
@@ -31068,9 +31298,14 @@
     "rcept_no": "20261113001278",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 95.6,
+    "cfo": 57.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316001654"
+   },
+   "products": 2,
+   "orders": 2
   },
   "214180": {
    "corp_code": "01013311",
@@ -31090,8 +31325,13 @@
     "rcept_no": "20261116002039",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 31.0,
+    "cfo": 1004.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319001375"
+   },
+   "products": 4,
    "orders": 0
   },
   "099430": {
@@ -31112,8 +31352,13 @@
     "rcept_no": "20261116000526",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 465.8,
+    "cfo": 147.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320001078"
+   },
+   "products": 3,
    "orders": 0
   },
   "192440": {
@@ -31134,8 +31379,13 @@
     "rcept_no": "20261116000250",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 86.8,
+    "cfo": 431.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320001111"
+   },
+   "products": 3,
    "orders": 0
   },
   "089980": {
@@ -31156,8 +31406,13 @@
     "rcept_no": "20261113000738",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 295.5,
+    "cfo": 80.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316001450"
+   },
+   "products": 3,
    "orders": 0
   },
   "493280": {
@@ -31177,8 +31432,13 @@
     "rcept_no": "20261112000594",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 5.0,
+    "cfo": 3.9,
+    "fsDiv": "OFS",
+    "rcept_no": "20260325001160"
+   },
+   "products": 2,
    "orders": 0
   },
   "018310": {
@@ -31243,8 +31503,13 @@
     "rcept_no": "20261113001351",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 6.4,
+    "cfo": 161.2,
+    "fsDiv": "CFS",
+    "rcept_no": "20260312000862"
+   },
+   "products": 2,
    "orders": 0
   },
   "092460": {
@@ -31265,9 +31530,14 @@
     "rcept_no": "20261113000633",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 132.2,
+    "cfo": 220.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000522"
+   },
+   "products": 6,
+   "orders": 2
   },
   "228760": {
    "corp_code": "01108248",
@@ -31287,8 +31557,13 @@
     "rcept_no": "20261113001516",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 27.3,
+    "cfo": -101.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001270"
+   },
+   "products": 2,
    "orders": 0
   },
   "220100": {
@@ -31308,9 +31583,14 @@
     "rcept_no": "20261111000210",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 63.5,
+    "cfo": -24.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000404"
+   },
+   "products": 1,
+   "orders": 1
   },
   "264850": {
    "corp_code": "01199189",
@@ -31330,8 +31610,13 @@
     "rcept_no": "20261116000410",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 18.1,
+    "cfo": 51.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000687"
+   },
+   "products": 3,
    "orders": 0
   },
   "086390": {
@@ -31374,8 +31659,14 @@
     "rcept_no": "20261113001336",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": -340.9,
+    "cfo": 14.3,
+    "da": 18.1,
+    "fsDiv": "OFS",
+    "rcept_no": "20260319000779"
+   },
+   "products": 5,
    "orders": 0
   },
   "380540": {
@@ -31396,9 +31687,15 @@
     "rcept_no": "20261116001047",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 4.5,
+    "cfo": -147.8,
+    "da": 8.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323001681"
+   },
+   "products": 5,
+   "orders": 1
   },
   "237880": {
    "corp_code": "00957735",
@@ -31418,8 +31715,13 @@
     "rcept_no": "20261113001150",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 6.6,
+    "cfo": 132.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323001466"
+   },
+   "products": 4,
    "orders": 0
   },
   "067390": {
@@ -31440,9 +31742,14 @@
     "rcept_no": "20261116001424",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 82.8,
+    "cfo": 187.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001569"
+   },
+   "products": 4,
+   "orders": 2
   },
   "472850": {
    "corp_code": "01806951",
@@ -31484,8 +31791,13 @@
     "rcept_no": "20261116002074",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 1.4,
+    "cfo": -86.3,
+    "fsDiv": "OFS",
+    "rcept_no": "20260318001392"
+   },
+   "products": 3,
    "orders": 0
   },
   "176750": {
@@ -31506,8 +31818,13 @@
     "rcept_no": "20261116001165",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 8.7,
+    "cfo": 99.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001568"
+   },
+   "products": 1,
    "orders": 0
   },
   "034810": {
@@ -31528,9 +31845,15 @@
     "rcept_no": "20261116001461",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 1635.4,
+    "cfo": 1356.1,
+    "da": 736.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323001389"
+   },
+   "products": 2,
+   "orders": 1
   },
   "439960": {
    "corp_code": "01802928",
@@ -31550,7 +31873,9 @@
     "rcept_no": "20261113001376",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
+   "cash": {
+    "missing": true
+   },
    "products": 0,
    "orders": 0
   },
@@ -31572,9 +31897,14 @@
     "rcept_no": "20261113000759",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 5.0,
+    "cfo": -75.1,
+    "fsDiv": "OFS",
+    "rcept_no": "20260323000784"
+   },
+   "products": 2,
+   "orders": 2
   },
   "024840": {
    "corp_code": "00158024",
@@ -31594,8 +31924,13 @@
     "rcept_no": "20261113000180",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 17.7,
+    "cfo": -211.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319000983"
+   },
+   "products": 4,
    "orders": 0
   },
   "212560": {
@@ -31704,8 +32039,13 @@
     "rcept_no": "20261116000273",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 613.6,
+    "cfo": -85.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316001016"
+   },
+   "products": 2,
    "orders": 0
   },
   "338840": {
@@ -31726,8 +32066,13 @@
     "rcept_no": "20261116000599",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 10.2,
+    "cfo": -58.4,
+    "fsDiv": "OFS",
+    "rcept_no": "20260323000887"
+   },
+   "products": 3,
    "orders": 0
   },
   "468670": {
@@ -31748,7 +32093,9 @@
     "rcept_no": "20261116000027",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
+   "cash": {
+    "missing": true
+   },
    "products": 0,
    "orders": 0
   },
@@ -31770,8 +32117,14 @@
     "rcept_no": "20261116000695",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 2.2,
+    "cfo": -15.2,
+    "da": 11.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323001081"
+   },
+   "products": 3,
    "orders": 0
   },
   "091700": {
@@ -31792,8 +32145,13 @@
     "rcept_no": "20261116001616",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 422.8,
+    "cfo": 542.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260702000296"
+   },
+   "products": 3,
    "orders": 0
   },
   "243070": {
@@ -31814,8 +32172,13 @@
     "rcept_no": "20261116002197",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 200.5,
+    "cfo": 450.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323001636"
+   },
+   "products": 4,
    "orders": 0
   },
   "488280": {
@@ -31836,9 +32199,14 @@
     "rcept_no": "20261116001381",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 5.4,
+    "cfo": -42.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318001533"
+   },
+   "products": 2,
+   "orders": 2
   },
   "036560": {
    "corp_code": "00141389",
@@ -31858,9 +32226,14 @@
     "rcept_no": "20261116001467",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 7.2,
+    "cfo": 121.6,
+    "fsDiv": "OFS",
+    "rcept_no": "20260311004507"
+   },
+   "products": 1,
+   "orders": 1
   },
   "016790": {
    "corp_code": "00164618",
@@ -31880,8 +32253,13 @@
     "rcept_no": "20261113001027",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 12.6,
+    "cfo": 85.6,
+    "fsDiv": "CFS",
+    "rcept_no": "20260324000011"
+   },
+   "products": 1,
    "orders": 0
   },
   "217730": {
@@ -31902,9 +32280,14 @@
     "rcept_no": "20261113000827",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 6.6,
+    "cfo": -116.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320001396"
+   },
+   "products": 5,
+   "orders": 1
   },
   "443670": {
    "corp_code": "01381391",
@@ -31924,9 +32307,14 @@
     "rcept_no": "20261116000944",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
+   "cash": {
+    "cfo": 33.0,
+    "da": 13.2,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000657"
+   },
    "products": 0,
-   "orders": 0
+   "orders": 2
   },
   "143240": {
    "corp_code": "00857480",
@@ -31985,9 +32373,14 @@
     "rcept_no": "20261112000107",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 44.4,
+    "cfo": -68.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323000950"
+   },
+   "products": 4,
+   "orders": 2
   },
   "482630": {
    "corp_code": "00863533",
@@ -32122,9 +32515,14 @@
     "rcept_no": "20261113001275",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 40.8,
+    "cfo": 348.2,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320000921"
+   },
+   "products": 2,
+   "orders": 2
   },
   "254490": {
    "corp_code": "00299844",
@@ -32166,8 +32564,13 @@
     "rcept_no": "20261113001592",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 10.0,
+    "cfo": -188.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260324000002"
+   },
+   "products": 3,
    "orders": 0
   },
   "403850": {
@@ -32188,8 +32591,14 @@
     "rcept_no": "20261116001304",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 3.7,
+    "cfo": 209.4,
+    "da": 24.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323000936"
+   },
+   "products": 4,
    "orders": 0
   },
   "450950": {
@@ -32210,8 +32619,13 @@
     "rcept_no": "20261113001048",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 14.4,
+    "cfo": 49.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316000862"
+   },
+   "products": 3,
    "orders": 0
   },
   "064820": {
@@ -32254,8 +32668,13 @@
     "rcept_no": "20261116000008",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 572.4,
+    "cfo": 217.1,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316000068"
+   },
+   "products": 1,
    "orders": 0
   },
   "216080": {
@@ -32276,8 +32695,13 @@
     "rcept_no": "20261113001100",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 56.6,
+    "cfo": 110.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320000625"
+   },
+   "products": 3,
    "orders": 0
   },
   "082800": {
@@ -32298,8 +32722,14 @@
     "rcept_no": "20261116001383",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 14.1,
+    "cfo": -68.7,
+    "da": 31.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260812000273"
+   },
+   "products": 6,
    "orders": 0
   },
   "484120": {
@@ -32320,8 +32750,13 @@
     "rcept_no": "20261111000149",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 143.8,
+    "cfo": 40.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260312001439"
+   },
+   "products": 2,
    "orders": 0
   },
   "396300": {
@@ -32342,9 +32777,14 @@
     "rcept_no": "20261113001194",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 44.2,
+    "cfo": -116.8,
+    "fsDiv": "OFS",
+    "rcept_no": "20260318000562"
+   },
+   "products": 4,
+   "orders": 2
   },
   "064550": {
    "corp_code": "00326731",
@@ -32364,8 +32804,13 @@
     "rcept_no": "20261113001348",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 67.9,
+    "cfo": 103.3,
+    "fsDiv": "CFS",
+    "rcept_no": "20260324001036"
+   },
+   "products": 4,
    "orders": 0
   },
   "464080": {
@@ -32386,9 +32831,14 @@
     "rcept_no": "20261116001104",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 112.2,
+    "cfo": -113.1,
+    "fsDiv": "OFS",
+    "rcept_no": "20260319000013"
+   },
+   "products": 4,
+   "orders": 2
   },
   "129920": {
    "corp_code": "00577335",
@@ -32408,9 +32858,14 @@
     "rcept_no": "20261116001760",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": -14.5,
+    "cfo": -47.9,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323000925"
+   },
+   "products": 4,
+   "orders": 1
   },
   "462350": {
    "corp_code": "01700587",
@@ -32430,9 +32885,14 @@
     "rcept_no": "20261116001346",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 206.8,
+    "cfo": -511.7,
+    "fsDiv": "CFS",
+    "rcept_no": "20260731000737"
+   },
+   "products": 3,
+   "orders": 2
   },
   "013990": {
    "corp_code": "00138446",
@@ -32496,8 +32956,13 @@
     "rcept_no": "20261116000901",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "da": 34.9,
+    "cfo": 309.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319000605"
+   },
+   "products": 3,
    "orders": 0
   },
   "445090": {
@@ -32606,8 +33071,13 @@
     "rcept_no": "20261116001531",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 494.5,
+    "cfo": 523.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260706000279"
+   },
+   "products": 5,
    "orders": 0
   },
   "351320": {
@@ -32628,9 +33098,14 @@
     "rcept_no": "20261116000087",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 4.5,
+    "cfo": -81.0,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323001172"
+   },
+   "products": 3,
+   "orders": 1
   },
   "042520": {
    "corp_code": "00349060",
@@ -32677,9 +33152,14 @@
     "rcept_no": "20261113001134",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 178.8,
+    "cfo": 124.0,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316001660"
+   },
+   "products": 2,
+   "orders": 2
   },
   "054920": {
    "corp_code": "00363592",
@@ -32743,9 +33223,14 @@
     "rcept_no": "20261116001017",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
-   "orders": 0
+   "cash": {
+    "capex": 7.0,
+    "cfo": 435.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260316000476"
+   },
+   "products": 2,
+   "orders": 2
   },
   "095500": {
    "corp_code": "00526836",
@@ -32765,8 +33250,13 @@
     "rcept_no": "20261116000766",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 957.6,
+    "cfo": 650.4,
+    "fsDiv": "CFS",
+    "rcept_no": "20260319000008"
+   },
+   "products": 8,
    "orders": 0
   },
   "122990": {
@@ -32787,8 +33277,13 @@
     "rcept_no": "20261113000867",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 217.4,
+    "cfo": 60.8,
+    "fsDiv": "CFS",
+    "rcept_no": "20260318000465"
+   },
+   "products": 1,
    "orders": 0
   },
   "086670": {
@@ -32809,8 +33304,13 @@
     "rcept_no": "20261113000198",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
-   "products": 0,
+   "cash": {
+    "capex": 109.1,
+    "cfo": 101.5,
+    "fsDiv": "CFS",
+    "rcept_no": "20260320000579"
+   },
+   "products": 5,
    "orders": 0
   },
   "067080": {
@@ -32831,7 +33331,12 @@
     "rcept_no": "20261116001131",
     "reprt": "분기보고서(2026.09)"
    },
-   "cash": null,
+   "cash": {
+    "cfo": 54.3,
+    "da": 52.2,
+    "fsDiv": "CFS",
+    "rcept_no": "20260323000941"
+   },
    "products": 0,
    "orders": 0
   },

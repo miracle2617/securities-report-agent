@@ -1,0 +1,86 @@
+{
+ "asOf": "2026-12-21",
+ "generatedAt": "2026-12-21T00:26:08Z",
+ "method": "주간 갱신 후 data/company-data.js(companies·usAll)의 품목·부문 이름을 직전 커밋본(HEAD)과 비교. 자동 반영은 1차 공시(10-K Item 1·20-F Item 4·사업보고서) 또는 회사 IR 페이지 출처와 URL이 명확하고 품목명만 추가·삭제된 경우로 한정. 비중은 확인되지 않으면 지어내지 않는다.",
+ "autoReflected": [
+  {
+   "ticker": "SCNI",
+   "company": "Scinai Immunotherapeutics Ltd.",
+   "market": "us",
+   "change": "추가",
+   "item": "Scinai Biopharma Services",
+   "sharePct": null,
+   "shareNote": "비중 미확인",
+   "source": "20-F Item 4",
+   "sourceGrade": "primary",
+   "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1611747/000121390026038011/ea0283609-20f_scinai.htm",
+   "asOf": "2026-04-01",
+   "verify": "일치(2경로)",
+   "decision": "자동 반영 — 1차 공시(20-F Item 4) + 회사 IR 대조 일치(2경로), 품목명만 추가"
+  },
+  {
+   "ticker": "UTSI",
+   "company": "UTSTARCOM HOLDINGS CORP.",
+   "market": "us",
+   "change": "추가",
+   "item": "Disaggregated Router Platform",
+   "sharePct": null,
+   "shareNote": "비중 미확인",
+   "source": "회사 IR 제품 페이지",
+   "sourceGrade": "primary",
+   "sourceUrl": "https://www.utstarcom.com/en/products",
+   "asOf": "2026-12-13",
+   "verify": "IR만",
+   "decision": "자동 반영 — 회사 IR 제품 페이지에서 직접 읽힘, 품목명만 추가"
+  }
+ ],
+ "proposals": [
+  {
+   "ticker": "MLGO",
+   "company": "MicroAlgo Inc.",
+   "market": "us",
+   "change": "추가",
+   "item": "Class A Ordinary shares",
+   "source": "20-F Item 4",
+   "sourceGrade": "primary",
+   "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1800392/000182912626002991/microalgoinc_20f.htm",
+   "asOf": "2026-04-01",
+   "verify": null,
+   "decision": "제안만 — 품목이 아니라 주식 종류(Class A Ordinary shares)를 20-F Item 4 추출기가 품목으로 잡은 것. 제품 목록에서 제외 권고."
+  },
+  {
+   "ticker": "HOLO",
+   "company": "MicroCloud Hologram Inc.",
+   "market": "us",
+   "change": "추가",
+   "item": "Industry The holographic technology service",
+   "source": "20-F Item 4",
+   "sourceGrade": "primary",
+   "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1841209/000182912626002773/microcloud_20f.htm",
+   "asOf": "2026-03-27",
+   "verify": null,
+   "decision": "제안만 — 문단 제목('Industry')이 섞여 들어간 추출 조각으로 불확실. 품목명으로 확정하지 않고 확인 요청."
+  },
+  {
+   "ticker": "HOLOW",
+   "company": "MicroCloud Hologram Inc. (warrant)",
+   "market": "us",
+   "change": "추가",
+   "item": "Industry The holographic technology service",
+   "source": "20-F Item 4",
+   "sourceGrade": "primary",
+   "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1841209/000182912626002773/microcloud_20f.htm",
+   "asOf": "2026-03-27",
+   "verify": null,
+   "decision": "제안만 — HOLO와 동일 추출 조각(워런트 티커). 확정 보류."
+  }
+ ],
+ "koreanMarket": {
+  "changes": 0,
+  "note": "국내(사업보고서·네이버금융) 품목명 변화 없음. 이번 실행에서 새로 확인된 품목 변화 없음."
+ },
+ "seededChanges": {
+  "changes": 0,
+  "note": "company-seed.json 큐레이션 품목과의 차이 없음 — 시드 수정 없음."
+ }
+}

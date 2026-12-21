@@ -1,16 +1,16 @@
 {
- "generatedAt": "2026-12-14T09:26:34",
- "asOf": "2026-12-14",
+ "generatedAt": "2026-12-21T09:24:33",
+ "asOf": "2026-12-21",
  "stats": {
   "selected": 120,
   "stocks": 0,
   "prod": 0,
   "comp": 0,
   "fin": 0,
-  "rejNum": 47,
-  "rejSingle": 82,
+  "rejNum": 48,
+  "rejSingle": 85,
   "noPdf": 1,
-  "pdf": 299,
+  "pdf": 298,
   "byMarket": {
    "kr": {
     "stocks": 0,
@@ -19,19 +19,19 @@
     "fin": 0
    }
   },
-  "numOk": 54,
+  "numOk": 53,
   "totals": {
-   "stocks": 835,
-   "prod": 1217,
-   "prodT1": 648,
-   "prodT2": 569,
-   "comp": 279,
+   "stocks": 829,
+   "prod": 1205,
+   "prodT1": 642,
+   "prodT2": 563,
+   "comp": 275,
    "compT1": 75,
-   "compT2": 204,
-   "fin": 12,
-   "numOk": 814,
-   "rejNum": 792,
-   "rejSingle": 1791
+   "compT2": 200,
+   "fin": 11,
+   "numOk": 801,
+   "rejNum": 780,
+   "rejSingle": 1757
   },
   "selectedRun": 120
  },
@@ -44,14 +44,14 @@
  "note": "증권사 리포트는 리포트 지면에 싣지 않고, 결손 데이터 보강 근거로만 사용했습니다.",
  "written": {
   "kr": {
-   "stocks": 1265,
+   "stocks": 1254,
    "shards": 38,
-   "bytes": 692012
+   "bytes": 683822
   },
   "us": {
-   "stocks": 2826,
+   "stocks": 2825,
    "shards": 64,
-   "bytes": 728898
+   "bytes": 728679
   }
  }
 }
