@@ -331,7 +331,8 @@ export class EquityData {
     const run = (): void => {
       void Promise.allSettled([this.krAll(), this.usFund(), this.usFin12()]);
     };
-    setTimeout(run, 0);
+    // 첫 질문이 바로 들어오면 샤드 요청이 먼저 나가도록 반 박자 뒤에 시작한다 (인덱스는 이미 즉시 응답)
+    setTimeout(run, 650);
   }
   /** 한 종목을 답한 뒤 그 종목의 나머지 샤드를 미리 받아 다음 질문을 즉시 응답하게 한다 */
   warmCompany(market: Market, key: string): void {

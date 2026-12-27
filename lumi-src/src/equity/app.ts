@@ -135,7 +135,6 @@ export class EquityApp {
     this.bootStage(); this.applyPrefs();
     void this.engine.preload().then(() => {
       this.dataLine.textContent = `전 종목 색인 준비 완료 · 국내 ${this.data.index?.meta.counts?.kr ?? '—'} · 해외/ADR ${this.data.index?.meta.counts?.us ?? '—'} · 기준 ${this.data.index?.meta.asOf ?? '—'}`;
-      this.data.warmBackground();
     }).catch(() => { this.dataLine.textContent = '데이터 인덱스를 불러오지 못했어요. 새로 고쳐 주세요.'; });
     this.last = performance.now();
     this.loop(this.last);
