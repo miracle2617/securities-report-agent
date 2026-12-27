@@ -323,16 +323,18 @@ export class EquityData {
   // ── 시작할 때·유휴 시간에 미리 받기 ────────────────────────
   async preloadCore(): Promise<void> {
     await this.loadIndex();
-    this.warmBackground(); // 종목 기본 파일(국내 6.3MB·해외 4.4MB)을 인덱스가 오자마자 백그라운드로 받기 시작
-    void Promise.allSettled([this.loadSeed(), this.usUniverse(), this.dartDocs(), this.dartFin(), this.dartCash()]);
+    // 첫 질문이 바로 들어오면 그 질문의 샤드 요청이 먼저 나가도록, 나머지 자료 내려받기는 반 박자 뒤에 시작한다
+    setTimeout(() => {
+      this.warmBackground();
+      void Promise.allSettled([this.loadSeed(), this.usUniverse(), this.dartDocs(), this.dartFin(), this.dartCash()]);
+    }, 650);
   }
-  /** 크기가 큰 종목 기본 파일은 화면이 뜬 뒤 곧바로 백그라운드로 받아 둔다 */
+  /** 크기가 큰 종목 기본 파일은 화면이 뜬 뒤 백그라운드로 받아 둔다 */
   warmBackground(): void {
     const run = (): void => {
       void Promise.allSettled([this.krAll(), this.usFund(), this.usFin12()]);
     };
-    // 첫 질문이 바로 들어오면 샤드 요청이 먼저 나가도록 반 박자 뒤에 시작한다 (인덱스는 이미 즉시 응답)
-    setTimeout(run, 650);
+    setTimeout(run, 0);
   }
   /** 한 종목을 답한 뒤 그 종목의 나머지 샤드를 미리 받아 다음 질문을 즉시 응답하게 한다 */
   warmCompany(market: Market, key: string): void {
