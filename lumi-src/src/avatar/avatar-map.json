@@ -1,0 +1,23 @@
+{
+  "default": {
+    "head": ["head", "Head", "mixamorigHead", "CC_Base_Head", "Wolf3D_Head"],
+    "neck": ["neck", "Neck", "mixamorigNeck"],
+    "eyeLeft": ["eyeLeft", "LeftEye", "Eye_L", "mixamorigLeftEye"],
+    "eyeRight": ["eyeRight", "RightEye", "Eye_R", "mixamorigRightEye"],
+    "aliases": {
+      "browInnerUp": ["browInnerUp", "browInnerUp_L", "browInnerUp_R"],
+      "jawOpen": ["jawOpen", "mouthOpen"],
+      "eyeBlinkLeft": ["eyeBlinkLeft", "eyeBlink_L", "blinkLeft"],
+      "eyeBlinkRight": ["eyeBlinkRight", "eyeBlink_R", "blinkRight"]
+    },
+    "gain": {}
+  },
+  "lumi.glb": {
+    "head": ["head"],
+    "neck": ["neck"],
+    "eyeLeft": ["eyeLeft"],
+    "eyeRight": ["eyeRight"],
+    "aliases": {},
+    "gain": { "jawOpen": 0.62, "mouthClose": 0.62 }
+  }
+}

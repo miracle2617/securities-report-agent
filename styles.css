@@ -3188,3 +3188,12 @@ body.sm-open { overflow: hidden; }
   .rp-table.product:has(thead th:nth-child(6)) th,
   .rp-table.product:has(thead th:nth-child(6)) td{padding-left:1.6pt;padding-right:1.6pt}
 }
+
+/* LUMI 홀로그램 기업분석 Q&A 링크 */
+a.lumi-link { text-decoration: none; }
+a.lumi-link svg { color: #97d9f7; }
+.mobile-bar .lumi-tab svg { width: 18px; height: 18px; fill: none; }
+@media screen and (max-width: 980px) {
+  .topbar-actions .lumi-link { padding: 0 8px; font-size: 10.5px; }
+  .topbar-actions .lumi-link svg { display: none; }
+}

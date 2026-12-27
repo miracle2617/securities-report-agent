@@ -7,7 +7,19 @@
 
 - 라이브: https://miracle2617.github.io/securities-report-agent/
 - 저장소: https://github.com/miracle2617/securities-report-agent
+- 홀로그램 Q&A(루미): https://miracle2617.github.io/securities-report-agent/lumi/
 - 외부 CDN·번들러·유료 라이브러리 없음. 정적 파일과 Pretendard 가변폰트만으로 동작합니다.
+
+### 🌐 LUMI 홀로그램 기업분석 Q&A (`/lumi/`)
+
+상단의 **루미 홀로그램 Q&A** 버튼이나 `/lumi/` 주소로 여는 3D 홀로그램 대화 화면입니다. LUMI(루미)의 빛 조각·진주빛 홀로그램과 표정·입모양을 그대로 쓰고, 질문하면 `../data/`의 실데이터로 즉시 답합니다.
+
+- **연결된 데이터**: `companies-kr.json` · `us-universe.json` · `company-extras.js`(KR) · `company-extras-us.json` · `companies-products.json` · `companies-products-us.json` · `us-financials.json` · `quarters/{kr,us}` · `dart/{kr-docs,kr-fin,kr-filings}` · `intel/{kr,us}` · `research/{kr,us}` · `sectors/{kr,us}` · `enrichment/{kr,us}` · `company-seed.json`
+- **경량 인덱스** `lumi/data/search-index.json`(국내 2,671 · 해외/ADR 7,140 이름·별칭)과 `lumi/data/us-fundamentals.json`(해외 연간 요약)은 `python3 scripts/build_lumi_index.py`로 다시 만듭니다. 주간 갱신 뒤 이 스크립트를 한 번 실행해 주세요.
+- **소스**: `lumi-src/` (LUMI 원본 3D 코드 + `src/equity/` 실데이터 엔진·한글 자모 입모양). 빌드 방법은 `lumi-src/README.md`.
+- **음성**: 브라우저 Web Speech API의 한국어 음성(무료·다운로드 없음). 음성이 없는 기기는 자막과 입모양으로 답합니다. `설정 → 말하기 속도·입 모양 시간 보정`에서 조절합니다.
+- **선택 OpenAI 모드**: `설정`에 본인 OpenAI 키를 넣으면 내장 엔진이 찾은 실데이터 근거만 넘겨 더 자연스러운 문장으로 말합니다(키 없이도 기본 답변 동작).
+- **스크린샷**: `docs/screenshots/lumi/`
 
 ---
 
