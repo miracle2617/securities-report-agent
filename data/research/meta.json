@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-21T09:23:39",
- "asOf": "2026-12-21",
+ "generatedAt": "2026-12-28T09:20:41",
+ "asOf": "2026-12-28",
  "sources": [
   "네이버금융 모바일 리서치 목록(m.stock.naver.com/api/research/stock/{code}) — 증권사·작성일·제목·요약",
   "네이버금융 리서치 상세(m.stock.naver.com/api/research/company/{id}) — 요약 본문·PDF 링크",
@@ -27,13 +27,13 @@
  "coverage": {
   "kr": {
    "companies": 2671,
-   "covered": 1254,
-   "uncovered": 1417,
-   "reports": 4524,
+   "covered": 1246,
+   "uncovered": 1425,
+   "reports": 4452,
    "withConsensus": 628,
    "news": 0,
    "shards": 38,
-   "bytes": 2558559
+   "bytes": 2529560
   },
   "us": {
    "companies": 5293,
@@ -41,16 +41,16 @@
    "uncovered": 2467,
    "reports": 0,
    "withConsensus": 2826,
-   "news": 11900,
+   "news": 11290,
    "shards": 64,
-   "bytes": 6556051
+   "bytes": 6272769
   }
  },
  "total": {
   "companies": 7964,
-  "covered": 4080,
-  "reports": 4524,
-  "news": 11900
+  "covered": 4072,
+  "reports": 4452,
+  "news": 11290
  },
  "fetch": {
   "kr_list": {
@@ -69,7 +69,7 @@
    "ok": 0,
    "fail": 0,
    "empty": 0,
-   "cache": 2583
+   "cache": 2560
   },
   "us_target": {
    "ok": 0,
@@ -78,11 +78,11 @@
    "cache": 5293
   },
   "news_en": {
-   "ok": 77,
+   "ok": 93,
    "fail": 0,
    "empty": 0,
-   "cache": 4280
+   "cache": 4357
   }
  },
- "elapsedSec": 12.0
+ "elapsedSec": 38.6
 }
