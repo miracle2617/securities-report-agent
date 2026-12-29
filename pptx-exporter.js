@@ -19,14 +19,14 @@
 
   const FONT = 'Arial';
   const FONT_EA = '맑은 고딕';
-  const NAVY = '1F3350';
-  const INK = '121721';
-  const ROSE = 'A9812F';
-  const SLATE = '4C5768';
-  const MUTED = '8B95A3';
-  const LINE = 'D8DEE9';
-  const MIST = 'F5F7F9';
-  const DARK = '13141D';
+  const NAVY = '0B5A50';
+  const INK = '192523';
+  const ROSE = '0B5A50';
+  const SLATE = '3B4A46';
+  const MUTED = '53635F';
+  const LINE = '758681';
+  const MIST = 'F5F6F4';
+  const DARK = 'FFFFFF';
 
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -109,8 +109,8 @@
           '<a:p><a:pPr algn="' + algnOf(align) + '"><a:buNone/></a:pPr>' +
           run(val, { size: sz, bold: isHead, color: color }) + '</a:p></a:txBody>' +
           '<a:tcPr marL="' + inch(0.05) + '" marR="' + inch(0.05) + '" marT="' + inch(0.02) + '" marB="' + inch(0.02) + '" anchor="ctr">' +
-          '<a:lnB w="6350"><a:solidFill><a:srgbClr val="' + (isHead ? 'C8D0DA' : LINE) + '"/></a:solidFill></a:lnB>' +
-          '<a:solidFill><a:srgbClr val="' + (isHead ? 'FAFBFC' : (ri % 2 === 0 ? 'FFFFFF' : 'FBFCFD')) + '"/></a:solidFill>' +
+          '<a:lnB w="6350"><a:solidFill><a:srgbClr val="' + (isHead ? '758681' : LINE) + '"/></a:solidFill></a:lnB>' +
+          '<a:solidFill><a:srgbClr val="' + (isHead ? 'F5F6F4' : (ri % 2 === 0 ? 'FFFFFF' : 'FBFCFD')) + '"/></a:solidFill>' +
           '</a:tcPr></a:tc>');
       }
       return '<a:tr h="' + (isHead ? headH : rowH) + '">' + cells.join('') + '</a:tr>';
@@ -143,13 +143,13 @@
 
   const THEME = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="기업분석 에이전트_박영준">' +
-    '<a:themeElements><a:clrScheme name="Research"><a:dk1><a:srgbClr val="121721"/></a:dk1>' +
-    '<a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3350"/></a:dk2>' +
-    '<a:lt2><a:srgbClr val="F5F7F9"/></a:lt2><a:accent1><a:srgbClr val="A9812F"/></a:accent1>' +
-    '<a:accent2><a:srgbClr val="1F3350"/></a:accent2><a:accent3><a:srgbClr val="8FA0B8"/></a:accent3>' +
-    '<a:accent4><a:srgbClr val="C7D0DC"/></a:accent4><a:accent5><a:srgbClr val="4C5768"/></a:accent5>' +
-    '<a:accent6><a:srgbClr val="7A5A1C"/></a:accent6><a:hlink><a:srgbClr val="1F3350"/></a:hlink>' +
-    '<a:folHlink><a:srgbClr val="7A5A1C"/></a:folHlink></a:clrScheme>' +
+    '<a:themeElements><a:clrScheme name="Research"><a:dk1><a:srgbClr val="192523"/></a:dk1>' +
+    '<a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="0B5A50"/></a:dk2>' +
+    '<a:lt2><a:srgbClr val="F5F6F4"/></a:lt2><a:accent1><a:srgbClr val="0B5A50"/></a:accent1>' +
+    '<a:accent2><a:srgbClr val="0B5A50"/></a:accent2><a:accent3><a:srgbClr val="758681"/></a:accent3>' +
+    '<a:accent4><a:srgbClr val="C9D3CF"/></a:accent4><a:accent5><a:srgbClr val="3B4A46"/></a:accent5>' +
+    '<a:accent6><a:srgbClr val="08463F"/></a:accent6><a:hlink><a:srgbClr val="0B5A50"/></a:hlink>' +
+    '<a:folHlink><a:srgbClr val="08463F"/></a:folHlink></a:clrScheme>' +
     '<a:fontScheme name="Research"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface="맑은 고딕"/><a:cs typeface=""/></a:majorFont>' +
     '<a:minorFont><a:latin typeface="Arial"/><a:ea typeface="맑은 고딕"/><a:cs typeface=""/></a:minorFont></a:fontScheme>' +
     '<a:fmtScheme name="Research"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill>' +
@@ -235,27 +235,27 @@
       const sl = newSlide();
       addRect(sl, 0, 0, SW, SH, DARK);
       addRect(sl, inch(0.6), inch(0.55), inch(0.1), inch(0.1), ROSE);
-      addText(sl, inch(0.85), inch(0.5), inch(8), inch(0.3), [para('INDUSTRY & EQUITY RESEARCH', { size: 8.5, bold: true, color: 'E7DCE1' })]);
-      addText(sl, inch(11.2), inch(0.5), inch(1.5), inch(0.3), [para(String(today.getFullYear()), { size: 8.5, color: '8E8B96', align: 'r' })]);
+      addText(sl, inch(0.85), inch(0.5), inch(8), inch(0.3), [para('INDUSTRY & EQUITY RESEARCH', { size: 8.5, bold: true, color: '0B5A50' })]);
+      addText(sl, inch(11.2), inch(0.5), inch(1.5), inch(0.3), [para(String(today.getFullYear()), { size: 8.5, color: '53635F', align: 'r' })]);
       addText(sl, inch(0.6), inch(1.55), inch(6.5), inch(0.3), [para((E.cover && E.cover.kicker) || ('기업분석 보고서 · ' + (c.market || '')), { size: 9, bold: true, color: ROSE })]);
-      addText(sl, inch(0.6), inch(1.85), inch(6.5), inch(0.3), [para((E.cover && E.cover.dateLine) || dateLabel, { size: 8.5, color: '9C97A3' })]);
-      addText(sl, inch(0.6), inch(2.3), inch(10), inch(1.0), [para(c.name, { size: 38, bold: true, color: 'FFFFFF' })]);
+      addText(sl, inch(0.6), inch(1.85), inch(6.5), inch(0.3), [para((E.cover && E.cover.dateLine) || dateLabel, { size: 8.5, color: '53635F' })]);
+      addText(sl, inch(0.6), inch(2.3), inch(10), inch(1.0), [para(c.name, { size: 38, bold: true, color: '192523' })]);
       addRect(sl, inch(0.62), inch(3.32), inch(0.75), inch(0.05), ROSE);
       const tl = (E.cover && E.cover.title) || [report.headline];
-      addText(sl, inch(0.6), inch(3.6), inch(11), inch(1.1), tl.map(function (t) { return para(t, { size: 20, bold: true, color: 'FFFFFF', line: 1.18 }); }));
-      addText(sl, inch(0.6), inch(4.85), inch(10.5), inch(0.9), [para((E.cover && E.cover.deck) || report.subhead || '', { size: 9.4, color: 'C6C1CC', line: 1.4 })]);
+      addText(sl, inch(0.6), inch(3.6), inch(11), inch(1.1), tl.map(function (t) { return para(t, { size: 20, bold: true, color: '192523', line: 1.18 }); }));
+      addText(sl, inch(0.6), inch(4.85), inch(10.5), inch(0.9), [para((E.cover && E.cover.deck) || report.subhead || '', { size: 9.4, color: '3B4A46', line: 1.4 })]);
       const kpis = (E.cover && E.cover.kpis) || [];
       if (kpis.length) {
-        addRect(sl, inch(0.6), inch(5.75), inch(12.1), inch(0.012), '3A3742');
+        addRect(sl, inch(0.6), inch(5.75), inch(12.1), inch(0.012), 'D9E0DC');
         kpis.slice(0, 4).forEach(function (k, i) {
           const x = inch(0.6 + i * 3.03);
-          if (i) addRect(sl, x - inch(0.12), inch(5.9), inch(0.008), inch(0.95), '3A3742');
-          addText(sl, x, inch(5.9), inch(2.8), inch(0.5), [para(String(k.value), { size: 15, bold: true, color: 'FFFFFF' })]);
-          addText(sl, x, inch(6.35), inch(2.8), inch(0.26), [para(String(k.label), { size: 7.5, color: 'A9A4B0' })]);
+          if (i) addRect(sl, x - inch(0.12), inch(5.9), inch(0.008), inch(0.95), 'D9E0DC');
+          addText(sl, x, inch(5.9), inch(2.8), inch(0.5), [para(String(k.value), { size: 15, bold: true, color: '192523' })]);
+          addText(sl, x, inch(6.35), inch(2.8), inch(0.26), [para(String(k.label), { size: 7.5, color: '53635F' })]);
           addText(sl, x, inch(6.6), inch(2.8), inch(0.26), [para(String(k.sub || ''), { size: 7, color: ROSE })]);
         });
       }
-      addText(sl, inch(0.6), inch(7.0), inch(12), inch(0.25), [para('작성 ' + (report.analyst || '박영준') + '   ·   데이터 기준 ' + ((E.cover && E.cover.dateLine) || dateLabel) + '   ·   CONFIDENTIAL', { size: 7, color: '8E8B96' })]);
+      addText(sl, inch(0.6), inch(7.0), inch(12), inch(0.25), [para('작성 ' + (report.analyst || '박영준') + '   ·   데이터 기준 ' + ((E.cover && E.cover.dateLine) || dateLabel) + '   ·   CONFIDENTIAL', { size: 7, color: '53635F' })]);
       slides.push(sl);
     })();
 
@@ -307,7 +307,7 @@
             para(t.body, { size: 7.4, color: SLATE, line: 1.3 })]);
       });
       const q = ex.question || {};
-      addText(sl, inch(0.55), inch(6.55), inch(12.2), inch(0.5), [para((q.label || '질문') + '   ' + (q.head || ''), { size: 9, bold: true, color: '7A5A1C' })], { fill: 'F7EFDF' });
+      addText(sl, inch(0.55), inch(6.55), inch(12.2), inch(0.5), [para((q.label || '질문') + '   ' + (q.head || ''), { size: 9, bold: true, color: '08463F' })], { fill: 'E5F1ED' });
       foot(sl, 3);
       slides.push(sl);
     })();
@@ -333,12 +333,12 @@
       addText(sl, inch(0.55), inch(4.45), inch(7.6), inch(1.05),
         [para('종합 판단', { size: 6.8, bold: true, color: ROSE, after: 2 }),
           para(vd.thesis || '', { size: 12, bold: true, color: INK, after: 2 }),
-          para((vd.rating || '') + '   목표주가 ' + (vd.target || '—'), { size: 7.6, color: SLATE })], { fill: 'F5F7F9' });
+          para((vd.rating || '') + '   목표주가 ' + (vd.target || '—'), { size: 7.6, color: SLATE })], { fill: 'F5F6F4' });
       addText(sl, inch(8.4), inch(4.45), inch(4.35), inch(1.9),
         [para('한 줄 코멘트', { size: 7, bold: true, color: ROSE, after: 3 })].concat(
           (d.notes || []).slice(0, 4).map(function (t) { return para('· ' + t, { size: 7.6, color: SLATE, line: 1.3 }); })));
       addText(sl, inch(0.55), inch(6.5), inch(12.2), inch(0.34),
-        [para('01 한눈 요약 · 02 핵심 분석 · 03 디테일 부록(재무제표 3종·선행지표·자본배분)', { size: 7, color: MUTED })], { fill: 'F5F7F9' });
+        [para('01 한눈 요약 · 02 핵심 분석 · 03 디테일 부록(재무제표 3종·선행지표·자본배분)', { size: 7, color: MUTED })], { fill: 'F5F6F4' });
       foot(sl, 3);
       slides.push(sl);
     }
@@ -386,7 +386,7 @@
       addText(sl, inch(0.55), inch(1.1), inch(12), inch(0.85), [para(sec.headline || sec.title, { size: 26, bold: true, color: INK, line: 1.05 })]);
       let y = 2.05;
       if (sec.lead) {
-        addText(sl, inch(0.55), inch(y), inch(12.1), inch(0.55), [para(sec.lead, { size: 11, bold: true, color: '1E293B', line: 1.25 })]);
+        addText(sl, inch(0.55), inch(y), inch(12.1), inch(0.55), [para(sec.lead, { size: 11, bold: true, color: '192523', line: 1.25 })]);
         y += 0.7;
       }
       const ps = (sec.groups && sec.groups[0] && sec.groups[0].paragraphs) || sec.paragraphs || [];
@@ -521,7 +521,7 @@
           addText(gsl, inch(0.55), inch(0.95), inch(0.5), inch(0.035), ROSE);
           title(gsl, g.title || '');
           let gy = 1.5;
-          if (g.lead) { addText(gsl, inch(0.55), inch(gy), inch(12.1), inch(0.5), [para(g.lead, { size: 11, bold: true, color: '1E293B' })]); gy += 0.62; }
+          if (g.lead) { addText(gsl, inch(0.55), inch(gy), inch(12.1), inch(0.5), [para(g.lead, { size: 11, bold: true, color: '192523' })]); gy += 0.62; }
           (g.paragraphs || []).forEach(function (pp, i) {
             const col = i % 2, row = Math.floor(i / 2);
             addText(gsl, inch(0.55 + col * 6.25), inch(gy + row * 1.9), inch(5.95), inch(1.8), [para(pp, { size: 8.2, color: SLATE, line: 1.33 })]);
@@ -541,7 +541,7 @@
               [para(sc.tag, { size: 8, bold: true, color: ROSE, after: 4 }),
                 para(sc.value, { size: 20, bold: true, color: INK, after: 3 }),
                 para(sc.label, { size: 8, color: SLATE, after: 3 }),
-                para(sc.note, { size: 7, color: MUTED })], { fill: sc.tone === 'base' ? 'F7EFDF' : MIST });
+                para(sc.note, { size: 7, color: MUTED })], { fill: sc.tone === 'base' ? 'E5F1ED' : MIST });
           });
           foot(ssl, pageNo++);
           slides.push(ssl);
@@ -562,7 +562,7 @@
                 [para('[' + (it.type || '자료') + (it.cat ? ' · ' + it.cat : '') + ']  ' + (it.source || '') + '  ·  ' + (it.date || ''), { size: 6.8, bold: true, color: ROSE, after: 2 }),
                   para(it.title || '', { size: 10.5, bold: true, color: INK, after: 3 }),
                   para(it.summary || (it.url ? '' : '요약 미수집 — 원문 확인'), { size: 7.8, color: SLATE, line: 1.3, after: 3 }),
-                  para('시사점  ' + (it.implication || ''), { size: 7.4, color: '7A5A1C', line: 1.25 })] , { fill: k % 2 === 0 ? 'FFFFFF' : 'FFFFFF' });
+                  para('시사점  ' + (it.implication || ''), { size: 7.4, color: '08463F', line: 1.25 })] , { fill: k % 2 === 0 ? 'FFFFFF' : 'FFFFFF' });
             });
             foot(isl, pageNo++);
             slides.push(isl);

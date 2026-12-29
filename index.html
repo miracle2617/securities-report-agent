@@ -2,324 +2,332 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>기업분석 에이전트_박영준 · Equity Research Studio</title>
-<meta name="description" content="프롬프트 하나로 국내·해외 전 종목 기업분석 리포트를 만드는 10-에이전트 리서치 웹앱. 기업·재무·제품·동종업계 4대 목차와 인텔리전스·부록을 담은 A4 에디토리얼 지면, 실데이터(SEC EDGAR) 표기, 그래프·그림 스튜디오, Word·PowerPoint에서 직접 편집되는 네이티브 차트 DOCX·PPTX와 PDF 내보내기.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기업분석 에이전트 · 박영준</title>
+<meta name="description" content="기업명이나 종목 코드를 넣으면 국내·해외 전 종목 기업분석 리포트를 만드는 웹앱. 내장 엔진은 API 키 없이 동작하며 수치는 데모·추정치입니다.">
 <meta name="color-scheme" content="light dark">
 <script>/* 저장된 테마(없으면 OS 설정)를 첫 페인트 전에 적용해 깜빡임을 막는다 */
 try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',__t);}catch(e){document.documentElement.setAttribute('data-theme','light');}</script>
 <link rel="preload" href="assets/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=44">
-<link rel="stylesheet" href="cursor-fx.css?v=44">
+<link rel="stylesheet" href="styles.css?v=46">
+<link rel="stylesheet" href="cursor-fx.css?v=45">
 </head>
-<body class="view-panel">
+<body class="no-report">
 
 <div class="app">
   <!-- ============================================================ TOP BAR -->
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark">박</span>
-      <span class="brand-text">
-        <strong>기업분석 에이전트_박영준</strong>
-        <span>EQUITY RESEARCH STUDIO</span>
-      </span>
+      <span class="brand-name">기업분석 에이전트</span>
+      <span class="brand-sign">박영준</span>
     </div>
 
-    <div class="topbar-center">
-      <span class="engine-badge" id="engineBadge">SMART ENGINE</span>
-      <span class="topbar-sep" aria-hidden="true"></span>
-      <span class="topbar-note">12-AGENT · KRX / US · 4 PARTS + INTEL · DOCX / PPTX / PDF</span>
-    </div>
-
-    <div class="topbar-actions">
-      <a class="ghost-btn lumi-link" id="btnLumi" href="lumi/" title="LUMI 홀로그램 기업분석 Q&A — 실데이터로 바로 묻고 답하기" aria-label="루미 홀로그램 Q&A 열기">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="5" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="20" rx="7" ry="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 10h.01M14 10h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <span>루미 홀로그램 Q&A</span>
-      </a>
-      <button class="icon-btn theme-btn" id="btnTheme" type="button" title="라이트 / 다크 테마" aria-label="라이트·다크 테마 전환">
+    <nav class="topbar-actions" aria-label="주요 메뉴">
+      <button class="nav-btn" id="btnSectorMap" type="button" title="전 종목 섹터 지도">섹터 지도</button>
+      <a class="nav-btn lumi-link" id="btnLumi" href="./lumi/" title="루미 홀로그램 기업분석 Q&amp;A">루미 Q&amp;A</a>
+      <button class="nav-btn" id="btnSettings" type="button" title="Live AI API 설정">설정</button>
+      <button class="nav-btn theme-btn" id="btnTheme" type="button" title="라이트 / 다크 테마" aria-label="라이트·다크 테마 전환" aria-pressed="false">
         <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
         <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
       </button>
-      <button class="icon-btn" id="btnSectorMap" title="전 종목 섹터 지도 (24개 섹터 · 2경로 교차검증)" aria-label="섹터 지도">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>섹터 지도</span>
-      </button>
-      <button class="icon-btn" id="btnSettings" title="Live AI API 설정" aria-label="API 설정">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.6.85 1 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
-        <span>API 설정</span>
-      </button>
-      <button class="icon-btn" id="btnEdit" aria-pressed="false" disabled title="리포트 인라인 편집 (Ctrl/⌘+E)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        <span>편집 모드</span>
-      </button>
-      <button class="ghost-btn" id="btnPdf" disabled title="브라우저 인쇄로 A4 PDF 저장">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
-        <span>PDF 저장</span>
-      </button>
-      <button class="primary-btn" id="btnDocx" disabled title="Word에서 문단·표·차트 데이터까지 직접 편집할 수 있는 .docx로 저장">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
-        Word 편집용 저장
-      </button>
-      <button class="ghost-btn" id="btnPptx" disabled title="차트·표를 PowerPoint에서 직접 편집">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8"/></svg>
-        <span>PPTX</span>
-      </button>
-    </div>
+    </nav>
   </header>
 
   <div class="workspace">
-    <!-- ============================================================ PANEL -->
-    <aside class="panel" id="panel" aria-label="리포트 생성 컨트롤">
-      <div class="panel-scroll">
 
-        <section class="panel-section prompt-section">
-          <div class="sec-head">
-            <span class="sec-num">01</span>
-            <h2>PROMPT</h2>
-            <span class="sec-hint">⌘ / Ctrl + ↵</span>
-          </div>
-          <label class="field-label" for="prompt">리서치 요청 · 국내/해외 전 종목</label>
-          <textarea id="prompt" rows="4" spellcheck="false"
-            placeholder="예: NVIDIA(NVDA) 밸류에이션 위주로 리포트 작성해줘&#10;예: 오뚜기(007310) 컨퍼런스 콜과 외신 중심으로 분석"></textarea>
+    <!-- ============================================================ REQUEST VIEW -->
+    <main class="request" id="requestView" aria-label="기업 분석 요청">
+      <div class="request-grid">
 
-          <div class="intent-row" role="group" aria-label="의도 문구 추가">
-            <span class="intent-label">의도</span>
-            <button type="button" class="intent-chip" data-intent="밸류에이션 위주로 분석해줘">밸류에이션</button>
-            <button type="button" class="intent-chip" data-intent="제품·경쟁력 위주로 분석해줘">제품·경쟁력</button>
-            <button type="button" class="intent-chip" data-intent="컨퍼런스 콜과 외신 중심으로 분석해줘">외신·콜</button>
-            <button type="button" class="intent-chip" data-intent="1분기 2분기 3분기 4분기 재무제표 위주로 분석해줘">1~4분기 실적</button>
-            <button type="button" class="intent-chip" data-intent="3분기 재무제표 중심으로 분석해줘">3분기 재무제표</button>
-            <button type="button" class="intent-chip" data-intent="풀 리포트로 작성해줘">풀 리포트</button>
+        <section class="req-main" id="panel" aria-label="분석 요청서">
+          <div class="req-head">
+            <h1 class="req-title">기업 분석 요청</h1>
+            <button type="button" class="link-btn" id="btnBackToReport" hidden>작성한 리포트로 돌아가기</button>
           </div>
 
-          <div class="preset-head">
-            <span class="field-label">프리셋</span>
-            <span class="preset-note">국내 4 · 해외 4</span>
+          <label class="field-label" for="prompt">기업명 또는 분석 요청</label>
+          <textarea id="prompt" rows="5" spellcheck="false" enterkeyhint="send"
+            aria-describedby="parseConfirm reqHint"
+            placeholder="삼성전자 005930의 최근 분기 실적과 영업이익률 변화를 비교해 주세요."></textarea>
+
+          <p class="parse-confirm" id="parseConfirm" aria-live="polite" hidden></p>
+
+          <div class="example-undo" id="exampleUndo" hidden>
+            <span>예시 문장으로 바꿨습니다.</span>
+            <button type="button" class="link-btn" id="btnExampleUndo">이전 문장 되돌리기</button>
           </div>
-          <div class="presets" role="group" aria-label="프리셋 기업">
-            <button class="preset-chip" type="button" data-prompt="오뚜기(007310) 2026년 기업분석 및 밸류에이션 리포트 작성해줘">
-              <b>오뚜기</b><span>007310 · KOSPI</span>
-            </button>
-            <button class="preset-chip" type="button" data-prompt="삼성전자(005930) HBM4와 메모리 사이클 중심으로 기업분석 리포트 작성해줘">
-              <b>삼성전자</b><span>005930 · KOSPI</span>
-            </button>
-            <button class="preset-chip" type="button" data-prompt="에이피알(278470) 신사업과 해외 성장 중심으로 기업분석 리포트 작성해줘">
-              <b>에이피알</b><span>278470 · KOSDAQ</span>
-            </button>
-            <button class="preset-chip" type="button" data-prompt="NAVER(035420) 2026년 실적 전망과 밸류에이션 리포트 작성해줘">
-              <b>NAVER</b><span>035420 · KOSPI</span>
-            </button>
-            <button class="preset-chip" type="button" data-prompt="NVIDIA(NVDA) AI 데이터센터 사이클 중심으로 기업분석 리포트 작성해줘">
-              <b>NVIDIA</b><span>NVDA · NASDAQ</span>
-            </button>
-            <button class="preset-chip" type="button" data-prompt="Apple(AAPL) 서비스 마진과 AI 아이폰 사이클 중심으로 분석해줘">
-              <b>Apple</b><span>AAPL · NASDAQ</span>
-            </button>
-            <button class="preset-chip" type="button" data-prompt="Broadcom(AVGO) 커스텀 XPU와 VMware 중심으로 풀 리포트 작성해줘">
-              <b>Broadcom</b><span>AVGO · NASDAQ</span>
-            </button>
-            <button class="preset-chip" type="button" data-prompt="Microsoft(MSFT) 클라우드와 AI 수익화 중심으로 기업분석 리포트 작성해줘">
-              <b>Microsoft</b><span>MSFT · NASDAQ</span>
+
+          <div class="req-tools">
+            <div class="menu-wrap">
+              <button type="button" class="text-btn" id="btnTopicAdd" aria-haspopup="menu" aria-expanded="false" aria-controls="topicMenu">분석 주제 추가</button>
+              <div class="popup-menu" id="topicMenu" role="menu" aria-label="분석 주제" hidden>
+                <button type="button" role="menuitem" data-intent="밸류에이션 위주로 분석해줘">밸류에이션</button>
+                <button type="button" role="menuitem" data-intent="제품·경쟁력 위주로 분석해줘">제품·경쟁력</button>
+                <button type="button" role="menuitem" data-intent="컨퍼런스 콜과 외신 중심으로 분석해줘">외신·콜</button>
+                <button type="button" role="menuitem" data-intent="1분기 2분기 3분기 4분기 재무제표 위주로 분석해줘">1~4분기 실적</button>
+                <button type="button" role="menuitem" data-intent="3분기 재무제표 중심으로 분석해줘">3분기 재무제표</button>
+                <button type="button" role="menuitem" data-intent="풀 리포트로 작성해줘">풀 리포트</button>
+              </div>
+            </div>
+            <button type="button" class="text-btn" id="btnMaterialToggle" aria-expanded="false" aria-controls="materialBox">참고 자료 추가 <span class="material-stats" id="materialStats">자료 없음</span></button>
+          </div>
+
+          <div class="material-box" id="materialBox" hidden>
+            <label class="field-label" for="materialText">참고 자료 · 공시 / 뉴스 / 컨퍼런스 콜</label>
+            <textarea id="materialText" rows="4" spellcheck="false"
+              placeholder="공시·뉴스·컨퍼런스 콜 텍스트를 붙여넣거나 .txt/.md/.csv 파일을 추가하세요."></textarea>
+            <div class="material-row">
+              <button type="button" class="outline-btn" id="materialPick">파일 추가</button>
+              <input type="file" id="materialFiles" accept=".txt,.md,.csv,.tsv,text/plain,text/markdown,text/csv,text/tab-separated-values" multiple hidden>
+              <button type="button" class="text-btn" id="materialClear">비우기</button>
+              <span class="material-hint">지원 형식: .txt, .md, .csv, .tsv · 내장 엔진과 Live AI 모두 원문을 읽습니다</span>
+            </div>
+            <p class="material-msg" id="materialMsg" role="alert" hidden></p>
+            <div class="material-chips" id="materialList"></div>
+          </div>
+
+          <div class="req-submit">
+            <div class="mode-field">
+              <label class="field-label" for="modeSelect">분석 방식</label>
+              <div class="select-wrap">
+                <select id="modeSelect">
+                  <option value="smart">내장 엔진 · API 키 불필요</option>
+                  <option value="live">Live AI · OpenAI 호환 API</option>
+                </select>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+            </div>
+            <button class="run-btn" id="btnRun" type="button">
+              <span class="run-spinner" aria-hidden="true"></span>
+              <span class="run-label">리포트 생성</span>
             </button>
           </div>
 
-          <div class="mode-row">
-            <label class="field-label" for="modeSelect">실행 엔진</label>
-            <div class="select-wrap">
-              <select id="modeSelect">
-                <option value="smart">스마트 내장 엔진 · API 키 불필요</option>
-                <option value="live">Live AI · OpenAI 호환 API</option>
-              </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          <p class="live-hint" id="liveHint" hidden>
+            Live AI는 API 키가 필요합니다.
+            <button type="button" class="link-btn" id="btnOpenSettingsInline">API 설정 열기</button>
+            설정을 닫아도 요청문과 참고 자료는 그대로 남습니다.
+          </p>
+
+          <p class="req-hint" id="reqHint">
+            <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 로도 생성할 수 있습니다.
+            내장 엔진의 수치는 데모·추정치이며 투자 권유가 아닙니다.
+          </p>
+          <label class="check-inline" for="optAnimate">
+            <input type="checkbox" id="optAnimate">
+            <span>타이핑 연출 보기 <i>기본 꺼짐 · 켜면 결과가 커서로 그려지고 ‘바로 완성 보기’로 건너뛸 수 있습니다</i></span>
+          </label>
+
+          <!-- 진행 상태: 실행 즉시 입력 영역 가까이에 표시 -->
+          <section class="run-status" id="runStatus" hidden aria-live="polite">
+            <div class="run-status-top">
+              <strong id="runCompany">—</strong>
+              <span class="run-count" id="runCount" hidden></span>
+            </div>
+            <p class="run-task" id="runTask">대기 중</p>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="분석 진행률">
+              <i id="progressBar"></i>
+            </div>
+            <div class="run-status-foot">
+              <button type="button" class="text-btn" id="btnOpenDetails">진행 상세 보기</button>
+              <button type="button" class="link-btn" id="btnSkipWrite" hidden>바로 완성 보기</button>
+            </div>
+            <div class="run-error" id="runError" hidden>
+              <p class="run-error-row"><b>누락</b><span id="runErrorWhat"></span></p>
+              <p class="run-error-row"><b>영향</b><span id="runErrorImpact"></span></p>
+              <p class="run-error-row"><b>재시도</b><span id="runErrorRetry"></span></p>
+            </div>
+          </section>
+        </section>
+
+        <aside class="req-examples" id="examplesAside" aria-label="예시로 시작">
+          <button type="button" class="text-btn examples-toggle" id="btnExamplesToggle" aria-expanded="false" aria-controls="examplesBody">예시로 시작 <span aria-hidden="true">보기</span></button>
+          <div class="examples-body" id="examplesBody">
+            <h2 class="req-title req-title--side">예시로 시작</h2>
+            <ul class="example-list" id="exampleList">
+              <li><button type="button" data-example="삼성전자(005930) 메모리 사업과 HBM 사이클 중심으로 기업분석 리포트 작성해줘">
+                <span class="ex-name">삼성전자 · 005930</span><span class="ex-topic">메모리 사업</span></button></li>
+              <li><button type="button" data-example="NVIDIA(NVDA) 밸류에이션 위주로 분석해줘">
+                <span class="ex-name">NVIDIA · NVDA</span><span class="ex-topic">밸류에이션</span></button></li>
+              <li><button type="button" data-example="Apple(AAPL) 최근 분기 실적 발표와 서비스 마진 중심으로 분석해줘">
+                <span class="ex-name">Apple · AAPL</span><span class="ex-topic">실적 발표</span></button></li>
+              <li><button type="button" data-example="오뚜기(007310) 국내 동종업계 비교 중심으로 기업분석 리포트 작성해줘">
+                <span class="ex-name">오뚜기 · 007310</span><span class="ex-topic">국내 동종업계 비교</span></button></li>
+            </ul>
+            <button type="button" class="text-btn" id="btnAllExamples" aria-expanded="false" aria-controls="allExamples">예시 전체 보기</button>
+
+            <div class="all-examples" id="allExamples" hidden>
+              <h3 class="examples-sub">프리셋 기업 <span>국내 4 · 해외 4</span></h3>
+              <ul class="example-list example-list--dense" id="presetList">
+                <li><button type="button" data-example="오뚜기(007310) 2026년 기업분석 및 밸류에이션 리포트 작성해줘">
+                  <span class="ex-name">오뚜기 · 007310</span><span class="ex-topic">2026년 기업분석·밸류에이션</span></button></li>
+                <li><button type="button" data-example="삼성전자(005930) HBM4와 메모리 사이클 중심으로 기업분석 리포트 작성해줘">
+                  <span class="ex-name">삼성전자 · 005930</span><span class="ex-topic">HBM4와 메모리 사이클</span></button></li>
+                <li><button type="button" data-example="에이피알(278470) 신사업과 해외 성장 중심으로 기업분석 리포트 작성해줘">
+                  <span class="ex-name">에이피알 · 278470</span><span class="ex-topic">신사업·해외 성장</span></button></li>
+                <li><button type="button" data-example="NAVER(035420) 2026년 실적 전망과 밸류에이션 리포트 작성해줘">
+                  <span class="ex-name">NAVER · 035420</span><span class="ex-topic">실적 전망·밸류에이션</span></button></li>
+                <li><button type="button" data-example="NVIDIA(NVDA) AI 데이터센터 사이클 중심으로 기업분석 리포트 작성해줘">
+                  <span class="ex-name">NVIDIA · NVDA</span><span class="ex-topic">AI 데이터센터 사이클</span></button></li>
+                <li><button type="button" data-example="Apple(AAPL) 서비스 마진과 AI 아이폰 사이클 중심으로 분석해줘">
+                  <span class="ex-name">Apple · AAPL</span><span class="ex-topic">서비스 마진·AI 아이폰</span></button></li>
+                <li><button type="button" data-example="Broadcom(AVGO) 커스텀 XPU와 VMware 중심으로 풀 리포트 작성해줘">
+                  <span class="ex-name">Broadcom · AVGO</span><span class="ex-topic">커스텀 XPU·VMware</span></button></li>
+                <li><button type="button" data-example="Microsoft(MSFT) 클라우드와 AI 수익화 중심으로 기업분석 리포트 작성해줘">
+                  <span class="ex-name">Microsoft · MSFT</span><span class="ex-topic">클라우드·AI 수익화</span></button></li>
+              </ul>
+              <h3 class="examples-sub">추가 예시</h3>
+              <ul class="example-list example-list--dense">
+                <li><button type="button" data-example="NVIDIA(NVDA) 밸류에이션 위주로 리포트 작성해줘">
+                  <span class="ex-name">NVIDIA · NVDA</span><span class="ex-topic">밸류에이션 중심</span></button></li>
+                <li><button type="button" data-example="Apple(AAPL) 컨퍼런스 콜과 외신 중심으로 분석해줘">
+                  <span class="ex-name">Apple · AAPL</span><span class="ex-topic">외신·콜 중심</span></button></li>
+                <li><button type="button" data-example="삼성전자 HBM4 중심으로 제품 경쟁력 분석해줘">
+                  <span class="ex-name">삼성전자 · 005930</span><span class="ex-topic">제품·경쟁력</span></button></li>
+                <li><button type="button" data-example="TSM 2026 전망과 리스크 분석 리포트">
+                  <span class="ex-name">TSMC · TSM</span><span class="ex-topic">티커만으로 해외 분석</span></button></li>
+                <li><button type="button" data-example="카카오 2026년 실적 전망과 리스크 분석 리포트 작성해줘">
+                  <span class="ex-name">카카오 · 035720</span><span class="ex-topic">자유 프롬프트</span></button></li>
+                <li><button type="button" data-example="ASML 1분기 2분기 3분기 4분기 재무제표 위주로 분석해줘">
+                  <span class="ex-name">ASML · ASML</span><span class="ex-topic">1~4분기 재무제표</span></button></li>
+              </ul>
             </div>
           </div>
+        </aside>
+      </div>
 
-          <button class="run-btn" id="btnRun" type="button">
-            <span class="run-spinner" aria-hidden="true"></span>
-            <span class="run-label">리포트 생성 실행</span>
-            <kbd>⌘↵</kbd>
-          </button>
-          <p class="run-note">
-            프롬프트에서 기업·티커·시장(KRX/US)·통화·의도를 파싱해
-            <b>12개 에이전트</b>가 4대 목차(기업·재무·제품·동종업계)와 인텔리전스·부록을 지면 단위로 나눠 맡습니다.
-          </p>
-        </section>
+      <!-- 진행 상세: 에이전트·검증·기록·리서치 브라우저·도해·신경망 -->
+      <details class="details-panel" id="detailsPanel">
+        <summary id="detailsSummary">진행 상세</summary>
+        <div class="details-body">
 
-        <section class="panel-section material-section">
-          <div class="sec-head">
-            <span class="sec-num">02</span>
-            <h2>REFERENCE</h2>
-            <span class="material-stats" id="materialStats">자료 없음</span>
-            <span class="material-badge" id="materialBadge">OFF</span>
-          </div>
-          <label class="field-label" for="materialText">참고 자료 · 공시 / 뉴스 / 컨퍼런스 콜</label>
-          <textarea id="materialText" rows="4" spellcheck="false"
-            placeholder="공시·뉴스·컨퍼런스 콜 텍스트를 붙여넣거나 .txt/.md/.csv 파일을 올리세요.&#10;예) 2026-11-14 공시: 3분기 영업이익 363억원(-12.4% YoY)…"></textarea>
-          <div class="material-row">
-            <button type="button" class="material-btn" id="materialPick">파일 추가</button>
-            <input type="file" id="materialFiles" accept=".txt,.md,.csv,.tsv,text/plain" multiple hidden>
-            <button type="button" class="material-btn ghost" id="materialClear">비우기</button>
-            <span class="material-hint">스마트 엔진·Live AI 모두 원문을 읽습니다</span>
-          </div>
-          <div class="material-chips" id="materialList"></div>
-        </section>
+          <section class="detail-section" aria-label="분석 단계">
+            <div class="detail-head">
+              <h2>분석 단계</h2>
+              <span class="pipe-status" id="pipeStatus">대기</span>
+            </div>
+            <p class="detail-note" id="stageNote">분석 단계는 내장 엔진의 작업 목록을 그대로 셉니다.</p>
+            <div class="pipe-map">
+              <canvas id="pipeCanvas" aria-label="분석 단계 파이프라인 도해"></canvas>
+              <div class="pipe-map-foot">
+                <span id="pipeNow">대기 중</span>
+                <div class="pipe-foot-acts">
+                  <button type="button" class="mini-btn neural-btn" id="btnNeural" aria-haspopup="dialog" title="데이터 소스 · 에이전트 · 검증 · 종합이 이어지는 신경망을 크게 봅니다">신경망 보기</button>
+                  <button type="button" class="mini-btn" id="btnPipePng">도해 PNG</button>
+                </div>
+              </div>
+            </div>
+            <div class="agents" id="agents"></div>
+          </section>
 
-        <section class="panel-section pipeline-section">
-          <div class="sec-head">
-            <span class="sec-num">03</span>
-            <h2>AGENT PIPELINE</h2>
-            <span class="pipe-status" id="pipeStatus">대기</span>
+          <section class="detail-section" aria-label="실행 기록">
+            <div class="detail-head">
+              <h2>실행 기록</h2>
+              <button class="mini-btn" id="btnClearLog" type="button">비우기</button>
+            </div>
+            <pre class="log" id="log"></pre>
+            <div class="research" id="researchPanel">
+              <div class="research-head">
+                <button type="button" class="research-head-btn" id="researchHead" aria-expanded="false" aria-controls="researchBody">
+                  <b>리서치 브라우저</b>
+                  <span id="researchMeta">수집 기록 확인 중</span>
+                </button>
+                <span class="rb-mode" id="researchMode" data-mode="recorded" hidden>기록 재생</span>
+                <button type="button" class="rb-big" id="btnResearchBigPanel" title="브라우저 크기의 큰 창으로 열기">크게 보기</button>
+              </div>
+              <div class="research-body rb-mount" id="researchBody"></div>
+            </div>
+          </section>
+        </div>
+      </details>
+    </main>
+
+    <!-- ============================================================ REPORT VIEW -->
+    <main class="report-view" id="reportView" aria-label="리포트 열람과 편집" hidden>
+      <nav class="doc-toc" id="docToc" aria-label="문서 목차">
+        <div class="toc-head">
+          <h2>목차</h2>
+          <button type="button" class="text-btn toc-close" id="btnTocClose" aria-label="목차 닫기">닫기</button>
+        </div>
+        <ol class="toc-list" id="tocList"></ol>
+      </nav>
+
+      <section class="doc-area">
+        <header class="doc-head" id="docHead">
+          <div class="doc-ident">
+            <div class="doc-ident-top">
+              <h1 class="doc-name" id="docName">—</h1>
+              <span class="doc-code" id="docCode"></span>
+              <span class="data-chip" id="dataChip" hidden></span>
+            </div>
+            <p class="doc-sub" id="docSub"></p>
+            <span class="report-meta sr-only" id="reportMeta" hidden></span>
           </div>
-          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="에이전트 진행률">
-            <i id="progressBar"></i>
-          </div>
-          <div class="pipe-map">
-            <canvas id="pipeCanvas" aria-label="12개 에이전트 파이프라인 도해"></canvas>
-            <div class="pipe-map-foot">
-              <span id="pipeNow">대기 중</span>
-              <div class="pipe-foot-acts">
-                <button type="button" class="mini-btn neural-btn" id="btnNeural" aria-haspopup="dialog" title="데이터 소스 · 에이전트 · 검증 · 종합이 이어지는 신경망을 크게 봅니다"><span class="neural-btn-dot" aria-hidden="true"></span>신경망 보기</button>
-                <button type="button" class="mini-btn" id="btnPipePng">도해 PNG</button>
+          <div class="doc-actions">
+            <button type="button" class="text-btn" id="btnTocToggle" aria-controls="docToc" aria-expanded="false">목차</button>
+            <button type="button" class="text-btn" id="btnRequestEdit">요청 수정</button>
+            <button type="button" class="text-btn" id="btnNewAnalysis">새 분석</button>
+            <button type="button" class="text-btn" id="btnEdit" aria-pressed="false" disabled title="리포트 인라인 편집 (Ctrl/⌘+E)">편집</button>
+            <div class="menu-wrap">
+              <button type="button" class="text-btn" id="btnExport" aria-haspopup="menu" aria-expanded="false" aria-controls="exportMenu">내보내기</button>
+              <div class="popup-menu popup-menu--right" id="exportMenu" role="menu" aria-label="내보내기" hidden>
+                <button type="button" role="menuitem" id="btnPdf" disabled>PDF 저장 <span>브라우저 인쇄 → PDF로 저장</span></button>
+                <button type="button" role="menuitem" id="btnDocx" disabled>Word 문서 (.docx) <span>문단·표·차트 데이터까지 편집</span></button>
+                <button type="button" role="menuitem" id="btnPptx" disabled>PowerPoint (.pptx) <span>슬라이드·네이티브 차트 편집</span></button>
+              </div>
+            </div>
+            <div class="menu-wrap">
+              <button type="button" class="text-btn" id="btnMore" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu">더보기</button>
+              <div class="popup-menu popup-menu--right" id="moreMenu" role="menu" aria-label="더보기" hidden>
+                <button type="button" role="menuitem" id="btnResearchBig">리서치 브라우저</button>
+                <button type="button" role="menuitem" id="btnNeuralTool">신경망</button>
+                <button type="button" role="menuitem" id="btnSelfImprove">자가 개선</button>
+                <button type="button" role="menuitem" id="btnViewLog">실행 기록</button>
+                <button type="button" role="menuitem" id="btnRestore" class="menu-danger">원본 복원</button>
               </div>
             </div>
           </div>
-          <div class="agents" id="agents"></div>
-        </section>
+        </header>
 
-        <section class="panel-section log-section">
-          <div class="sec-head">
-            <span class="sec-num">04</span>
-            <h2>LIVE LOG</h2>
-            <button class="mini-btn" id="btnClearLog" type="button">비우기</button>
-          </div>
-          <pre class="log" id="log" aria-live="polite"></pre>
-          <div class="research" id="researchPanel">
-            <div class="research-head">
-              <button type="button" class="research-head-btn" id="researchHead" aria-expanded="false" aria-controls="researchBody">
-                <b>RESEARCH BROWSER</b>
-                <span id="researchMeta">수집 기록 확인 중</span>
-              </button>
-              <span class="rb-mode" id="researchMode" data-mode="recorded" hidden>기록 재생</span>
-              <button type="button" class="rb-big" id="btnResearchBigPanel" title="브라우저 크기의 큰 창으로 열기">크게 보기 <span aria-hidden="true">⤢</span></button>
-            </div>
-            <div class="research-body rb-mount" id="researchBody"></div>
-          </div>
-        </section>
-
-      </div>
-    </aside>
-
-    <!-- ============================================================ STAGE -->
-    <main class="stage" aria-label="리포트 미리보기">
-      <div class="stage-bar">
-        <div class="stage-title">
-          <span class="live-dot" aria-hidden="true"></span>
-          REPORT PREVIEW
-          <span class="report-meta" id="reportMeta" hidden></span>
-          <span class="data-chip" id="dataChip" hidden></span>
+        <div class="edit-tools" id="editTools" hidden>
+          <button type="button" class="outline-btn" id="btnStudio" disabled>그래프·그림</button>
+          <button type="button" class="outline-btn" id="btnAddSection">섹션 추가</button>
+          <span class="save-state" id="saveState" aria-live="polite"></span>
+          <button type="button" class="outline-btn outline-btn--strong" id="btnEditDone">편집 완료</button>
         </div>
-        <div class="stage-tools" id="stageTools" hidden>
+
+        <div class="viewer-bar" id="stageTools" hidden>
           <div class="zoom" role="group" aria-label="확대/축소">
             <button type="button" data-zoom="-" aria-label="축소">−</button>
             <span id="zoomVal">100%</span>
             <button type="button" data-zoom="+" aria-label="확대">＋</button>
+            <button type="button" class="zoom-fit" id="btnFitWidth">폭 맞춤</button>
           </div>
-          <span class="tool-sep" aria-hidden="true"></span>
-          <button class="tool-btn" id="btnEditToggle" type="button" title="Ctrl/⌘+E">편집 모드</button>
-          <button class="tool-btn" id="btnStudio" type="button" disabled title="차트 3종·그림 자료 편집">그래프 · 그림</button>
-          <button class="tool-btn" id="btnResearchBig" type="button" title="에이전트가 실제로 연 SEC·IR 페이지를 브라우저 크기로 재생">리서치 브라우저</button>
-          <button class="tool-btn" id="btnNeuralTool" type="button" title="에이전트 데이터 신경망을 크게 보기">신경망</button>
-          <button class="tool-btn" id="btnSelfImprove" type="button" title="재귀적 자가 개선 패스 점수·자동 교정·학습 규칙">자가 개선</button>
-          <button class="tool-btn" id="btnAddSection" type="button">+ 새 섹션</button>
-          <button class="tool-btn" id="btnRestore" type="button">원본 복원</button>
-          <button class="tool-btn" id="btnSkipWrite" type="button" hidden>바로 완성 보기</button>
-        </div>
-        <div class="edit-indicator" id="editBar">편집 중 · 자동 저장</div>
-      </div>
-
-      <div class="stage-scroll" id="stageScroll">
-        <div class="empty-state" id="emptyState">
-          <div class="empty-inner">
-            <span class="empty-eyebrow">기업분석 에이전트_박영준 · EQUITY RESEARCH</span>
-            <h1>국내주식도 해외주식도,<br><em>한 사람의 책상 위 증권사로.</em></h1>
-            <p class="empty-sub">
-              프롬프트 한 줄이면 시장·통화·단위를 스스로 맞추고, 기업·재무·제품·동종업계
-              <b>4대 목차와 외신·공시·컨퍼런스 콜</b>까지 A4 리포트로 완성합니다.
-            </p>
-
-            <div class="empty-samples">
-              <span class="samples-label">이렇게 시작해 보세요</span>
-              <div class="samples">
-                <button type="button" data-sample="NVIDIA(NVDA) 밸류에이션 위주로 리포트 작성해줘">
-                  <b>NVIDIA</b> 밸류에이션 중심
-                </button>
-                <button type="button" data-sample="Apple(AAPL) 컨퍼런스 콜과 외신 중심으로 분석해줘">
-                  <b>Apple</b> 외신 · 콜 중심
-                </button>
-                <button type="button" data-sample="오뚜기(007310) 2026년 기업분석 및 밸류에이션 리포트 작성해줘">
-                  <b>오뚜기</b> 국내 밸류에이션
-                </button>
-                <button type="button" data-sample="삼성전자 HBM4 중심으로 제품 경쟁력 분석해줘">
-                  <b>삼성전자</b> 제품 · 경쟁력
-                </button>
-                <button type="button" data-sample="TSM 2026 전망과 리스크 분석 리포트">
-                  <b>TSMC</b> 티커만으로 해외 분석
-                </button>
-                <button type="button" data-sample="카카오 2026년 실적 전망과 리스크 분석 리포트 작성해줘">
-                  <b>카카오</b> 자유 프롬프트
-                </button>
-              </div>
-            </div>
-
-            <div class="empty-grid">
-              <div class="empty-card">
-                <span class="ec-no">01</span>
-                <strong>국내 · 해외 전 종목</strong>
-                <p>KRX 6자리 코드, US 티커, 한글 기업명 모두 인식. 원/달러·억원/$M·$B 자동.</p>
-              </div>
-              <div class="empty-card">
-                <span class="ec-no">02</span>
-                <strong>4대 목차 · 10 에이전트</strong>
-                <p>기업·사업구조 / 재무·밸류에이션 / 제품 / 동종업계·전망 + 인텔리전스.</p>
-              </div>
-              <div class="empty-card">
-                <span class="ec-no">03</span>
-                <strong>그래프 · 그림 스튜디오</strong>
-                <p>차트 유형·색상·수치·제목 편집, 이미지 삽입·캡션·위치 지정.</p>
-              </div>
-              <div class="empty-card">
-                <span class="ec-no">04</span>
-                <strong>진짜 DOCX · PDF</strong>
-                <p>편집한 차트와 삽입한 그림까지 Word·A4 PDF에 그대로.</p>
-              </div>
-            </div>
-
-            <p class="empty-foot">
-              외부 CDN 없이 동작합니다 · 스마트 엔진 수치는 데모/추정이며 투자 권유가 아닙니다.
-            </p>
-          </div>
+          <span class="viewer-note" id="viewerNote"></span>
         </div>
 
-        <div class="report-wrap" id="reportWrap"><article class="report" id="report" hidden aria-label="생성된 기업분석 리포트"></article></div>
-      </div>
+        <div class="stage-scroll" id="stageScroll" tabindex="-1">
+          <div class="empty-state" id="emptyState" hidden></div>
+          <div class="report-wrap" id="reportWrap"><article class="report" id="report" hidden aria-label="생성된 기업분석 리포트"></article></div>
+        </div>
+      </section>
     </main>
   </div>
+</div>
 
-  <!-- ============================================================ MOBILE -->
-  <nav class="mobile-bar" aria-label="화면 전환">
-    <button class="mobile-tab active" data-view="panel" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-      에이전트
-    </button>
-    <button class="mobile-tab" data-view="report" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>
-      리포트
-    </button>
-    <a class="mobile-tab lumi-tab" href="lumi/" aria-label="루미 홀로그램 Q&A 열기" style="text-decoration:none;color:#97d9f7">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="5" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="20" rx="7" ry="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
-      루미 Q&A
-    </a>
-  </nav>
+<!-- ============================================================ CONFIRM DIALOG -->
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal-card modal-card--confirm" role="document">
+    <div class="modal-head">
+      <h2 id="confirmTitle">확인</h2>
+      <button class="modal-close" id="confirmClose" type="button" aria-label="닫기">×</button>
+    </div>
+    <p class="modal-desc modal-desc--plain" id="confirmBody"></p>
+    <div class="modal-actions">
+      <button class="text-btn" id="confirmCancel" type="button">취소</button>
+      <button class="outline-btn outline-btn--strong" id="confirmOk" type="button">확인</button>
+    </div>
+  </div>
 </div>
 
 <!-- ============================================================ SECTOR MAP -->
@@ -327,7 +335,6 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
   <div class="sm-shell" role="document">
     <div class="sm-top">
       <div class="sm-head">
-        <span class="sm-eyebrow">SECTOR MAP · 24 SECTORS · 2-PATH VERIFY</span>
         <h2 id="sectorTitle">전 종목 섹터 지도</h2>
       </div>
       <span class="sm-badge" id="smBadge">불러오는 중</span>
@@ -341,28 +348,25 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
     </div>
     <p class="sm-desc">
       국내·해외 전 종목을 <b>24개 세부 섹터</b>로 나눴습니다. 업종 코드(경로 A)와 사업·품목·공시 키워드(경로 B)를 대조해
-      <b>2경로 일치 / 복합사업 / 단일 출처</b>를 카드에 표시합니다. 종목을 누르면 그 종목의 섹터 리포트를 바로 만듭니다.
+      <b>2경로 일치 / 복합사업 / 단일 출처</b>를 표시합니다. 종목 행을 고르면 그 종목의 <b>섹터 리포트 생성</b>이 즉시 실행됩니다.
     </p>
     <div class="sm-body" id="smBody"></div>
     <div class="sm-foot">
       <span id="smFoot">자료: 네이버금융 업종·기업개요 · SEC EDGAR SIC·10-K · 수집 뉴스·수시공시</span>
-      <button type="button" class="sm-foot-btn" id="smClose2">닫기</button>
+      <button type="button" class="outline-btn" id="smClose2">닫기</button>
     </div>
   </div>
 </div>
 
 <!-- ============================================================== SETTINGS -->
 <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
-  <div class="modal-card settings">
+  <div class="modal-card settings" role="document">
     <div class="modal-head">
-      <div>
-        <span class="modal-eyebrow">LIVE AI · BYOK · WEB SEARCH</span>
-        <h2 id="settingsTitle">API 설정</h2>
-      </div>
+      <h2 id="settingsTitle">API 설정</h2>
       <button class="modal-close" id="btnSettingsClose" type="button" aria-label="닫기">×</button>
     </div>
     <p class="modal-desc">
-      OpenAI 호환 엔드포인트를 입력하면 4개 에이전트가 실제 모델을 호출합니다.
+      OpenAI 호환 엔드포인트를 입력하면 Live AI 모드에서 실제 모델을 호출합니다.
       <b>웹검색 모델</b>(<code>perplexity/sonar-pro</code>, <code>gpt-4o-search-preview</code>)을 쓰면 외신·공시를 실시간으로 확인하고
       <b>OpenAI Responses API</b>의 <code>web_search</code> 도구도 선택할 수 있습니다.
       키는 <b>이 브라우저의 localStorage에만</b> 저장되며, 입력한 Base URL 외에는 전송되지 않습니다. 엔드포인트는 <b>CORS</b>를 허용해야 합니다.
@@ -392,24 +396,21 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
       <span>웹검색 사용 (OpenAI Responses API · <code>web_search</code> 도구, 실패 시 자동 폴백)</span>
     </label>
     <div class="test-row">
-      <button class="ghost-btn small" id="btnTestConn" type="button">연결 테스트</button>
+      <button class="outline-btn" id="btnTestConn" type="button">연결 테스트</button>
       <span class="test-result" id="apiTestResult"></span>
     </div>
     <div class="modal-actions">
-      <button class="tool-btn" id="btnSettingsClose2" type="button" onclick="document.getElementById('btnSettingsClose').click()">닫기</button>
-      <button class="primary-btn" id="btnSettingsSave" type="button">설정 저장</button>
+      <button class="text-btn" id="btnSettingsClose2" type="button">닫기</button>
+      <button class="outline-btn outline-btn--strong" id="btnSettingsSave" type="button">설정 저장</button>
     </div>
   </div>
 </div>
 
 <!-- ==================================================== GRAPH & IMAGE STUDIO -->
 <div class="modal" id="studioModal" role="dialog" aria-modal="true" aria-labelledby="studioTitle" aria-hidden="true">
-  <div class="modal-card studio">
+  <div class="modal-card studio" role="document">
     <div class="modal-head">
-      <div>
-        <span class="modal-eyebrow">GRAPH &amp; IMAGE STUDIO</span>
-        <h2 id="studioTitle">그래프 · 그림 자료 스튜디오</h2>
-      </div>
+      <h2 id="studioTitle">그래프 · 그림 자료 스튜디오</h2>
       <button class="modal-close" id="btnStudioClose" type="button" aria-label="닫기">×</button>
     </div>
     <p class="modal-desc">
@@ -421,14 +422,14 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
       <button type="button" data-tab="figures">그림 자료</button>
     </div>
     <div class="studio-chart-tabs" id="studioChartTabs">
-      <button type="button" data-chart-tab="annual" class="active">① 매출 · 이익률</button>
-      <button type="button" data-chart-tab="segments">② 부문 비중</button>
-      <button type="button" data-chart-tab="peers">③ 동종업계</button>
+      <button type="button" data-chart-tab="annual" class="active">매출 · 이익률</button>
+      <button type="button" data-chart-tab="segments">부문 비중</button>
+      <button type="button" data-chart-tab="peers">동종업계</button>
     </div>
     <div class="studio-body" id="studioBody"></div>
     <div class="modal-actions">
-      <button class="tool-btn" id="btnStudioClose2" type="button" onclick="document.getElementById('btnStudioClose').click()">취소</button>
-      <button class="primary-btn" id="btnStudioApply" type="button">리포트에 적용</button>
+      <button class="text-btn" id="btnStudioClose2" type="button">취소</button>
+      <button class="outline-btn outline-btn--strong" id="btnStudioApply" type="button">리포트에 적용</button>
     </div>
   </div>
 </div>
@@ -439,7 +440,6 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
   <div class="rbm-shell" role="document">
     <div class="rbm-top">
       <div class="rbm-head">
-        <span class="rbm-eyebrow">RESEARCH BROWSER</span>
         <h2 id="rbmTitle">에이전트 방문 화면</h2>
       </div>
       <span class="rbm-badge" id="rbmBadge" data-mode="recorded">기록 재생</span>
@@ -461,7 +461,6 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
   <div class="nnm-shell" role="document">
     <div class="nnm-top">
       <div class="nnm-head">
-        <span class="nnm-eyebrow">NEURAL DATA NETWORK · INPUT → HIDDEN → OUTPUT</span>
         <h2 id="nnmTitle">에이전트 데이터 신경망</h2>
       </div>
       <label class="nnm-search" for="nnmSearch">
@@ -485,7 +484,7 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
       </button>
     </div>
     <div class="nnm-body" id="nnmBody">
-      <canvas id="neuralCanvas" aria-label="입력층 데이터 소스 12 · 은닉층 에이전트 11 · 교차검증 5 · 출력 리포트로 이어지는 신경망 도해"></canvas>
+      <canvas id="neuralCanvas" aria-label="입력 데이터 소스 · 에이전트 · 교차검증 · 출력 리포트로 이어지는 신경망 도해"></canvas>
       <div class="nnm-legend" aria-hidden="true">
         <span><i data-k="src"></i>입력 · 소스 <b>12</b></span>
         <span><i data-k="agent"></i>은닉 · 에이전트 <b>11</b></span>
@@ -516,11 +515,11 @@ try{var __t=localStorage.getItem('ers:theme:v1');if(!__t)__t=window.matchMedia&&
 <script src="data/company-data.js?v=44"></script>
 <script src="data/company-extras.js?v=44"></script>
 <script src="data/sector-profiles.js?v=44"></script>
-<script src="agents-data.js?v=44"></script>
-<script src="self-improve.js?v=44"></script>
-<script src="neural.js?v=44"></script>
+<script src="agents-data.js?v=45"></script>
+<script src="self-improve.js?v=45"></script>
+<script src="neural.js?v=45"></script>
 <script src="docx-exporter.js?v=44"></script>
 <script src="pptx-exporter.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>

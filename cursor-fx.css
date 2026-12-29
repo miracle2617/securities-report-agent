@@ -20,18 +20,18 @@
   display: block;
 }
 #acCursor .ac-arrow path {
-  fill: #ffffff; stroke: #141b28; stroke-width: 1.15; stroke-linejoin: round;
+  fill: #ffffff; stroke: #192523; stroke-width: 1.15; stroke-linejoin: round;
 }
 #acCursor.ac-click .ac-arrow { transform: scale(.84); }
 
 #acCursor .ac-glow {
   position: absolute; left: -15px; top: -15px; width: 30px; height: 30px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(169,129,47,.24), rgba(169,129,47,0) 68%);
+  background: radial-gradient(circle, rgba(11,90,80,.24), rgba(11,90,80,0) 68%);
 }
 #acCursor .ac-ring {
   position: absolute; left: -13px; top: -13px; width: 26px; height: 26px;
-  border-radius: 50%; border: 1.4px solid rgba(169,129,47,.85);
+  border-radius: 50%; border: 1.4px solid rgba(11,90,80,.85);
   opacity: 0; transform: scale(.3);
 }
 #acCursor .ac-ring.ac-rip { animation: acRip .44s cubic-bezier(.2,.7,.3,1) forwards; }
@@ -46,7 +46,7 @@
   pointer-events: none; z-index: 99989; opacity: 0;
   transition: opacity .22s ease; will-change: transform;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(31,51,80,.20), rgba(31,51,80,0) 70%);
+  background: radial-gradient(circle, rgba(11,90,80,.20), rgba(11,90,80,0) 70%);
 }
 #acHalo.ac-on { opacity: 1; }
 
@@ -54,13 +54,13 @@
 .rp-table td.ac-lit,
 .rp-table th.ac-lit { animation: acCellLit .42s ease-out; }
 @keyframes acCellLit {
-  0%   { background-color: rgba(169,129,47,.16); }
-  55%  { background-color: rgba(169,129,47,.05); }
+  0%   { background-color: rgba(11,90,80,.16); }
+  55%  { background-color: rgba(11,90,80,.05); }
   100% { background-color: transparent; }
 }
 .rp-table tbody tr.ac-row { animation: acRowLit .46s ease-out; }
 @keyframes acRowLit {
-  0%   { background-color: rgba(169,129,47,.07); }
+  0%   { background-color: rgba(11,90,80,.07); }
   100% { background-color: transparent; }
 }
 
@@ -82,7 +82,7 @@
 .rp-chunk.is-typing .editable::after { content: none; animation: none; }
 .rp-chunk.is-typing .editable.ac-typing::after {
   content: ''; display: inline-block; width: 1.5px; height: 1em; margin-left: 1px;
-  background: var(--rp-rose, #A9812F); vertical-align: -0.12em;
+  background: var(--rp-rose, #0B5A50); vertical-align: -0.12em;
   animation: rbCaret calc(.7s * var(--anim-k)) steps(1) infinite;
 }
 @media print { .rp-chunk.is-typing .editable.ac-typing::after { content: none; } }

@@ -336,9 +336,9 @@
 
   /* 차트 기본 스타일 */
   SRS.chartStyle = {
-    annual: { type: 'combo', barColor: '#C7D0DC', barColor2: '#1F3350', lineColor: '#A9812F', showValues: true },
-    segments: { type: 'bar', palette: ['#1F3350', '#A9812F', '#8FA0B8', '#C7D0DC', '#5C7796', '#E7C6D2'], showPct: true },
-    peers: { type: 'per', barColor: '#8FA0B8', highlightColor: '#A9812F', showValues: true }
+    annual: { type: 'combo', barColor: '#C9D3CF', barColor2: '#0B5A50', lineColor: '#192523', showValues: true },
+    segments: { type: 'bar', palette: ['#0B5A50', '#758681', '#9BAAA5', '#C9D3CF', '#08463F', '#53635F'], showPct: true },
+    peers: { type: 'per', barColor: '#9BAAA5', highlightColor: '#0B5A50', showValues: true }
   };
 
   /* 4대 목차 + 인텔리전스 --------------------------------------------------- */
@@ -788,7 +788,7 @@
       pbr: [17.1, 1.60, 0.90, 1.30, 1.50],
       opm: [24.0, 8.5, 6.8, 11.2, 8.8],
       highlight: 0,
-      style: { type: 'per', barColor: '#8FA0B8', highlightColor: '#A9812F' },
+      style: { type: 'per', barColor: '#9BAAA5', highlightColor: '#0B5A50' },
       title: '국내 뷰티·ODM 밸류에이션 비교 (2026E)',
       source: '자료: 한국거래소, 컨센서스. PER은 2026E 기준'
     },
