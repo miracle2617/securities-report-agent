@@ -1,0 +1,95 @@
+{
+ "total": 145287515,
+ "files": {
+  "small": {
+   "size": 4479459,
+   "parts": [
+    {
+     "path": "voice/small-0-b6956128.bin",
+     "size": 4479459
+    }
+   ],
+   "inside": {
+    "table": [
+     0,
+     262144
+    ],
+    "styles": [
+     262144,
+     517168
+    ],
+    "duration": [
+     779312,
+     3700147
+    ]
+   }
+  },
+  "text": {
+   "size": 36416150,
+   "parts": [
+    {
+     "path": "voice/text-0-c2c0e6d3.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/text-1-a01a0df6.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/text-2-78db3c64.bin",
+     "size": 11250326
+    }
+   ]
+  },
+  "vector": {
+   "size": 78400833,
+   "parts": [
+    {
+     "path": "voice/vector-0-a0f560da.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vector-1-04a9d5ef.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vector-2-ce920c6b.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vector-3-6dd8e6c3.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vector-4-c4d623cb.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vector-5-3e3eff7c.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vector-6-358a32cc.bin",
+     "size": 2903361
+    }
+   ]
+  },
+  "vocoder": {
+   "size": 25991073,
+   "parts": [
+    {
+     "path": "voice/vocoder-0-9d8e3bea.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vocoder-1-311c718d.bin",
+     "size": 12582912
+    },
+    {
+     "path": "voice/vocoder-2-b674a7f6.bin",
+     "size": 825249
+    }
+   ]
+  }
+ }
+}
