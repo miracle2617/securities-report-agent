@@ -17,9 +17,11 @@
 - **연결된 데이터**: `companies-kr.json` · `us-universe.json` · `company-extras.js`(KR) · `company-extras-us.json` · `companies-products.json` · `companies-products-us.json` · `us-financials.json` · `quarters/{kr,us}` · `dart/{kr-docs,kr-fin,kr-filings}` · `intel/{kr,us}` · `research/{kr,us}` · `sectors/{kr,us}` · `enrichment/{kr,us}` · `company-seed.json`
 - **경량 인덱스** `lumi/data/search-index.json`(국내 2,671 · 해외/ADR 7,140 이름·별칭)과 `lumi/data/us-fundamentals.json`(해외 연간 요약)은 `python3 scripts/build_lumi_index.py`로 다시 만듭니다. 주간 갱신 뒤 이 스크립트를 한 번 실행해 주세요.
 - **소스**: `lumi-src/` (LUMI 원본 3D 코드 + `src/equity/` 실데이터 엔진·한글 자모 입모양). 빌드 방법은 `lumi-src/README.md`.
-- **음성**: 브라우저 Web Speech API의 한국어 음성(무료·다운로드 없음). 음성이 없는 기기는 자막과 입모양으로 답합니다. `설정 → 말하기 속도·입 모양 시간 보정`에서 조절합니다.
-- **선택 OpenAI 모드**: `설정`에 본인 OpenAI 키를 넣으면 내장 엔진이 찾은 실데이터 근거만 넘겨 더 자연스러운 문장으로 말합니다(키 없이도 기본 답변 동작).
-- **스크린샷**: `docs/screenshots/lumi/`
+- **자연스러운 목소리**: 기본은 브라우저 안에서 직접 돌리는 **Supertonic 3** 신경망 한국어 TTS(무료·44.1kHz)입니다. 모델(약 139MB)은 첫 방문에 백그라운드로 한 번 받아 캐시하고(머리글에 진행률 표시), `설정 → 대화`에서 `목소리 엔진`(자동·Supertonic 3·OpenAI HD·브라우저 기본)·`자연 목소리 1~10`·`말하기 속도`·`입 모양 시간 보정`을 고르고 `미리 듣기`로 바로 확인합니다. 모델 준비 중이거나 기본 음성만 있는 기기에서는 브라우저 한국어 음성(Web Speech)으로 자동 대체합니다.
+- **끊김 없는 실시간 입모양**: 합성된 실제 PCM과 발음 시각표(정렬 신경망)를 `AudioContext` 시계에 맞춰 재생해 소리와 입이 같은 순간을 가리킵니다. 답을 18~32자 호흡 마디로 나눠 앞 마디가 나오는 즉시 재생하며 다음 마디를 미리 합성합니다(문장 사이 25ms). ㅁ·ㅂ·ㅍ는 입술을 닫고 ㅏ·ㅗ·ㅣ 등 모음 모양을 구분합니다.
+- **빛 빗줄기 등장**: 새로고침·모델 로드 때 빛 빗줄기가 위에서 아래로 쏟아지며 스캔 전선이 지나는 높이부터 홀로그램이 나타나고 바닥에 잔광이 안착한 뒤 약 3.4초에 걸쳐 평상 상태로 이어집니다. 머리글의 `✦ 등장 다시 보기`로 다시 볼 수 있고 `prefers-reduced-motion`이면 건너뜁니다.
+- **선택 OpenAI 모드**: `설정`에 본인 OpenAI 키를 넣으면 내장 엔진이 찾은 실데이터 근거만 넘겨 더 자연스러운 문장으로 말하고(`OpenAI 대화형 모드`), 목소리 엔진에서 `OpenAI HD`(`gpt-4o-mini-tts`·기본 `coral` 등)를 고를 수 있습니다(키 없이도 기본 답변 동작).
+- **스크린샷**: `docs/screenshots/lumi/`(초기), `docs/screenshots/lumi-v2/`(빛 빗줄기 등장 단계별·입모양·설정·모바일)
 
 ---
 

@@ -10,7 +10,9 @@ import { button, h, range, select, toggle } from '../ui/dom';
 import { EquityData, timings } from './data';
 import { EquityEngine, EXAMPLES } from './engine';
 import { converseOpenAI } from './openai';
-import { MicListener, recognitionSupported, SpeechEngine } from './speech';
+import { MicListener, NEURAL_VOICE_OPTS, recognitionSupported, SpeechEngine, type VoiceEngineName } from './speech';
+import { OPENAI_TTS_MODELS, OPENAI_TTS_VOICES } from './openai-tts';
+import type { NeuralStatus } from './neural-voice';
 import type { Block, MetricItem, QAAnswer } from './types';
 
 const MODEL_URL = new URL(`${import.meta.env.BASE_URL}models/lumi.glb`, location.href).href;
@@ -22,10 +24,12 @@ interface EqPrefs {
   style: 'data' | 'portrait'; quality: QualityMode; captions: boolean; captionSize: number;
   motion: 'system' | 'reduce' | 'full'; voiceOn: boolean; rate: number; voiceURI: string; lipOffsetMs: number;
   openaiOn: boolean; openaiModel: string;
+  voiceEngine: VoiceEngineName; neuralVoice: number; openaiVoice: string; openaiTtsModel: string;
 }
 const DEFAULTS: EqPrefs = {
   style: 'data', quality: 'auto', captions: true, captionSize: 1, motion: 'system',
   voiceOn: true, rate: 1.0, voiceURI: '', lipOffsetMs: 0, openaiOn: false, openaiModel: 'gpt-4o-mini',
+  voiceEngine: 'auto', neuralVoice: 0, openaiVoice: 'coral', openaiTtsModel: 'gpt-4o-mini-tts',
 };
 function loadPrefs(): EqPrefs {
   const p = { ...DEFAULTS };
@@ -35,6 +39,10 @@ function loadPrefs(): EqPrefs {
     if (!['data', 'portrait'].includes(p.style)) p.style = 'data';
     if (!['auto', 'high', 'balanced', 'low'].includes(p.quality)) p.quality = 'auto';
     if (!['system', 'reduce', 'full'].includes(p.motion)) p.motion = 'system';
+    if (!['auto', 'neural', 'openai', 'browser'].includes(p.voiceEngine)) p.voiceEngine = 'auto';
+    if (!Number.isInteger(p.neuralVoice) || p.neuralVoice < 0 || p.neuralVoice > 9) p.neuralVoice = 0;
+    if (!OPENAI_TTS_VOICES.some(([k]) => k === p.openaiVoice)) p.openaiVoice = 'coral';
+    if (!OPENAI_TTS_MODELS.some(([k]) => k === p.openaiTtsModel)) p.openaiTtsModel = 'gpt-4o-mini-tts';
     p.captionSize = Math.min(1.8, Math.max(0.8, p.captionSize));
     p.rate = Math.min(1.3, Math.max(0.8, p.rate));
     p.lipOffsetMs = Math.min(300, Math.max(-150, p.lipOffsetMs));
@@ -95,6 +103,9 @@ export class EquityApp {
   private readonly diag = h('pre', { class: 'diag', hidden: true, 'aria-label': '개발자 진단' });
   private readonly modelLine = h('p', { class: 'hint' }, '3D 모델을 불러오는 중이에요.');
   private readonly dataLine = h('p', { class: 'hint' }, '데이터 인덱스를 준비하는 중이에요.');
+  private readonly voiceChip = h('span', { class: 'eq-voice', hidden: true, 'aria-live': 'polite' });
+  private readonly introBtn = h('button', { type: 'button', class: 'intro-btn', 'aria-label': '빛 빗줄기 등장 다시 보기', click: () => this.replayIntro() }, '✦', h('span', { class: 'long' }, ' 등장 다시 보기'));
+  private readonly voiceBox = h('div', { class: 'voice-box' });
   private rateLabel?: (v: number) => string;
   private voiceSelect!: ReturnType<typeof select>;
   private readonly mq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -104,8 +115,12 @@ export class EquityApp {
       onSpeaking: (on) => { if (on) this.setTurn('speaking'); else if (this.turn === 'speaking') { this.sayText = this.answer?.say ?? this.sayText; this.setTurn('idle'); } },
       onSentence: (display) => { this.sayText = display; this.paintCaption(); },
       onFirstStart: () => this.onSpeechStart(),
+      onEngineStatus: (s) => { this.updateVoiceUI(s); },
+      onNotice: (text) => this.toast(text),
     });
     this.speech.rate = this.prefs.rate; this.speech.lipOffsetMs = this.prefs.lipOffsetMs; this.speech.voiceOn = this.prefs.voiceOn;
+    this.speech.engine = this.prefs.voiceEngine; this.speech.neuralVoice = this.prefs.neuralVoice;
+    this.speech.openaiVoice = this.prefs.openaiVoice; this.speech.openaiModel = this.prefs.openaiTtsModel; this.speech.openaiKey = this.openaiKey;
     if (this.prefs.voiceURI) this.speech.setVoice(this.prefs.voiceURI);
     this.mic = new MicListener(
       (text) => { this.interim = ''; void this.ask(text); },
@@ -123,7 +138,7 @@ export class EquityApp {
       h('header', { class: 'eq-header' },
         h('a', { class: 'back', href: '../', 'aria-label': '기업분석 리포트로 돌아가기' }, '← 기업분석 리포트'),
         h('b', { class: 'brand' }, 'LUMI', h('small', {}, '기업분석 Q&A')),
-        this.badge,
+        h('div', { class: 'eq-hright' }, this.voiceChip, this.introBtn, this.badge),
       ),
       this.dock, this.panel, this.diag, this.dead,
     );
@@ -139,6 +154,40 @@ export class EquityApp {
     this.last = performance.now();
     this.loop(this.last);
     (window as unknown as { lumi?: EquityApp }).lumi = this;
+    this.updateVoiceUI();
+    // 첫 방문: 자연 목소리 모델(약 139MB)을 화면이 뜬 뒤 백그라운드에서 받아 둔다. 데이터 절약 모드면 사용자가 고를 때만
+    const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
+    if (!conn?.saveData) setTimeout(() => { if (!this.disposed) this.speech.prime(); }, 900);
+  }
+
+  /** 빛 빗줄기 등장 연출을 다시 재생한다 */
+  replayIntro(): void { this.stage?.replayIntro(); }
+  /** 검사·촬영용: 화면 반복을 잠시 멈춘다. 켜면 마지막으로 그린 화면을 그대로 둔다 */
+  debugPause(on: boolean): void {
+    if (on) { cancelAnimationFrame(this.frame); this.frame = 0; }
+    else if (!this.frame && !this.disposed) { this.last = performance.now(); this.loop(this.last); }
+  }
+
+  /** 목소리 모델 상태를 설정 패널과 머리글 표시에 반영한다 */
+  private updateVoiceUI(s?: NeuralStatus): void {
+    const st = s ?? this.speech.neural.status;
+    const mb = (n: number): string => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+    const pct = st.total > 0 ? Math.min(100, Math.round((st.got / st.total) * 100)) : 0;
+    const box = this.voiceBox; box.replaceChildren();
+    const label = st.state === 'idle' ? '아직 준비하지 않았어요. 질문하면 백그라운드에서 자동으로 받아요.'
+      : st.state === 'probing' ? '준비 상태를 확인하고 있어요…'
+        : st.state === 'download' ? `자연 목소리 모델을 내려받는 중 ${pct}% (${mb(st.got)} / ${mb(st.total)}MB)`
+          : st.state === 'loading' ? '모델을 켜고 목소리를 맞추는 중이에요…'
+            : st.state === 'ready' ? `준비 완료 · 목소리 ${st.voices || 10}가지 · 1초 소리에 ${st.ratio.toFixed(2)}초 · 합성 품질 ${st.steps}단계${this.speech.neural.readyMs != null ? ` · 준비 ${(this.speech.neural.readyMs / 1000).toFixed(1)}초` : ''}`
+              : `이 브라우저에서 켜지 못했어요 (${st.error === 'network' ? '다운로드 실패 · 인터넷 연결 확인' : '실행 오류'}). 브라우저 기본 음성으로 답해요.`;
+    box.append(h('p', { class: 'hint' }, label));
+    if (st.state === 'download' || st.state === 'loading' || st.state === 'probing') box.append(h('progress', { max: '100', value: st.state === 'download' ? String(pct) : '100', class: 'vbar' }));
+    if (st.state === 'idle' || st.state === 'error') box.append(h('div', { class: 'btns' }, button(st.state === 'error' ? '자연 목소리 다시 시도' : '지금 자연 목소리 받기 (약 139MB)', () => this.speech.neural.load())));
+    const chip = this.voiceChip;
+    if (st.state === 'download' || st.state === 'probing' || st.state === 'loading') {
+      chip.hidden = false; chip.textContent = st.state === 'download' ? `🎙 자연 목소리 ${pct}%` : '🎙 자연 목소리 준비 중…'; chip.title = label;
+    } else if (st.state === 'error') { chip.hidden = false; chip.textContent = '🎙 기본 음성'; chip.title = label; }
+    else chip.hidden = true;
   }
 
   // ── 3D 장면 (LUMI 원본 Stage·아바타·빛 조각 홀로그램)
@@ -171,7 +220,7 @@ export class EquityApp {
   private setTurn(t: Turn): void {
     this.turn = t;
     this.root.dataset['turn'] = t;
-    const label = t === 'thinking' ? '자료 찾는 중' : t === 'speaking' ? (this.speech.simulated ? '말하는 중 · 자막 모드' : '말하는 중') : t === 'listening' ? '듣는 중' : '대기 중';
+    const label = t === 'thinking' ? '자료 찾는 중' : t === 'speaking' ? (this.speech.simulated ? '말하는 중 · 자막 모드' : this.speech.started ? '말하는 중' : '목소리 준비 중') : t === 'listening' ? '듣는 중' : '대기 중';
     if (this.statusText.textContent !== label) this.statusText.textContent = label;
     this.badge.dataset['state'] = t === 'idle' ? 'waiting' : t;
     this.stopBtn.disabled = !(t === 'thinking' || t === 'speaking');
@@ -196,7 +245,20 @@ export class EquityApp {
   private save(): void {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* noop */ }
     this.speech.rate = this.prefs.rate; this.speech.lipOffsetMs = this.prefs.lipOffsetMs; this.speech.voiceOn = this.prefs.voiceOn;
+    this.speech.engine = this.prefs.voiceEngine; this.speech.neuralVoice = this.prefs.neuralVoice;
+    this.speech.openaiVoice = this.prefs.openaiVoice; this.speech.openaiModel = this.prefs.openaiTtsModel; this.speech.openaiKey = this.openaiKey;
     this.applyPrefs(); this.apply();
+  }
+
+  /** 설정의 엔진·목소리·속도로 짧은 문장을 바로 들려준다 */
+  private previewVoice(): void {
+    if (!this.prefs.voiceOn) { this.toast('"목소리로 답하기"를 먼저 켜 주세요.'); return; }
+    this.running?.abort(); this.running = null; this.mic.stop();
+    this.speech.stop();
+    this.answer = null; this.metric = null; this.userText = ''; this.sayText = ''; this.answerCard.hidden = true;
+    this.speech.openaiKey = this.openaiKey;
+    this.speech.speak('안녕하세요, 저는 루미예요. 지금 이 목소리가 얼마나 자연스러운지 들어 보세요.');
+    this.setTurn('speaking'); this.paintCaption();
   }
   private applyPrefs(): void {
     this.stage?.setStyle(this.prefs.style);
@@ -399,7 +461,15 @@ export class EquityApp {
     const bright = range('밝기', LIMITS.brightness[0], LIMITS.brightness[1], 0.05, st.brightness, (v) => `${Math.round(v * 100)}%`, (v) => this.store.apply({ brightness: v }));
     const yaw = range('얼굴 방향', LIMITS.yaw[0], LIMITS.yaw[1], 1, st.yaw, (v) => (v === 0 ? '정면' : `${v > 0 ? '오른쪽' : '왼쪽'} ${Math.abs(v)}°`), (v) => this.store.apply({ yaw: v }));
     this.sync.push(() => { const s = this.store.get(); bright.set(s.brightness); yaw.set(s.yaw); });
-    this.voiceSelect = select('한국어 목소리', [['', '기기 기본 한국어']], '', (v) => { p.voiceURI = v; this.speech.setVoice(v); this.save(); });
+    this.voiceSelect = select('브라우저 기본 음성', [['', '기기 기본 한국어']], '', (v) => { p.voiceURI = v; this.speech.setVoice(v); this.save(); });
+    const engineSel = select('목소리 엔진', [['auto', '자동 (자연 신경망 우선)'], ['neural', 'Supertonic 3 신경망 (무료 · 44.1kHz)'], ['openai', 'OpenAI HD (내 API 키)'], ['browser', '브라우저 기본 음성']], p.voiceEngine, (v) => {
+      p.voiceEngine = v as VoiceEngineName; this.speech.engine = p.voiceEngine; this.speech.openaiKey = this.openaiKey;
+      if (p.voiceEngine === 'auto' || p.voiceEngine === 'neural') this.speech.prime();
+      this.save(); this.updateVoiceUI();
+    });
+    const neuralSel = select('자연 목소리 (Supertonic 3)', NEURAL_VOICE_OPTS, String(p.neuralVoice), (v) => { p.neuralVoice = Number(v) || 0; this.speech.neuralVoice = p.neuralVoice; this.save(); });
+    const openaiVoiceSel = select('OpenAI HD 목소리', OPENAI_TTS_VOICES, p.openaiVoice, (v) => { p.openaiVoice = v; this.speech.openaiVoice = v; this.save(); });
+    const openaiTtsModelSel = select('OpenAI HD 모델', OPENAI_TTS_MODELS, p.openaiTtsModel, (v) => { p.openaiTtsModel = v; this.speech.openaiModel = v; this.save(); });
     const rate = range('말하기 속도', 0.8, 1.3, 0.05, p.rate, (v) => `${v.toFixed(2)}x`, (v) => { p.rate = v; this.speech.rate = v; });
     const lip = range('입 모양 시간 보정', -150, 300, 10, p.lipOffsetMs, (v) => `${v}ms`, (v) => { p.lipOffsetMs = v; this.speech.lipOffsetMs = v; });
     this.rateLabel = (v) => `${v.toFixed(2)}x`; void this.rateLabel;
@@ -410,8 +480,8 @@ export class EquityApp {
     const keyInput = h('input', { type: 'password', placeholder: 'sk-… OpenAI API 키', 'aria-label': 'OpenAI API 키', autocomplete: 'off', spellcheck: 'false' });
     keyInput.value = this.openaiKey;
     const keyState = h('p', { class: 'hint' }, this.openaiKey ? '키가 이 브라우저에 저장돼 있어요.' : '키를 넣지 않으면 내장 실데이터 엔진이 답해요.');
-    const saveKey = button('저장', () => { this.openaiKey = keyInput.value.trim(); keyState.textContent = this.openaiKey ? '키가 이 브라우저에만 저장됐어요.' : '키를 지웠어요.'; });
-    const clearKey = button('삭제', () => { keyInput.value = ''; this.openaiKey = ''; keyState.textContent = '키를 지웠어요. 내장 엔진으로 답해요.'; });
+    const saveKey = button('저장', () => { this.openaiKey = keyInput.value.trim(); this.speech.openaiKey = this.openaiKey; keyState.textContent = this.openaiKey ? '키가 이 브라우저에만 저장됐어요.' : '키를 지웠어요.'; this.updateVoiceUI(); });
+    const clearKey = button('삭제', () => { keyInput.value = ''; this.openaiKey = ''; this.speech.openaiKey = ''; keyState.textContent = '키를 지웠어요. 내장 엔진으로 답해요.'; this.updateVoiceUI(); });
     const modelInput = h('input', { type: 'text', placeholder: 'gpt-4o-mini', 'aria-label': 'OpenAI 모델', autocomplete: 'off', spellcheck: 'false' });
     modelInput.value = p.openaiModel;
     modelInput.addEventListener('change', () => { p.openaiModel = modelInput.value.trim() || 'gpt-4o-mini'; this.save(); });
@@ -425,13 +495,20 @@ export class EquityApp {
         h('div', { class: 'btns' },
           ...([['smile', '미소'], ['nod', '끄덕임'], ['neutral', '표정 풀기']] as [Gesture, string][]).map(([g, t]) => button(t, () => this.store.apply({ gesture: g }))),
           button('처음 모습', () => this.store.apply({ color: 'ice', brightness: 1, yaw: 0, gesture: 'neutral' })),
+          button('✦ 빛 빗줄기 등장 다시 보기', () => this.replayIntro()),
         ),
       ),
       sec('대화',
-        toggle('목소리로 답하기 (브라우저 한국어 음성)', p.voiceOn, (v) => { p.voiceOn = v; if (!v) this.speech.stop(); this.save(); }),
+        toggle('목소리로 답하기 (자연 신경망 목소리 우선)', p.voiceOn, (v) => { p.voiceOn = v; if (!v) this.speech.stop(); this.save(); }),
+        engineSel.row,
+        this.voiceBox,
+        neuralSel.row,
+        openaiVoiceSel.row,
+        openaiTtsModelSel.row,
         this.voiceSelect.row,
         rate.row, lip.row,
-        h('p', { class: 'hint' }, '음성은 기기 브라우저의 한국어 음성(Web Speech)을 씁니다. 음성이 없는 기기에서는 자막과 입 모양으로 답해요. 입이 소리보다 먼저 움직이면 보정 값을 올려 주세요.'),
+        h('div', { class: 'btns' }, button('🔊 이 설정으로 미리 듣기', () => this.previewVoice(), 'primary')),
+        h('p', { class: 'hint' }, '기본은 Supertonic 3 신경망 목소리(무료 · 브라우저 안에서 합성, 첫 방문 약 139MB 한 번 다운로드 후 캐시)로 읽습니다. 준비 중이거나 기본 음성만 있는 기기에서는 기기 한국어 음성(Web Speech)으로 자동 대체해요. OpenAI HD는 아래 "OpenAI 대화형 모드"에 저장한 API 키로만 호출됩니다. 입이 소리보다 먼저 움직이면 보정 값을 올려 주세요.'),
       ),
       sec('보기', capSize.row, qualitySel.row, motionSel.row),
       sec('OpenAI 대화형 모드 (선택)',
@@ -528,9 +605,9 @@ export class EquityApp {
   };
   diagText(): string {
     const i = this.stage?.info();
-    return [i ? `화면 ${i.css.join('×')} / 버퍼 ${i.buffer.join('×')} / ${i.fps.toFixed(0)}fps` : '3D 꺼짐', `모델 ${this.root.dataset['model'] ?? '—'} · 상태 ${this.turn}`, `입 jaw ${this.smooth.jaw.toFixed(2)} close ${this.smooth.close.toFixed(2)} round ${this.smooth.round.toFixed(2)}`, `음성 ${this.speech.speaking ? (this.speech.simulated ? '자막 타이머' : '브라우저 음성') : '쉼'} · 목소리 ${this.speech.chosenName || '기본'}`, ...this.metricsLog.slice(-2).map((m) => `${m.question.slice(0, 18)} → 응답 ${m.answerMs}ms · 말하기 ${m.speechStartMs ?? '—'}ms`), `불러온 파일 ${timings.filter((t) => t.ok).length}건 · 사전준비 ${this.data.index ? '완료' : '중'}`].join('\n');
+    return [i ? `화면 ${i.css.join('×')} / 버퍼 ${i.buffer.join('×')} / ${i.fps.toFixed(0)}fps` : '3D 꺼짐', `모델 ${this.root.dataset['model'] ?? '—'} · 상태 ${this.turn}`, `입 jaw ${this.smooth.jaw.toFixed(2)} close ${this.smooth.close.toFixed(2)} round ${this.smooth.round.toFixed(2)}`, `음성 ${this.speech.describe()} · 입보정 ${this.speech.lipOffsetMs}ms · 오디오지연 ${this.speech.audioLatencyMs}ms`, ...this.metricsLog.slice(-2).map((m) => `${m.question.slice(0, 18)} → 응답 ${m.answerMs}ms · 말하기 ${m.speechStartMs ?? '—'}ms`), `불러온 파일 ${timings.filter((t) => t.ok).length}건 · 사전준비 ${this.data.index ? '완료' : '중'}`].join('\n');
   }
-  metrics() { return { ...this.stage?.info(), turn: this.turn, metrics: this.metricsLog, jaw: this.smooth.jaw, close: this.smooth.close, round: this.smooth.round, wide: this.smooth.wide, speechSimulated: this.speech.simulated }; }
+  metrics() { return { ...this.stage?.info(), turn: this.turn, metrics: this.metricsLog, jaw: this.smooth.jaw, close: this.smooth.close, round: this.smooth.round, wide: this.smooth.wide, speechSimulated: this.speech.simulated, speech: this.speech.debugInfo(), intro: this.stage?.introInfo() }; }
   dispose(): void {
     if (this.disposed) return; this.disposed = true; cancelAnimationFrame(this.frame);
     this.running?.abort(); this.speech.stop(); this.undo.forEach((f) => f()); this.stage?.dispose(); this.root.replaceChildren();

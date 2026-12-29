@@ -21,6 +21,8 @@ export class DataHologram {
       uniforms: {
         ...look, tFace: { value: this.target.texture }, uRes: { value: new THREE.Vector2(1, 1) }, uUnit: { value: 1 }, uCy: { value: 0 },
         uBright: { value: 1 }, uListen: { value: 0 }, uEnergy: { value: 0 }, uShift: { value: 0 }, uDetail: { value: 1 }, uFlow: { value: 1 },
+        /** 빛 빗줄기 등장: 시작 후 흐른 시간(초). 0보다 작으면 꺼짐(평상 상태) */
+        uIntro: { value: -1 },
       },
       vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: FRAG,
@@ -34,6 +36,8 @@ export class DataHologram {
     const th = Math.min(768, Math.max(360, Math.round(h * 0.7))); this.target.setSize(Math.max(64, Math.round((th * w) / h)), th);
   }
   setDetail(k: number): void { this.mat.uniforms['uDetail']!.value = k; }
+  /** 등장 연출 시각(초). -1이면 평상 상태 */
+  setIntro(t: number): void { this.mat.uniforms['uIntro']!.value = t; }
   update(dt: number, s: { listen: number; speak: number; brightness: number; shift: number }): void {
     const u = this.mat.uniforms, k = (tau: number): number => 1 - Math.exp(-dt / tau);
     u['uListen']!.value += (s.listen - u['uListen']!.value) * k(0.18); u['uEnergy']!.value += (s.speak - u['uEnergy']!.value) * k(0.06);
@@ -46,6 +50,7 @@ export class DataHologram {
 const FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tFace; uniform vec2 uRes; uniform float uUnit, uTime, uBright, uListen, uEnergy, uShift, uDetail; uniform vec3 uGlow;
+uniform float uIntro;
 const float R = ${REF.halfWidth.toFixed(1)}, PITCH = ${REF.pitch.toFixed(1)};
 
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -58,6 +63,51 @@ float face(vec2 p, float lod) { return textureLod(tFace, p / uUnit / uRes + 0.5,
 
 // 가장자리를 픽셀 너비로 부드럽게 자른 사각형
 float box(vec2 d, vec2 half_, float aa) { vec2 q = clamp((half_ - abs(d)) / aa + 0.5, 0.0, 1.0); return q.x * q.y; }
+
+/**
+ * 빛 빗줄기 한 겹(위→아래). p는 참고 사진 단위(위가 +), H는 화면 높이(참고 사진 단위).
+ * 열마다 얇고 날카로운 빛줄기 코어 + 부드러운 꼬리 + 머리 끝의 동그란 빛방울. 깊이(원경·중경·근경)마다 두께·속도·길이가 다르다.
+ */
+float rainLayer(vec2 p, float H, float t, float cols, float wmin, float wmax, float tailN, float speed, float gain, float seed) {
+  float spanW = 2.5 * H;
+  float cu = (p.x / spanW + 0.5) * cols, col = floor(cu);
+  float yDown = 0.5 * H - p.y, acc = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float id = col + float(k);
+    vec2 ra = h22(vec2(id, seed * 37.0 + 3.0)), rb = h22(vec2(id + 71.0, seed * 17.0 + 5.0));
+    float xc = ((id + 0.5 + (ra.x - 0.5) * 0.72) / cols - 0.5) * spanW, dx = p.x - xc;
+    float w = mix(wmin, wmax, ra.y * ra.y);
+    float line = exp(-dx * dx / (w * w)) + 0.34 * exp(-dx * dx / (w * w * 10.0)) + 0.10 * exp(-dx * dx / (w * w * 42.0));
+    if (line < 0.003) continue;
+    float cs = 0.0;
+    for (int s = 0; s < 2; s++) {
+      float fs = float(s);
+      vec2 rc = h22(vec2(id * 1.63 + fs * 19.7, seed * 53.0 + 1.0));
+      float spd = speed * (0.58 + 0.86 * rc.x);
+      float len = H * tailN * (0.60 + 0.85 * ra.y);
+      float yHead = fract(t * spd * H / (H + len + 40.0) + rc.y * 13.0 + fs * 0.41 + rb.x * 0.13) * (H + len + 40.0) - len - 20.0;
+      float d = yHead - yDown;
+      if (d >= 0.0 && d <= len) {
+        float tail = exp(-d / len * 4.2) * (1.0 - smoothstep(len * 0.86, len, d));
+        float head = exp(-(d * d) / ((w * 2.4 + 3.4) * (w * 2.4 + 3.4)));
+        float shim = 0.76 + 0.24 * sin(t * 7.0 + rc.x * 36.0 + yDown * 0.05);
+        cs += (tail * 0.88 + head * 1.30) * shim;
+      }
+    }
+    acc += cs * line;
+  }
+  return acc * gain;
+}
+
+/** 가늘게 떨어지는 미세한 빛 입자(반짝임) — 빗줄기 사이를 채운다 */
+float rainDust(vec2 p, float H, float t) {
+  float yDown = 0.5 * H - p.y;
+  vec2 uv = vec2(p.x / 24.0 + 0.5, (yDown - t * 240.0) / 24.0), id = floor(uv), f = fract(uv) - 0.5;
+  vec2 r = h22(id + 17.0);
+  float d = length(f - (r - 0.5) * 0.55);
+  float tw = 0.55 + 0.45 * sin(t * 8.0 + r.x * 47.0);
+  return smoothstep(0.15, 0.0, d) * step(0.70, r.y) * tw;
+}
 
 /** 조각의 깜빡임: 저마다 다른 때에 천천히 켜지고 꺼진다 */
 float life(float seed) { float t = uTime * (0.10 + 0.22 * fract(seed * 7.3)) + seed * 17.0; float f = fract(t); return smoothstep(0.0, 0.12, f) * (1.0 - smoothstep(0.80, 1.0, f)); }
@@ -147,6 +197,53 @@ void main() {
   vec3 bc = mix(vec3(0.0, 0.004, 0.018), mix(vec3(0.3), g, 0.9) * vec3(0.070, 0.265, 0.36), bg) * (0.35 + 0.65 * side + 0.2);
   c = mix(bc * uBright, c, body) + (1.0 - body) * (c * smoothstep(0.03, 0.4, d.x) + vec3(0.02, 0.05, 0.075) * exp(-max(0.0, s - 1.0) * 14.0));
   c += body * vec3(0.012, 0.050, 0.100) * (1.0 - smoothstep(-0.52, -0.34, q.y)) * (1.0 - s * 0.7) * mix(vec3(0.6), g * 1.05, 0.8);
-  c += (h12(gl_FragCoord.xy + 0.5) - 0.5) / 255.0;
-  gl_FragColor = vec4(c, 1.0);
+  if (uIntro >= 0.0) {
+    // ── 빛 빗줄기 등장 (위에서 아래로 쏟아지며 홀로그램을 실체화한다)
+    float H = uRes.y * uUnit, t = uIntro, topY = 0.5 * H, botY = -0.5 * H;
+    float rainEnv = smoothstep(0.0, 0.30, t) * (1.0 - smoothstep(2.28, 3.30, t));
+    float rain = 0.0, dust = 0.0;
+    if (rainEnv > 0.001) {
+      // 원경(가늘고 빠름·흐림) → 중경 → 근경(굵고 길게) 세 겹 시차
+      float focus = 0.70 + 0.30 * exp(-p.x * p.x / (620.0 * 620.0));
+      rain += rainLayer(p, H, t, 150.0, 0.80, 1.45, 0.16, 0.50, 0.62, 1.0);
+      rain += rainLayer(p, H, t, 84.0, 1.10, 1.95, 0.23, 0.74, 0.90, 2.0);
+      rain += rainLayer(p, H, t, 40.0, 1.65, 3.10, 0.30, 1.04, 1.25, 3.0);
+      rain *= rainEnv * focus;
+      dust = rainDust(p, H, t) * rainEnv * focus;
+    }
+    // 위 → 아래 실체화 스캔(0.16s ~ 2.28s). 스캔이 지난 높이부터 홀로그램이 켜진다
+    float sP = clamp((t - 0.16) / 2.12, 0.0, 1.0), e = sP * sP * (3.0 - 2.0 * sP);
+    float sy = mix(topY + H * 0.03, botY - H * 0.035, e) + sin(p.x * 0.009 + t * 2.2) * H * 0.005, band = 42.0 + H * 0.013;
+    float rv = smoothstep(sy - band, sy + band * 0.55, p.y);
+    float front = 1.0 - abs(rv * 2.0 - 1.0); // 전선 한가운데일수록 1
+    float flick = (h12(floor(vec2(p.x, p.y) / 5.0) + floor(t * 22.0)) - 0.5) * 0.42;
+    rv = clamp(rv + flick * front * 1.7, 0.0, 1.0);
+    // 안착 잔광(스캔이 바닥에 닿은 뒤 잠시)
+    float lt = t - 2.20, landEnv = lt > 0.0 ? smoothstep(0.0, 0.22, lt) * exp(-lt / 0.62) : 0.0;
+    // 등장 전 바탕: 아주 어두운 남색
+    vec2 dq = p / (H * 0.9);
+    vec3 dark = vec3(0.0006, 0.0020, 0.0042) + vec3(0.0022, 0.0085, 0.0135) * exp(-dot(dq, dq) * 2.2);
+    vec3 outc = mix(dark, c, rv);
+    // 스캔 전선: 홀로그램의 세로 빛줄기를 따라 밝게 타오르는 빛 + 전선 위로 번지는 잔열
+    float edge = exp(-pow((p.y - sy) / (band * 0.52), 2.0)) * (0.50 + 0.50 * vn(vec2(p.x * 0.012, t * 5.0)));
+    outc += mix(uGlow, vec3(1.0), 0.32) * edge * (0.07 + 0.40 * strip) * (0.30 + 0.70 * e);
+    outc += c * edge * 0.60;
+    // 전선 바로 위(이미 켜진 쪽)에만 잔열을 더한다 — 아래(아직 어두운 쪽)에는 새면 안 된다
+    float above = smoothstep(sy - 6.0, sy + 28.0, p.y);
+    outc += c * above * exp(-max(0.0, p.y - sy) / (H * 0.085)) * 0.32 * (1.0 - 0.55 * e);
+    // 바닥 안착 잔광과 미세 빛 입자
+    float landY = botY + H * 0.095;
+    float land = exp(-pow((p.y - landY) / (H * 0.068), 2.0)) * exp(-pow(p.x / (H * 0.46), 2.0));
+    float sp = h12(floor(p / vec2(4.2, 4.2)) + floor(t * 11.0));
+    float spark = pow(sp, 30.0) * exp(-pow(p.y - landY, 2.0) / (H * 0.012 * H * 0.012)) * exp(-pow(p.x / (H * 0.52), 2.0)) * 1.6;
+    outc += uGlow * land * landEnv * 0.60 + mix(uGlow, vec3(1.0), 0.5) * spark * landEnv;
+    // 빛 빗줄기 (더하기 혼합)
+    vec3 rc = mix(uGlow, vec3(1.0), 0.62);
+    outc += rc * (rain * 0.66 + dust * 0.55) + uGlow * rain * 0.20;
+    outc += (h12(gl_FragCoord.xy + 0.5) - 0.5) / 255.0;
+    gl_FragColor = vec4(max(outc, 0.0), 1.0);
+  } else {
+    c += (h12(gl_FragCoord.xy + 0.5) - 0.5) / 255.0;
+    gl_FragColor = vec4(c, 1.0);
+  }
 }`;

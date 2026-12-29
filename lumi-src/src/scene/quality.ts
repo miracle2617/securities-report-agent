@@ -16,7 +16,7 @@ export const PRESET: Record<QualityMode, number> = { auto: 1, high: 0, balanced:
 
 /** 실제로 그릴 버퍼 크기. 장치 배율은 여기서 한 번만 곱한다. */
 export function bufferSize(cssW: number, cssH: number, dpr: number, level: QualityLevel, maxTexture: number): { w: number; h: number; ratio: number } {
-  let r = Math.max(0.25, dpr) * level.scale;
+  let r = Math.min(2.5, Math.max(0.25, dpr)) * level.scale; // 기기 배율은 최대 2.5배까지 선명하게
   r = Math.min(r, Math.sqrt(level.pixels / Math.max(1, cssW * cssH)), maxTexture / Math.max(cssW, cssH, 1));
   return { w: Math.max(1, Math.floor(cssW * r)), h: Math.max(1, Math.floor(cssH * r)), ratio: r };
 }

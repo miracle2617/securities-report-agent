@@ -49,6 +49,10 @@ export class Stage {
   private readonly ro: ResizeObserver;
   private readonly gpuName: string;
   private headAt = new THREE.Vector3();
+  /** 빛 빗줄기 등장 연출: 시작 후 흐른 시간(초). 0보다 작으면 꺼짐 */
+  private introT = -1;
+  private introPaused = false;
+  private static readonly INTRO_DUR = 3.45;
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly host: HTMLElement, onLost: () => void, onRestored: () => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -106,7 +110,20 @@ export class Stage {
     this.key.target.position.copy(this.headAt); this.key.position.set(-0.42, 0.62, 0.95).add(this.headAt);
     this.top.target.position.copy(this.headAt); this.top.position.set(-0.05, 0.98, 0.56).add(this.headAt);
     this.setStyle(this.style);
+    // 모델이 나타날 때마다 빛 빗줄기 등장 연출을 시작한다(움직임 줄이기면 건너뜀)
+    if (this.motion.value > 0.5) this.replayIntro(); else { this.introT = -1; this.data.setIntro(-1); }
   }
+
+  /** 빛이 빗줄기처럼 위에서 아래로 쏟아지며 홀로그램이 나타나는 등장 연출을 처음부터 다시 재생한다 */
+  replayIntro(): void {
+    this.introPaused = false; this.introT = 0; this.data.setIntro(0);
+  }
+  /** 시험·촬영용: 등장 연출을 특정 시각(초)에 멈춘다. null이면 다시 흐르게 한다 */
+  introSeek(t: number | null): void {
+    if (t === null) { this.introPaused = false; return; }
+    this.introPaused = true; this.introT = Math.max(0, t); this.data.setIntro(this.introT);
+  }
+  introInfo(): { t: number; paused: boolean } { return { t: this.introT, paused: this.introPaused }; }
 
   setStyle(style: RenderStyle): void {
     this.style = style; const portrait = style === 'portrait';
@@ -118,7 +135,7 @@ export class Stage {
 
   setQuality(mode: QualityMode): void { this.mode = mode; this.level = PRESET[mode]; this.auto.reset(this.level); this.applyLevel(); }
   setSafeArea(s: Safe): void { if (s.top !== this.safe.top || s.bottom !== this.safe.bottom) { this.safe = s; this.frameCamera(); } }
-  setReducedMotion(on: boolean): void { this.motion.value = on ? 0 : 1; }
+  setReducedMotion(on: boolean): void { this.motion.value = on ? 0 : 1; if (on && this.introT >= 0) { this.introT = -1; this.data.setIntro(-1); } }
   setBrightness(b: number): void { this.targetBrightness = b; }
   setViewYaw(deg: number): void { this.viewYaw = (deg * Math.PI) / 180; this.frameCamera(); }
 
@@ -191,7 +208,18 @@ export class Stage {
     if (this.mode === 'auto' && this.auto.push(ms)) { this.level = this.auto.level; this.applyLevel(); }
     this.look.update(dt); this.look.uniforms.uTime.value += dt * this.motion.value; this.look.uniforms.uPulse.value = Math.min(0.1, aura.speak * 0.1);
     this.brightness += (this.targetBrightness - this.brightness) * (1 - Math.exp(-dt / 0.13));
-    this.renderer.toneMappingExposure = 0.86 * this.brightness; talk.value += ((aura.talk ?? 0) - talk.value) * (1 - Math.exp(-dt / 0.12));
+    // 빛 빗줄기 등장 연출 시계
+    if (this.introT >= 0) {
+      if (!this.introPaused) this.introT += dt;
+      if (this.introT >= Stage.INTRO_DUR) { this.introT = -1; this.data.setIntro(-1); } else this.data.setIntro(this.introT);
+    }
+    // 진주빛 인물 스타일은 스캔 높이에 맞춰 밝기가 살아난다
+    let introFade = 1;
+    if (this.style === 'portrait' && this.introT >= 0) {
+      const x = Math.min(1, Math.max(0, (this.introT - 0.25) / 1.9));
+      introFade = 0.02 + 0.98 * (x * x * (3 - 2 * x));
+    }
+    this.renderer.toneMappingExposure = 0.86 * this.brightness * introFade; talk.value += ((aura.talk ?? 0) - talk.value) * (1 - Math.exp(-dt / 0.12));
     this.avatar.applyPose(pose); this.hair?.update(dt, pose.headYaw, pose.headPitch); this.aura?.update(dt, aura);
     this.data.update(dt, { ...aura, brightness: this.brightness, shift: 0 });
     this.renderer.info.reset();

@@ -7,8 +7,16 @@
 | `refs/LUMI_DataHologram.png` | 화면 모습의 기준 사진 | 사용자가 대화에서 준 그림 | 권리 미확인. 비교·보정용이며 빌드 결과에 들어가지 않음 |
 | `src/avatar/photo-tone.ts` | 위 사진의 흐린 밝기만 남긴 128×72칸 표 | `scripts/fit-tone.mjs`가 계산 | 위 사진에서 나온 값 |
 | `three` 0.188.0 | 3D 그리기 | npm | MIT |
+| `../lumi/voice/*` (약 139MB) | Supertonic 3 int8 목소리 모델 조각(`files.json`·`*.bin`, 모델은 바꾸지 않고 이진 조각으로 나눠 담음) + `LICENSE` | GitHub `k2-fsa/sherpa-onnx` 릴리스 `tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (Supertone Inc.) | 가중치 OpenRAIL-M(남을 속이거나 해치는 일 등에 쓰지 못함), 코드 MIT |
+| `../lumi/licenses/VOICE-NOTICE.txt` | 목소리·발음 찾기·실행기 출처와 사용 제한 고지 | 원본 루미 프로젝트 | 위와 같음 |
+| `src/web/supertonic.mjs` · `align.mjs` · `align-net.json` · `voice.worker.ts` | 브라우저에서 Supertonic 3를 실행하고 발음 시각을 찾는 코드(원본 루미와 같음) | 원본 루미 프로젝트 | 코드 MIT. `align-net.json`은 `korean_mfa` v3.0.0(CC BY 4.0)이 찾은 시각으로 가르친 직접 만든 작은 신경망 |
+| `onnxruntime-web` 1.31.1 (`../lumi/assets/ort-wasm-*.wasm`) | 목소리·정렬 신경망 실행기 | npm | MIT |
+| `server/local/korean.mjs` · `trim.mjs` · `persona.mjs` | 읽을 말 변환·소리 나는 대로 적기·앞뒤 빈 소리 자르기(원본 루미와 같음) | 원본 루미 프로젝트 | 원본과 같음 |
 
-라이선스 사본은 `assets/licenses/`에 있습니다.
+라이선스 사본은 `assets/licenses/`와 `../lumi/licenses/`에 있습니다.
+
+웹(기업분석 Q&A) 쪽 목소리은 `설정 → 대화`의 OpenAI HD 모드에서 사용자가 저장한 본인 키로만 OpenAI API를 호출합니다(기본은 브라우저 안 Supertonic 3 합성).
+목소리는 AI가 만든 소리입니다. 실제 사람의 말인 것처럼 속이는 데 쓰지 마세요.
 
 ## 무료 대화에 쓰는 AI
 
